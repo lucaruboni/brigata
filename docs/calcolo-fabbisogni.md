@@ -1,0 +1,153 @@
+# Regole di calcolo: porzioni, fabbisogni, ordini
+
+Il motore è **deterministico**: stessi dati → stesso risultato. Non usa servizi AI.
+Implementazione: `backend/apps/procurement/engine/` (funzioni pure, senza database) e
+`backend/apps/procurement/planning.py` (raccolta dati dal database).
+Tutta l'aritmetica usa `Decimal`. Le quantità mostrate sono arrotondate a 3 decimali
+solo in visualizzazione.
+
+## 1. Porzioni per servizio
+
+Per ogni servizio (data + colazione/pranzo/cena) e per ogni **portata** (antipasto, primo, …):
+
+- **Partecipanti alla portata** `P = arrotonda(coperti × partecipazione% / 100)`
+  (partecipazione predefinita 100%; arrotondamento al più vicino, .5 per eccesso).
+- Un piatto è **alternativo** (gli ospiti scelgono fra i piatti alternativi della portata)
+  oppure **servito a tutti** (ogni partecipante lo riceve).
+- Piatti *serviti a tutti*: porzioni = `P` (o le porzioni confermate, se indicate).
+- Piatti *alternativi*, secondo la modalità del servizio:
+  - **confermato**: porzioni = quantità confermate per piatto. Una quantità mancante
+    è segnalata (`dish_missing_confirmed`) e vale 0 nel calcolo.
+  - **stima**: `P` viene ripartito tra le alternative secondo le percentuali.
+  - **misto**: `C` = somma dei confermati; `R = P − C` restanti; `R` viene ripartito
+    secondo le percentuali e sommato ai confermati di ciascun piatto.
+    La distribuzione **non** viene applicata di nuovo all'intero numero di coperti.
+    Se `C > P` viene segnalato e `R = 0`.
+- **Ripartizione con resti maggiori** (metodo di Hamilton): ogni alternativa riceve
+  la parte intera di `R × quota`; le unità mancanti vanno alle parti frazionarie più
+  grandi (a parità, ordine dei piatti). Così la somma è esattamente `R`.
+  Se le percentuali non sommano a 100 il servizio è segnalato (`shares_inconsistent`)
+  e ogni piatto è arrotondato singolarmente (il totale può differire da `R`).
+- **Margine prudenziale** (servizio, altrimenti predefinito della struttura):
+  `porzioni pianificate = ⌈porzioni × (1 + margine/100)⌉` (arrotondate per eccesso
+  alla porzione intera).
+
+Esempi (casi D, E): 100 coperti, secondi alternativi 60/40 → 60 e 40.
+Modalità mista con 20+10 confermati → restano 70 → 42 e 28 → totali 62 e 38.
+
+## 2. Dalla porzione all'ingrediente
+
+Per ogni riga di ricetta (versione collegata al piatto del servizio):
+
+- `quantità per porzione = quantità riga / porzioni di riferimento della versione`
+- `fabbisogno netto prima del margine = quantità per porzione × porzioni`
+- `fabbisogno netto = quantità per porzione × porzioni pianificate`
+- **Resa** (quota utilizzabile del prodotto acquistato): resa del prodotto selezionato se
+  indicata, altrimenti resa dell'ingrediente, predefinita 100%.
+  - Riga **netta** → `fabbisogno lordo = netto / (resa/100)`.
+  - Riga **lorda** (già riferita al prodotto acquistato) → resa **non** applicata.
+  Esempio (caso B): 4,4 kg netti con resa 80% → 5,5 kg lordi.
+- Margine, resa e confezioni sono tre concetti distinti: non esiste un campo "scarto".
+
+## 3. Unità
+
+- g↔kg e ml↔l sempre. Pezzi ↔ massa/volume solo con `grammi per pezzo` / `ml per pezzo`
+  dichiarati sull'ingrediente. Massa ↔ volume solo con `densità (g/ml)` dichiarata.
+- Il fabbisogno è espresso nella dimensione della confezione del prodotto scelto.
+  Se la conversione non è possibile l'articolo è segnalato (`incompatible_units`),
+  **non** è ordinabile e non viene generata alcuna riga d'ordine (caso F).
+- Prodotti in salamoia/sott'olio: `contenuto utilizzabile` (es. sgocciolato) sostituisce il
+  contenuto nominale nel calcolo delle confezioni; entrambi sono mostrati.
+
+## 4. Prodotto e fornitore
+
+- Si usa il **prodotto preferito** dell'ingrediente; se manca e c'è un solo prodotto attivo,
+  quello. Altrimenti `no_product` (ingrediente senza fornitore/confezione): non ordinabile.
+- Le alternative non vengono mai sostituite automaticamente.
+
+## 5. Disponibilità, arrivi e allocazione nel tempo
+
+Per ogni ingrediente si simula una **linea temporale** a partire da `T0`:
+
+- `T0` = istante dell'ultimo conteggio manuale, se esiste; altrimenti l'inizio del periodo
+  (`date_from` 00:00). Senza conteggio la scorta è **sconosciuta** (`stock_unknown`): parte da
+  0 ed è segnalata. Un conteggio pari a 0 è invece una scorta **nota** nulla.
+- Entrate:
+  - scorta del conteggio a `T0`;
+  - **ricezioni** registrate dopo `T0` (la merce ricevuta diventa scorta all'istante della ricezione);
+  - **arrivi**: righe di ordini `confermato`, `inviato` o `ricevuto_parziale`, per la sola quota non
+    ancora ricevuta, alla data di consegna (inizio giornata).
+  - Gli ordini in **bozza** non sono arrivi (caso K).
+  - Una quantità ricevuta esce dagli arrivi ed entra nelle scorte: mai contata due volte (caso K).
+- Uscite: i fabbisogni lordi dei servizi con data/ora ≥ `T0` e ≤ fine periodo, in ordine
+  cronologico (colazione 07:00, pranzo 12:00, cena 19:00, ora locale). I servizi tra `T0` e
+  l'inizio del periodo consumano scorte ma non generano ordini.
+- La stessa scorta è consumata **una sola volta**, dal servizio che viene prima (caso J).
+- Un arrivo con consegna successiva a un servizio non ne copre il fabbisogno.
+- Se prima del periodo il saldo diventa negativo, al momento dell'inizio del periodo viene
+  riportato a 0 con avviso (`prior_shortage`): non si ordina retroattivamente.
+
+## 6. Consegne e orizzonte d'acquisto
+
+L'orizzonte di approvvigionamento è distinto dalla durata del ciclo: un menu di 15 giorni
+non genera un'unica consegna di freschi.
+
+- Fornitore con **giorni di consegna** configurati: ogni servizio è assegnato alla consegna
+  più recente con `oggi ≤ consegna ≤ data servizio`. Una consegna copre i servizi fino alla
+  consegna successiva. Se nessuna consegna utile esiste tra oggi e il servizio →
+  consegna = data del servizio con avviso `no_delivery_day`.
+- Fornitore **senza** giorni configurati: un'unica consegna alla data del primo servizio
+  (non passato) del periodo che ne ha bisogno, con avviso `delivery_days_missing`.
+- **Data d'invio** = consegna − anticipo (giorni). Se la data d'invio è passata, o è oggi e
+  l'orario limite è superato → `deadline_passed` (avviso chiaro, la proposta resta visibile).
+- Servizi con data già passata nel periodo → `service_in_past`, nessun ordine.
+
+## 7. Quantità da ordinare e confezioni
+
+Per ogni consegna (in ordine cronologico), sul segmento di linea temporale che va dalla
+consegna alla consegna successiva:
+
+- `deficit` = massimo scoperto cumulato del segmento, considerando saldo iniziale, ricezioni e
+  arrivi nel segmento, prima di questo nuovo ordine. È la **quantità da acquistare** (≥ 0).
+- `confezioni = ⌈deficit / (contenuto utilizzabile × multiplo)⌉ × multiplo`
+  (multiplo minimo in unità d'acquisto, es. 1 confezione; 0,5 per prodotti a peso).
+  Il deficit è arrotondato a 6 decimali prima dell'arrotondamento per evitare confezioni
+  extra dovute a periodici (es. 1000 g / 3 porzioni).
+- `eccedenza = confezioni × contenuto utilizzabile − deficit`: resta in scorta e copre i
+  servizi successivi (residui di confezione allocati in ordine cronologico).
+- Il risultato non è mai negativo.
+
+Esempio (caso C): panna 2,2 l, disponibile 0,3 l, nessun arrivo, confezione 1 l →
+da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
+
+## 8. Costi
+
+- `prezzo per unità d'acquisto × confezioni`, oppure `prezzo al kg/l/pz × quantità ordinata`.
+- Prezzo mancante → costo **non disponibile** (mai 0); i totali per fornitore/ordine riportano
+  `cost_complete = false` ("totale parziale").
+
+## 9. Ordini, fotografie e differenze
+
+- La generazione crea/aggiorna solo **bozze** per (fornitore, data di consegna).
+- Alla **conferma** l'ordine salva una fotografia (righe, quantità, dettagli di calcolo, versioni
+  delle ricette). Modifiche successive a ricette/menu/coperti non lo riscrivono (caso G):
+  `GET orders/{id}/diff/` mostra le differenze rispetto al fabbisogno attuale.
+
+## Codici di avviso
+
+| Codice | Significato |
+|---|---|
+| `covers_missing` | coperti non indicati in un servizio in modalità stima/mista |
+| `dish_missing_confirmed` | piatto senza quantità confermata in modalità confermata |
+| `share_missing` | alternativa senza percentuale in stima/mista |
+| `shares_inconsistent` | percentuali alternative che non sommano a 100 |
+| `confirmed_exceed_covers` | confermati > partecipanti |
+| `no_product` | ingrediente senza prodotto/fornitore selezionabile |
+| `incompatible_units` | unità non convertibili senza equivalenza dichiarata |
+| `stock_unknown` | nessun conteggio di disponibilità |
+| `prior_shortage` | scorte insufficienti per servizi precedenti al periodo |
+| `no_delivery_day` / `delivery_days_missing` | consegne non configurate o non utili |
+| `deadline_passed` | termine d'ordine superato |
+| `service_in_past` | servizio con data passata |
+| `price_missing` | prezzo assente: costo non calcolabile |
+| `approximate_quantities` | ricetta con quantità indicative |

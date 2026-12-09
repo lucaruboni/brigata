@@ -1,0 +1,32 @@
+[project]
+name = "brigata-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "brigata.settings"
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"
+markers = ["acceptance: test di accettazione obbligatori (casi A-L)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "C4"]
+ignore = ["S101", "DJ001", "DJ008", "DJ012"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["migrations/", "tests/", ".venv/"]
+
+[tool.django-stubs]
+django_settings_module = "brigata.settings"

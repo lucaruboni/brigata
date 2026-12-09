@@ -1,0 +1,23 @@
+# Ambiente locale. Per lo sviluppo basta: docker compose up -d db
+# Per l'app completa: docker compose --profile app up -d --build
+name: brigata
+
+services:
+  db:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: brigata
+      POSTGRES_USER: brigata
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-brigata}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brigata -d brigata"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
