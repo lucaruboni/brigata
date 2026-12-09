@@ -1,0 +1,14 @@
+name: Proponi una funzionalità
+description: Un'idea per migliorare Brigata
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes: { label: Quale problema di cucina risolve, description: "Chi ne ha bisogno e quando" }
+    validations: { required: true }
+  - type: textarea
+    id: proposta
+    attributes: { label: Proposta }
+  - type: textarea
+    id: alternative
+    attributes: { label: Alternative considerate }

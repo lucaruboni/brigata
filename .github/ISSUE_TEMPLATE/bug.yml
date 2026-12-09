@@ -1,0 +1,24 @@
+name: Segnala un problema
+description: Qualcosa non funziona come previsto
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Non inserire dati reali o personali. Per vulnerabilità di sicurezza usa SECURITY.md, non questa issue."
+  - type: textarea
+    id: descrizione
+    attributes: { label: Cosa succede, description: Descrizione del problema }
+    validations: { required: true }
+  - type: textarea
+    id: passi
+    attributes: { label: Passi per riprodurre, placeholder: "1. Vai su Pianifica\n2. ..." }
+    validations: { required: true }
+  - type: textarea
+    id: atteso
+    attributes: { label: Cosa ti aspettavi }
+  - type: input
+    id: dispositivo
+    attributes: { label: Dispositivo e browser, placeholder: "es. iPad, Safari 18 / Android, Chrome" }
+  - type: input
+    id: versione
+    attributes: { label: Versione o commit }
