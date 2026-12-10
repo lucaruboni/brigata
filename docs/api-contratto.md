@@ -19,6 +19,8 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
   `Idempotency-Key` (UUID generato dal client per ogni intento). Stessa chiave → stessa
   risposta, nessun duplicato.
 - Errori di validazione: 400 con `{campo: ["messaggio"]}` o `{"detail": "..."}`; messaggi in italiano.
+- Filtri per id non numerici → lista vuota; date di filtro non valide → 400; corpo JSON che non è un oggetto → 400.
+- Limiti di frequenza: endpoint di autenticazione (20/min) e `members/` (30/min) → **429** se superati.
 - Liste: non paginate nell'MVP (volumi piccoli per struttura), filtri via query string.
 
 ## Autenticazione e account — `/api/auth/`
@@ -114,7 +116,10 @@ Colonne: `ingrediente;categoria;nome_commerciale;codice;unita_acquisto;contenuto
 
 - `GET services/?date_from=&date_to=` (obbligatori, max 62 giorni).
 - `POST services/` `{date, service_type, ...}`; `PATCH services/{id}/` ✱ per `covers`, `covers_confirmed`, `confirmed_portions` tramite dishes, `planning_mode`, `margin_percent`.
-- Qualsiasi modifica a un servizio generato da ciclo imposta `is_exception=true` (il ciclo non cambia).
+- Una modifica alla **composizione del menu** di un servizio generato da ciclo (piatti aggiunti/rimossi/modificati,
+  portate, data o tipo di servizio) imposta `is_exception=true`; il ciclo non cambia. I **dati operativi**
+  (`covers`, `covers_confirmed`, `planning_mode`, `margin_percent`, `notes`) non rendono il servizio un'eccezione:
+  `replace_unmodified` li conserva e rigenera solo piatti e portate.
 - `POST services/{id}/dishes/` `{course, recipe, serving, share_percent?, confirmed_portions?}` (usa versione corrente).
 - `PATCH/DELETE services/{id}/dishes/{dish_id}/` ✱ per `confirmed_portions`/`share_percent`.
 - `PUT services/{id}/courses/` `[{course, participation_percent}]`.
@@ -140,6 +145,8 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
        "confirmed_portions": 20, "estimated_portions": 42, "base_portions": 62,
        "planned_portions": 69, "margin_percent": "10", "status": "misto"|"confermato"|"stimato"|"mancante",
        "warnings": ["..."]}], "warnings": ["..."] } ],
+  // margin_percent del piatto = margine effettivo del servizio (Service.margin_percent o default della struttura):
+  // il margine si imposta per servizio, non per singolo piatto.
   "items": [ {
       "ingredient_id": 3, "ingredient_name": "Panna", "unit": "l",
       "product": {"id": 7, "display_name": "...", "supplier_id": 2, "supplier_name": "..."} | null,
@@ -159,9 +166,15 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
   "suppliers": [ {"supplier_id": 2, "supplier_name": "...", "deliveries": [
       {"delivery_date": "...", "send_date": "...", "deadline_passed": false, "lines": n,
        "estimated_cost": "..."|null, "cost_complete": false}] } ],
+  "totals": {"estimated_cost": "123.40", "cost_complete": false, "items": 12, "not_orderable": 1},
   "warnings": [...]
 }
 ```
+
+Note: ogni item ha anche `order_quantity` (quantità ordinata = confezioni × contenuto utilizzabile),
+`supplies` (ricezioni e arrivi usati, con `kind`), e `sources[].source_unit` / `gross_in_plan_unit`.
+Gli slot hanno `start_balance`, `supplies`, `other_need` (servizi fuori periodo serviti dalla stessa consegna).
+Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinabili `to_buy/packs/...` sono `null`.
 
 - `POST plan/generate-orders/` `{date_from, date_to, supplier?}` + `Idempotency-Key` →
   crea/aggiorna **bozze** per (fornitore, data consegna). Non tocca mai ordini non in bozza.
@@ -185,8 +198,11 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
   Torna in bozza solo da `confermato` (non da `inviato`).
 - `POST orders/{id}/receipts/` (+ `Idempotency-Key`) ✱ `{received_at, note, lines: [{order_line, packs_received}]}` →
   stato `ricevuto_parziale` o `ricevuto` (tutto ricevuto). Solo da `inviato`/`ricevuto_parziale`.
-- `GET orders/{id}/diff/` → differenze tra fotografia/righe dell'ordine e fabbisogno attuale per stesso fornitore
-  e periodo coperto: `{lines: [{ingredient_name, ordered_quantity, current_need_quantity, difference, unit}], has_differences}`.
+- `GET orders/{id}/diff/` → differenze tra righe dell'ordine e fabbisogno attuale (ricalcolato escludendo
+  l'ordine stesso dagli arrivi) per stesso fornitore, consegna e periodo coperto:
+  `{available: bool, reason?: str, computed_at, has_differences, lines: [{description, ordered_packs,
+  current_need_packs, difference, purchase_unit_label, status: "uguale"|"in_aumento"|"in_diminuzione"}]}`.
+  Ordini manuali senza `covers_from/covers_to` → `available: false`.
 - `GET orders/{id}/export.csv` — CSV (`;`, UTF-8 con BOM).
 - `GET orders/{id}/text/` → `{text}` testo copiabile per email/WhatsApp.
 - `GET orders/{id}/print/` → HTML stampabile (stampa/salva come PDF dal browser).

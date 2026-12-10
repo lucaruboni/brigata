@@ -1,0 +1,246 @@
+codice;nome;categoria;sinonimi;unita_predefinita
+ING-0001;Pomodoro maturo;Frutta e verdura;pomodori|pomodoro da insalata|pomodori maturi;g
+ING-0002;Pomodoro ciliegino;Frutta e verdura;pomodorini|pomodorini ciliegino|ciliegini;g
+ING-0003;Pomodoro datterino;Frutta e verdura;datterini|pomodorini datterino;g
+ING-0004;Cipolla dorata;Frutta e verdura;cipolla|cipolle|cipolle dorate;g
+ING-0005;Cipolla rossa;Frutta e verdura;cipolla di Tropea|cipolle rosse;g
+ING-0006;Cipollotto;Frutta e verdura;cipollotti|cipolla fresca|cipollotto fresco;g
+ING-0007;Aglio;Frutta e verdura;spicchi d'aglio|teste d'aglio|aglio fresco;g
+ING-0008;Patata;Frutta e verdura;patate|patate comuni|patate a pasta gialla;g
+ING-0009;Patata dolce;Frutta e verdura;patate dolci|batata|patate americane;g
+ING-0010;Carota;Frutta e verdura;carote;g
+ING-0011;Sedano;Frutta e verdura;sedano verde|costa di sedano|coste di sedano;g
+ING-0012;Finocchio;Frutta e verdura;finocchi|finocchi freschi;g
+ING-0013;Zucchina;Frutta e verdura;zucchine|zucchino|zucchini;g
+ING-0014;Melanzana;Frutta e verdura;melanzane|petonciano|petonciani;g
+ING-0015;Peperone rosso;Frutta e verdura;peperoni rossi;g
+ING-0016;Peperone giallo;Frutta e verdura;peperoni gialli;g
+ING-0017;Lattuga;Frutta e verdura;lattuga cappuccia|lattuga romana|cuori di lattuga;g
+ING-0018;Insalata mista;Frutta e verdura;misticanza|mix di insalate|insalatina mista;g
+ING-0019;Rucola;Frutta e verdura;rughetta|ruchetta|rucola selvatica;g
+ING-0020;Spinaci freschi;Frutta e verdura;spinaci|spinacio|foglie di spinaci;g
+ING-0021;Radicchio rosso;Frutta e verdura;radicchio di Chioggia|radicchio tondo;g
+ING-0022;Radicchio di Treviso;Frutta e verdura;radicchio lungo|radicchio tardivo;g
+ING-0023;Cavolfiore;Frutta e verdura;cavolfiori|cavolfiore bianco;g
+ING-0024;Broccoli;Frutta e verdura;broccolo|cime di broccolo|broccolo calabrese;g
+ING-0025;Cavolo verza;Frutta e verdura;verza|cavolo savoiardo|verze;g
+ING-0026;Cavolo cappuccio;Frutta e verdura;cavolo cappuccio bianco|cappuccio bianco;g
+ING-0027;Asparagi;Frutta e verdura;asparago|asparagi verdi;g
+ING-0028;Carciofi;Frutta e verdura;carciofo|cuori di carciofo freschi;g
+ING-0029;Zucca;Frutta e verdura;zucca gialla|zucca mantovana|zucca butternut;g
+ING-0030;Fagiolini;Frutta e verdura;fagiolini freschi|cornetti|fagiolini verdi;g
+ING-0031;Piselli freschi;Frutta e verdura;piselli|pisello fresco|piselli sgranati;g
+ING-0032;Champignon;Frutta e verdura;funghi champignon|prataioli|funghi coltivati;g
+ING-0033;Cetriolo;Frutta e verdura;cetrioli;g
+ING-0034;Barbabietola;Frutta e verdura;barbabietole|rapa rossa|barbabietola cotta;g
+ING-0035;Porro;Frutta e verdura;porri;g
+ING-0036;Bietola;Frutta e verdura;bietole|biete|erbette|coste;g
+ING-0037;Zenzero fresco;Frutta e verdura;radice di zenzero|zenzero in radice;g
+ING-0038;Limone;Frutta e verdura;limoni|limone non trattato;g
+ING-0039;Arancia;Frutta e verdura;arance|arancia da tavola|arancia da spremuta;g
+ING-0040;Limetta;Frutta e verdura;lime|limette|lime verde;g
+ING-0041;Mela;Frutta e verdura;mele|mela golden|mela gala|mela renetta;g
+ING-0042;Pera;Frutta e verdura;pere|pera williams|pera abate;g
+ING-0043;Banana;Frutta e verdura;banane;g
+ING-0044;Fragola;Frutta e verdura;fragole|fragoline;g
+ING-0045;Mirtillo;Frutta e verdura;mirtilli|mirtilli freschi;g
+ING-0046;Uva bianca;Frutta e verdura;uva|uva da tavola|uva italia;g
+ING-0047;Ananas;Frutta e verdura;ananasso|ananas fresco;g
+ING-0048;Melone;Frutta e verdura;meloni|melone cantalupo|melone retato;g
+ING-0049;Pesca;Frutta e verdura;pesche|pesca gialla|pesca bianca;g
+ING-0050;Avocado;Frutta e verdura;avocadi|avocado hass;g
+ING-0051;Basilico;Frutta e verdura;basilico fresco|foglie di basilico|mazzetto di basilico;g
+ING-0052;Prezzemolo;Frutta e verdura;prezzemolo fresco|mazzetto di prezzemolo;g
+ING-0053;Rosmarino;Frutta e verdura;rosmarino fresco|rametti di rosmarino;g
+ING-0054;Salvia;Frutta e verdura;salvia fresca|foglie di salvia;g
+ING-0055;Timo;Frutta e verdura;timo fresco|rametti di timo;g
+ING-0056;Menta;Frutta e verdura;menta fresca|menta piperita|foglie di menta;g
+ING-0057;Origano fresco;Frutta e verdura;origano in rametti|maggiorana selvatica;g
+ING-0058;Erba cipollina;Frutta e verdura;erba cipollina fresca|cipollina;g
+ING-0059;Alloro;Frutta e verdura;foglie di alloro|lauro|alloro fresco;g
+ING-0060;Coriandolo fresco;Frutta e verdura;prezzemolo cinese|foglie di coriandolo;g
+ING-0061;Filetto di manzo;Carne;filetto|filetto manzo|filetto bovino;g
+ING-0062;Controfiletto di manzo;Carne;controfiletto|lombata di manzo|controfiletto bovino;g
+ING-0063;Costata di manzo;Carne;costata|costata con osso|entrecote;g
+ING-0064;Scamone di manzo;Carne;scamone|scamone bovino;g
+ING-0065;Fesa di manzo;Carne;fesa|fesa bovina|magatello;g
+ING-0066;Spezzatino di manzo;Carne;spezzatino|bocconcini di manzo|bocconcini;g
+ING-0067;Macinato di manzo;Carne;carne macinata di manzo|trito di manzo|macinato bovino;g
+ING-0068;Macinato misto;Carne;carne macinata mista|trito misto|macinato di manzo e maiale;g
+ING-0069;Hamburger di manzo;Carne;burger di manzo|hamburger|svizzera di manzo;g
+ING-0070;Fettine di vitello;Carne;scaloppine di vitello|scaloppine|fesa di vitello;g
+ING-0071;Ossobuco di vitello;Carne;ossobuco|osso buco|ossibuchi;g
+ING-0072;Petto di pollo;Carne;petto|petto pollo|fesa di pollo;g
+ING-0073;Cosce di pollo;Carne;coscia di pollo|sovracosce di pollo|sovracoscia;g
+ING-0074;Pollo intero;Carne;pollo|pollo da brodo|pollo ruspante;g
+ING-0075;Petto di tacchino;Carne;fesa di tacchino|tacchino a fette|fesa tacchino;g
+ING-0076;Coniglio;Carne;coniglio intero|coniglio a pezzi;g
+ING-0077;Lonza di maiale;Carne;lonza|arista di maiale|arista|lombo di maiale;g
+ING-0078;Filetto di maiale;Carne;filetto suino|filetto di suino|lombatina;g
+ING-0079;Salsiccia fresca;Carne;salsiccia|salsiccia di maiale|luganega;g
+ING-0080;Cosciotto di agnello;Carne;cosciotto d'agnello|cosciotto d'abbacchio|agnello a pezzi;g
+ING-0081;Prosciutto cotto;Salumi e insaccati;prosciutto cotto di alta qualità|prosciutto cotto scelto|cotto;g
+ING-0082;Prosciutto crudo;Salumi e insaccati;prosciutto crudo stagionato|crudo;g
+ING-0083;Speck;Salumi e insaccati;speck affumicato|speck a fette;g
+ING-0084;Pancetta;Salumi e insaccati;pancetta tesa|pancetta stesa|pancetta dolce;g
+ING-0085;Pancetta affumicata;Salumi e insaccati;bacon|pancetta affumicata a fette|bacon a fette;g
+ING-0086;Guanciale;Salumi e insaccati;guanciale stagionato|guanciale di maiale;g
+ING-0087;Salame;Salumi e insaccati;salame tipo Milano|salame a fette|salame dolce;g
+ING-0088;Coppa;Salumi e insaccati;capocollo|coppa stagionata|capocollo di maiale;g
+ING-0089;Würstel;Salumi e insaccati;wurstel di suino|salsicce viennesi;g
+ING-0090;Salmone fresco;Pesce;filetto di salmone|salmone|trancio di salmone;g
+ING-0091;Salmone affumicato;Pesce;salmone affumicato a fette|salmone norvegese affumicato;g
+ING-0092;Branzino;Pesce;spigola|lupo di mare|branzino intero;g
+ING-0093;Orata;Pesce;orate|orata intera|orata di allevamento;g
+ING-0094;Merluzzo;Pesce;filetto di merluzzo|merluzzo fresco|nasello;g
+ING-0095;Baccalà ammollato;Pesce;baccalà|baccalà dissalato;g
+ING-0096;Tonno fresco;Pesce;trancio di tonno|tonno rosso|tonno pinna gialla;g
+ING-0097;Pesce spada;Pesce;trancio di pesce spada|pesce spada a fette;g
+ING-0098;Sogliola;Pesce;sogliole|filetti di sogliola;g
+ING-0099;Alici;Pesce;alici fresche|acciughe fresche|sardoni;g
+ING-0100;Sardine;Pesce;sarde|sardine fresche;g
+ING-0101;Trota;Pesce;trote|trota salmonata|filetto di trota;g
+ING-0102;Gamberi;Pesce;gamberoni|gambero|gamberi freschi;g
+ING-0103;Scampi;Pesce;scampo|scampi freschi;g
+ING-0104;Calamari;Pesce;calamaro|totani|calamari freschi;g
+ING-0105;Seppie;Pesce;seppia|seppie fresche;g
+ING-0106;Polpo;Pesce;polpi|polpo verace|polpo fresco;g
+ING-0107;Vongole;Pesce;vongole veraci|vongole fresche;g
+ING-0108;Cozze;Pesce;mitili|muscoli|cozze fresche;g
+ING-0109;Capesante;Pesce;cappasanta|cappesante|cappa santa;g
+ING-0110;Piselli surgelati;Surgelati;piselli fini surgelati|piselli congelati;g
+ING-0111;Spinaci surgelati;Surgelati;spinaci in cubetti|spinaci congelati|spinaci a cubetti;g
+ING-0112;Verdure miste surgelate;Surgelati;minestrone surgelato|minestrone di verdure surgelato|verdure congelate;g
+ING-0113;Patatine fritte surgelate;Surgelati;patate prefritte surgelate|patate fritte surgelate|patatine prefritte;g
+ING-0114;Frutti di bosco surgelati;Surgelati;bosco misto surgelato|frutti di bosco congelati|frutti rossi surgelati;g
+ING-0115;Gamberi sgusciati surgelati;Surgelati;code di gambero surgelate|gamberi congelati sgusciati;g
+ING-0116;Tranci di salmone surgelati;Surgelati;salmone surgelato|salmone congelato;g
+ING-0117;Misto mare surgelato;Surgelati;frutti di mare surgelati|zuppa di pesce surgelata|frutti di mare congelati;g
+ING-0118;Gelato alla vaniglia;Surgelati;gelato crema|gelato fior di latte|gelato vaniglia;g
+ING-0119;Latte intero;Latticini e uova;latte fresco intero|latte fresco|latte pastorizzato intero;ml
+ING-0120;Latte parzialmente scremato;Latticini e uova;latte p.s.|latte magro parziale|latte fresco parzialmente scremato;ml
+ING-0121;Latte a lunga conservazione;Latticini e uova;latte uht|latte uht intero;ml
+ING-0122;Panna da cucina;Latticini e uova;panna|panna uht|panna per cucinare;ml
+ING-0123;Panna fresca da montare;Latticini e uova;panna da montare|panna fresca|panna montata;ml
+ING-0124;Burro;Latticini e uova;burro in panetti|burro in pani|burro fresco;g
+ING-0125;Yogurt bianco;Latticini e uova;yogurt|yoghurt|yogurt naturale;g
+ING-0126;Mozzarella fior di latte;Latticini e uova;mozzarella|fiordilatte|mozzarella vaccina;g
+ING-0127;Mozzarella di bufala;Latticini e uova;mozzarella bufala|bufala campana|mozzarella di bufala campana;g
+ING-0128;Burrata;Latticini e uova;burrata pugliese|burrata fresca;g
+ING-0129;Ricotta;Latticini e uova;ricotta vaccina|ricotta fresca|ricotta di mucca;g
+ING-0130;Mascarpone;Latticini e uova;mascarpone fresco;g
+ING-0131;Parmigiano Reggiano;Latticini e uova;parmigiano|parmigiano grattugiato|parmigiano reggiano stagionato;g
+ING-0132;Grana Padano;Latticini e uova;grana|grana grattugiato;g
+ING-0133;Pecorino romano;Latticini e uova;pecorino|pecorino grattugiato;g
+ING-0134;Gorgonzola;Latticini e uova;gorgonzola dolce|gorgonzola piccante;g
+ING-0135;Provolone;Latticini e uova;provolone dolce|provolone piccante;g
+ING-0136;Formaggio fresco spalmabile;Latticini e uova;formaggio spalmabile|formaggio cremoso|crema di formaggio;g
+ING-0137;Formaggio in fette;Latticini e uova;fettine di formaggio|formaggio a fette|formaggio per toast;g
+ING-0138;Uova fresche;Latticini e uova;uova|uovo|uova di gallina;pz
+ING-0139;Uovo intero pastorizzato;Latticini e uova;uova pastorizzate|uovo liquido pastorizzato|uova intere liquide;g
+ING-0140;Tuorlo pastorizzato;Latticini e uova;tuorli pastorizzati|tuorlo liquido pastorizzato|tuorlo d'uovo;g
+ING-0141;Pane comune;Panificati;pane fresco|filone di pane|pane bianco;g
+ING-0142;Pane integrale;Panificati;pane di farina integrale|pane integrale a fette;g
+ING-0143;Pane in cassetta;Panificati;pane a cassetta|pan carrè|pancarrè;g
+ING-0144;Ciabatta;Panificati;ciabatte|pane ciabatta|panino ciabatta;pz
+ING-0145;Pane per hamburger;Panificati;panino per hamburger|bun|panini per hamburger;pz
+ING-0146;Grissini;Panificati;grissino|grissini torinesi|bastoncini di pane;g
+ING-0147;Fette biscottate;Panificati;fetta biscottata|fette biscottate integrali;g
+ING-0148;Crackers;Panificati;cracker|cracker salati|crackers non salati;g
+ING-0149;Pangrattato;Panificati;pane grattugiato|pane grattato;g
+ING-0150;Piadina;Panificati;piadine|piadina romagnola;pz
+ING-0151;Tortilla di frumento;Panificati;tortillas|wrap|tortilla;pz
+ING-0152;Impasto per pizza;Panificati;pasta per pizza|panetto per pizza|base per pizza;g
+ING-0153;Croissant;Pasticceria;cornetto|brioche|cornetto vuoto;pz
+ING-0154;Cornetto alla crema;Pasticceria;brioche alla crema|croissant alla crema|cornetto farcito;pz
+ING-0155;Ciambellone;Pasticceria;ciambella|torta margherita|torta da colazione;g
+ING-0156;Crostata di frutta;Pasticceria;crostata|crostata alla marmellata;g
+ING-0157;Biscotti frollini;Pasticceria;frollini|biscotti secchi|biscotti da colazione;g
+ING-0158;Pasta sfoglia;Pasticceria;sfoglia|pasta sfoglia fresca|rotolo di pasta sfoglia;g
+ING-0159;Pasta frolla;Pasticceria;frolla|pasta frolla fresca;g
+ING-0160;Pasta brisée;Pasticceria;pasta brisé|brisée|brisé;g
+ING-0161;Farina 00;Dispensa e prodotti secchi;farina tipo 00|farina bianca|farina di grano tenero;g
+ING-0162;Farina 0;Dispensa e prodotti secchi;farina tipo 0|farina manitoba|farina forte;g
+ING-0163;Farina integrale;Dispensa e prodotti secchi;farina di grano integrale|farina tipo integrale;g
+ING-0164;Semola di grano duro;Dispensa e prodotti secchi;semola|semola rimacinata|semolino rimacinato;g
+ING-0165;Lievito di birra fresco;Dispensa e prodotti secchi;lievito di birra|lievito fresco|cubetto di lievito;g
+ING-0166;Lievito chimico per dolci;Dispensa e prodotti secchi;lievito in polvere|lievito per dolci|baking powder;g
+ING-0167;Spaghetti;Dispensa e prodotti secchi;spaghetti di semola|spaghetti n 5|spaghettoni;g
+ING-0168;Penne rigate;Dispensa e prodotti secchi;penne|penne di semola|pennette;g
+ING-0169;Tagliatelle all'uovo;Dispensa e prodotti secchi;tagliatelle secche|pasta all'uovo secca|tagliolini;g
+ING-0170;Lasagne secche;Dispensa e prodotti secchi;sfoglie per lasagne|lasagne all'uovo|lasagne;g
+ING-0171;Farro perlato;Dispensa e prodotti secchi;farro|farro decorticato|farro in chicchi;g
+ING-0172;Riso Carnaroli;Dispensa e prodotti secchi;carnaroli|riso per risotto|riso superfino;g
+ING-0173;Riso Arborio;Dispensa e prodotti secchi;arborio|riso arborio superfino;g
+ING-0174;Riso parboiled;Dispensa e prodotti secchi;parboiled|riso a cottura rapida;g
+ING-0175;Lenticchie secche;Dispensa e prodotti secchi;lenticchie|lenticchie di montagna;g
+ING-0176;Ceci secchi;Dispensa e prodotti secchi;ceci|ceci da ammollare;g
+ING-0177;Fagioli cannellini in scatola;Dispensa e prodotti secchi;cannellini|cannellini lessati|fagioli cannellini;g
+ING-0178;Pomodori pelati;Dispensa e prodotti secchi;pelati|pomodoro pelato|pelati in scatola;g
+ING-0179;Passata di pomodoro;Dispensa e prodotti secchi;passata|salsa di pomodoro|passato di pomodoro;g
+ING-0180;Concentrato di pomodoro;Dispensa e prodotti secchi;doppio concentrato|triplo concentrato|concentrato;g
+ING-0181;Tonno sott'olio;Dispensa e prodotti secchi;tonno in scatola|tonno all'olio|tonno all'olio d'oliva;g
+ING-0182;Filetti di acciughe sott'olio;Dispensa e prodotti secchi;acciughe sott'olio|alici sott'olio|filetti di alici;g
+ING-0183;Capperi;Dispensa e prodotti secchi;capperi sotto sale|capperi dissalati|capperi in salamoia;g
+ING-0184;Olive nere;Dispensa e prodotti secchi;olive nere denocciolate|olive taggiasche|olive nere snocciolate;g
+ING-0185;Pepe verde in salamoia;Dispensa e prodotti secchi;pepe verde|pepe verde in grani|grani di pepe verde;g
+ING-0186;Senape di Digione;Dispensa e prodotti secchi;senape|dijon|senape forte;g
+ING-0187;Maionese;Dispensa e prodotti secchi;maionese in barattolo|maionese classica;g
+ING-0188;Salsa di soia;Dispensa e prodotti secchi;soia|shoyu|salsa di soia giapponese;ml
+ING-0189;Brodo granulare;Dispensa e prodotti secchi;dado granulare|brodo in polvere|dado vegetale;g
+ING-0190;Miele;Dispensa e prodotti secchi;miele millefiori|miele di acacia|miele in vaso;g
+ING-0191;Zucchero semolato;Dispensa e prodotti secchi;zucchero|zucchero bianco|zucchero raffinato;g
+ING-0192;Zucchero di canna;Dispensa e prodotti secchi;zucchero grezzo|zucchero integrale di canna;g
+ING-0193;Sale fino;Dispensa e prodotti secchi;sale|sale da cucina fino|sale iodato;g
+ING-0194;Sale grosso;Dispensa e prodotti secchi;sale grosso da cucina|sale marino grosso;g
+ING-0195;Pepe nero macinato;Dispensa e prodotti secchi;pepe nero|pepe macinato|pepe;g
+ING-0196;Pepe nero in grani;Dispensa e prodotti secchi;pepe in grani|grani di pepe nero;g
+ING-0197;Peperoncino in polvere;Dispensa e prodotti secchi;peperoncino secco|peperoncino macinato|peperoncino piccante;g
+ING-0198;Paprika;Dispensa e prodotti secchi;paprica|paprica dolce|paprika dolce;g
+ING-0199;Curry in polvere;Dispensa e prodotti secchi;curry|miscela di spezie curry;g
+ING-0200;Cannella in polvere;Dispensa e prodotti secchi;cannella|cannella macinata;g
+ING-0201;Noce moscata;Dispensa e prodotti secchi;noce moscata in polvere|noce moscata macinata;g
+ING-0202;Zafferano;Dispensa e prodotti secchi;zafferano in pistilli|zafferano in polvere|bustina di zafferano;g
+ING-0203;Origano secco;Dispensa e prodotti secchi;origano|origano essiccato;g
+ING-0204;Estratto di vaniglia;Dispensa e prodotti secchi;aroma vaniglia|vanillina|aroma naturale di vaniglia;ml
+ING-0205;Olio extravergine di oliva;Dispensa e prodotti secchi;olio evo|evo|olio d'oliva extravergine|olio extra vergine;ml
+ING-0206;Olio di oliva;Dispensa e prodotti secchi;olio d'oliva|olio di oliva raffinato;ml
+ING-0207;Olio di semi di girasole;Dispensa e prodotti secchi;olio di girasole|olio girasole alto oleico;ml
+ING-0208;Olio di semi vari;Dispensa e prodotti secchi;olio di semi|olio vegetale|olio di semi misti;ml
+ING-0209;Aceto di vino bianco;Dispensa e prodotti secchi;aceto bianco|aceto di vino;ml
+ING-0210;Aceto di vino rosso;Dispensa e prodotti secchi;aceto rosso;ml
+ING-0211;Aceto balsamico;Dispensa e prodotti secchi;aceto balsamico di Modena|balsamico;ml
+ING-0212;Vino bianco da cucina;Dispensa e prodotti secchi;vino bianco|vino bianco secco;ml
+ING-0213;Vino rosso da cucina;Dispensa e prodotti secchi;vino rosso|vino rosso corposo;ml
+ING-0214;Caffè in grani;Dispensa e prodotti secchi;caffè tostato in grani|caffè|miscela di caffè in grani;g
+ING-0215;Caffè macinato;Dispensa e prodotti secchi;caffè macinato per moka|caffè per macchina espresso|macinato di caffè;g
+ING-0216;Tè nero;Dispensa e prodotti secchi;tè nero in filtri|tè in bustine|tè in filtri;pz
+ING-0217;Cacao amaro in polvere;Dispensa e prodotti secchi;cacao amaro|cacao in polvere|cacao;g
+ING-0218;Cioccolato fondente;Dispensa e prodotti secchi;cioccolato fondente in tavoletta|fondente|cioccolato amaro;g
+ING-0219;Gocce di cioccolato;Dispensa e prodotti secchi;gocce di cioccolato fondente|chocolate chips|scaglie di cioccolato;g
+ING-0220;Mandorle pelate;Dispensa e prodotti secchi;mandorle|mandorle sbucciate;g
+ING-0221;Nocciole;Dispensa e prodotti secchi;nocciole tostate|nocciole sgusciate|nocciola;g
+ING-0222;Noci;Dispensa e prodotti secchi;noci sgusciate|gherigli di noce|noce comune;g
+ING-0223;Uvetta;Dispensa e prodotti secchi;uva passa|uvetta sultanina|uva sultanina;g
+ING-0224;Fiocchi d'avena;Dispensa e prodotti secchi;avena|porridge|fiocchi di avena;g
+ING-0225;Muesli;Dispensa e prodotti secchi;müsli|muesli croccante|muesli con frutta secca;g
+ING-0226;Succo d'arancia;Dispensa e prodotti secchi;succo di arancia|spremuta d'arancia|succo di arancia 100%;ml
+ING-0227;Succo di mela;Dispensa e prodotti secchi;succo di mela 100%|succo mela;ml
+ING-0228;Acqua minerale naturale;Dispensa e prodotti secchi;acqua naturale|acqua liscia|acqua;ml
+ING-0229;Pellicola trasparente per alimenti;Materiali di consumo e igiene;pellicola|pellicola alimentare|pellicola trasparente;pz
+ING-0230;Carta forno;Materiali di consumo e igiene;carta da forno|carta forno in rotolo|carta forno in fogli;pz
+ING-0231;Alluminio in rotolo;Materiali di consumo e igiene;carta alluminio|foglio di alluminio|alluminio alimentare;pz
+ING-0232;Guanti monouso in nitrile;Materiali di consumo e igiene;guanti in nitrile|guanti monouso|guanti usa e getta;pz
+ING-0233;Sacchi per rifiuti;Materiali di consumo e igiene;sacchi spazzatura|sacchi immondizia|sacchi neri;pz
+ING-0234;Detersivo per piatti;Materiali di consumo e igiene;detersivo piatti|detersivo piatti a mano|sapone per piatti;pz
+ING-0235;Detersivo per lavastoviglie;Materiali di consumo e igiene;detersivo lavastoviglie|pastiglie lavastoviglie|detergente lavastoviglie;pz
+ING-0236;Brillantante per lavastoviglie;Materiali di consumo e igiene;brillantante|brillantante lavastoviglie;pz
+ING-0237;Sgrassatore;Materiali di consumo e igiene;sgrassatore per cucina|detergente sgrassante|sgrassante;pz
+ING-0238;Sapone liquido per mani;Materiali di consumo e igiene;sapone mani|sapone liquido|sapone per le mani;pz
+ING-0239;Carta assorbente da cucina;Materiali di consumo e igiene;carta assorbente|rotolo di carta|asciugatutto;pz
+ING-0240;Contenitori per alimenti;Materiali di consumo e igiene;contenitori con coperchio|vaschette per alimenti|contenitori in plastica;pz
+ING-0241;Etichette per alimenti;Materiali di consumo e igiene;etichette scadenza|etichette adesive|etichette rimovibili;pz
+ING-0242;Ghiaccio in cubetti;Altro;ghiaccio|ghiaccio alimentare|cubetti di ghiaccio;g
+ING-0243;Bustine di zucchero;Altro;zucchero monodose|zucchero in bustine|bustina di zucchero;pz
+ING-0244;Marmellata monoporzione;Altro;confettura monodose|marmellata monodose|confettura monoporzione;pz
+ING-0245;Miele monoporzione;Altro;miele monodose|miele in monodose;pz

@@ -1,0 +1,20 @@
+{$BRIGATA_DOMAIN} {
+	encode zstd gzip
+
+	# Limite alle dimensioni delle richieste (l'import CSV più grande ammesso è 2 MB).
+	request_body {
+		max_size 5MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Nessuna risorsa esterna: tutto è servito dallo stesso dominio.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	reverse_proxy app:8000
+}

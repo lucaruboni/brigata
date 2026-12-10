@@ -69,9 +69,11 @@ Per ogni riga di ricetta (versione collegata al piatto del servizio):
 
 Per ogni ingrediente si simula una **linea temporale** a partire da `T0`:
 
-- `T0` = istante dell'ultimo conteggio manuale, se esiste; altrimenti l'inizio del periodo
-  (`date_from` 00:00). Senza conteggio la scorta è **sconosciuta** (`stock_unknown`): parte da
-  0 ed è segnalata. Un conteggio pari a 0 è invece una scorta **nota** nulla.
+- `T0` = istante dell'ultimo conteggio manuale, se esiste (e non più vecchio di 31 giorni rispetto
+  all'inizio del periodo); altrimenti l'inizio di oggi o del periodo, se precedente. Senza conteggio
+  la scorta è **sconosciuta** (`stock_unknown`): parte da 0 ed è segnalata, ma le ricezioni da `T0`
+  in poi contano (la merce ricevuta oggi per un servizio futuro non viene riordinata).
+  Un conteggio pari a 0 è invece una scorta **nota** nulla.
 - Entrate:
   - scorta del conteggio a `T0`;
   - **ricezioni** registrate dopo `T0` (la merce ricevuta diventa scorta all'istante della ricezione);

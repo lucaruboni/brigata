@@ -31,6 +31,10 @@ if not SECRET_KEY:
         SECRET_KEY = "solo-sviluppo-locale-non-usare-in-produzione"  # noqa: S105
     else:
         raise RuntimeError("DJANGO_SECRET_KEY non impostata: obbligatoria fuori dalla modalità sviluppo.")
+elif not DEBUG and os.environ.get("BRIGATA_TESTING") != "1" and (len(SECRET_KEY) < 50 or "cambia" in SECRET_KEY):
+    raise RuntimeError(
+        "DJANGO_SECRET_KEY troppo corta o ancora quella d'esempio: generane una casuale di almeno 50 caratteri."
+    )
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:8000,http://localhost:5173")
@@ -52,6 +56,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.core.health.HealthzMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -110,6 +115,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [p for p in [FRONTEND_DIST] if p.exists()]
 WHITENOISE_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else None
+WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
@@ -134,8 +140,25 @@ if env_bool("DJANGO_SECURE", not DEBUG):
     SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    # Sottodomini e preload dipendono dal dominio di chi installa (la preload list è difficile da revocare):
+    # disattivati di default, attivabili da ambiente. Per questo i relativi avvisi sono silenziati.
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("DJANGO_HSTS_INCLUDE_SUBDOMAINS", False)
+    SECURE_HSTS_PRELOAD = env_bool("DJANGO_HSTS_PRELOAD", False)
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
     SECURE_SSL_REDIRECT_EXEMPT = [r"^healthz$"]
     SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+
+# --- Cache ----------------------------------------------------------------
+# I limiti di frequenza (throttle) usano la cache: in produzione deve essere condivisa tra i worker
+# gunicorn, quindi si usa una tabella del database (creata da `createcachetable` all'avvio).
+if DEBUG or os.environ.get("BRIGATA_TESTING") == "1":
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "brigata_cache"}}
+
+# --- Amministrazione Django ---------------------------------------------------
+# Percorso dell'admin configurabile per ridurre il rumore dei tentativi automatici.
+ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "admin/").strip("/") + "/"
 
 # --- Email (recupero account) ---------------------------------------------
 EMAIL_BACKEND = os.environ.get("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
@@ -146,6 +169,8 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Brigata <no-reply@localhost>")
 BRIGATA_PUBLIC_URL = os.environ.get("BRIGATA_PUBLIC_URL", "http://localhost:8000")
+# I link di recupero password scadono dopo un'ora.
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 # --- API -------------------------------------------------------------------
 REST_FRAMEWORK = {
@@ -155,7 +180,11 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "auth": os.environ.get("BRIGATA_AUTH_THROTTLE", "20/min"),
+        "members": os.environ.get("BRIGATA_MEMBERS_THROTTLE", "30/min"),
     },
+    # Numero di proxy fidati davanti all'app (1 con Caddy): serve a ricavare l'IP reale per i limiti
+    # di frequenza. Senza proxy resta None e si usa REMOTE_ADDR (X-Forwarded-For non è attendibile).
+    "NUM_PROXIES": int(os.environ["BRIGATA_NUM_PROXIES"]) if os.environ.get("BRIGATA_NUM_PROXIES") else None,
     "COERCE_DECIMAL_TO_STRING": True,
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -165,6 +194,12 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API per pianificazione menu e ordini delle cucine d'albergo.",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "ServiceTypeEnum": "apps.core.models.ServiceType",
+        "CourseEnum": "apps.core.models.Course",
+        "UnitEnum": "apps.core.units.Unit",
+        "PlanningModeEnum": "apps.core.models.PlanningMode",
+    },
 }
 
 # --- Log: niente dati sensibili, formato compatto ---------------------------
