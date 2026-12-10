@@ -17,7 +17,7 @@ from apps.procurement.models import Order, OrderLine, OrderStatus, StockCount
 from apps.recipes.models import Recipe
 from apps.recipes.services import create_version
 
-PASSWORD = "Passw0rd-lunga-123"
+PASSWORD = "Passw0rd-lunga-123"  # gitleaks:allow (password fittizia dei test)
 
 
 def make_user(email: str = "chef@example.com", password: str = PASSWORD, full_name: str = "") -> User:

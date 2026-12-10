@@ -294,7 +294,7 @@ function Members({ sid, isAdmin }: { sid: number; isAdmin: boolean }) {
         <ul className="plain-list">
           {q.data?.map((m) => (
             <li key={m.id} className="row between">
-              <span>
+              <span className="break-anywhere">
                 {m.full_name ? `${m.full_name} · ` : ""}
                 {m.email}
                 {m.email === user?.email ? " (tu)" : ""}

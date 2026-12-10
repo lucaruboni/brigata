@@ -111,6 +111,8 @@ code {
 }
 .app-main {
   flex: 1;
+  /* Senza min-width:0 un contenuto non comprimibile (email lunghe, tabelle) allarga tutta la pagina. */
+  min-width: 0;
   padding: 0.75rem;
 }
 .app-header {
@@ -1250,4 +1252,12 @@ textarea {
 }
 .event-list {
   font-size: 0.92rem;
+}
+.event-list td {
+  overflow-wrap: anywhere;
+}
+/* Testi lunghi senza spazi (email, codici) vanno a capo invece di allargare il layout. */
+.break-anywhere {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
