@@ -206,5 +206,12 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
 - `GET orders/{id}/export.csv` — CSV (`;`, UTF-8 con BOM).
 - `GET orders/{id}/text/` → `{text}` testo copiabile per email/WhatsApp.
 - `GET orders/{id}/print/` → HTML stampabile (stampa/salva come PDF dal browser).
+- `GET orders/{id}/pdf/` → `application/pdf` da inviare al fornitore: intestazione con fornitore e contatti,
+  struttura e data di consegna, tabella prodotto · codice · quantità (`3 × cassa`, `da 5 kg · totale 15 kg`) · note.
+  **Senza prezzi.** Le bozze riportano "BOZZA — quantità non ancora confermate". Nessun invio automatico:
+  il file si condivide a mano (email, WhatsApp, stampa).
+- `GET orders/pdf/?ids=1,2` oppure `?date_from=&date_to=&supplier=&status=` → un PDF con **una pagina per
+  ordine** (per data di consegna, poi fornitore). Annullati esclusi salvo `status` esplicito. Max 50 ordini
+  (400 oltre); 404 se nessun ordine corrisponde; `ids` non numerici → 400.
 
 ## Salute — `GET /healthz` → `{"status": "ok", "db": "ok"}` (200) o 503.

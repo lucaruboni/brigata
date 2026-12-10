@@ -7,10 +7,11 @@ from django.db import transaction
 from django.db.models import DecimalField, Prefetch, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -19,7 +20,7 @@ from apps.core.idempotency import run_idempotent
 from apps.core.params import is_id, parse_iso_date
 from apps.core.tenancy import READ_ROLES, bump_row_version, check_row_version
 
-from . import exports
+from . import exports, pdf
 from .models import Order, OrderLine, OrderStatus, StockCount
 from .serializers import (
     OrderCreateSerializer,
@@ -37,7 +38,7 @@ from .services import bump_order, register_receipt, require_draft, transition_or
 
 # Ordinamento esplicito: con l'aggregazione Django ignora Meta.ordering.
 LINES_QS = (
-    OrderLine.objects.select_related("product")
+    OrderLine.objects.select_related("product", "ingredient")
     .annotate(received=Coalesce(Sum("receipt_lines__packs_received"), Value(Decimal("0")), output_field=DecimalField()))
     .order_by("sort", "id")
 )
@@ -209,6 +210,52 @@ class OrderViewSet(BaseViewSet):
 
     def export_csv(self, request: Request, sid: int, pk: str) -> HttpResponse:
         return exports.order_csv(self.get_object())
+
+    @extend_schema(operation_id="order_pdf", responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request: Request, sid: int, pk: str) -> HttpResponse:
+        """PDF dell'ordine da inviare al fornitore (tabella prodotto/quantità, senza prezzi)."""
+        return _pdf_response([self.get_object()])
+
+    @extend_schema(
+        operation_id="orders_pdf",
+        parameters=[
+            OpenApiParameter("ids", str, description="Id degli ordini separati da virgola (max 50)."),
+            OpenApiParameter("status", str),
+            OpenApiParameter("supplier", int),
+            OpenApiParameter("date_from", str),
+            OpenApiParameter("date_to", str),
+        ],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    @action(detail=False, methods=["get"], url_path="pdf", url_name="pdf-many")
+    def pdf_many(self, request: Request, sid: int) -> HttpResponse:
+        """Più ordini in un PDF, una pagina per fornitore e consegna. Gli annullati sono esclusi
+        a meno di chiederli esplicitamente con `status`."""
+        qs = self.get_queryset()
+        raw_ids = request.query_params.get("ids", "")
+        if raw_ids:
+            ids = [part.strip() for part in raw_ids.split(",") if part.strip()]
+            if not ids or len(ids) > MAX_PDF_ORDERS or not all(is_id(i) for i in ids):
+                raise ValidationError({"ids": [f"Indica da 1 a {MAX_PDF_ORDERS} id numerici separati da virgola."]})
+            qs = qs.filter(pk__in=ids)
+        if not request.query_params.get("status"):
+            qs = qs.exclude(status=OrderStatus.ANNULLATO)
+        orders = list(qs.order_by("delivery_date", "supplier__name", "id")[: MAX_PDF_ORDERS + 1])
+        if not orders:
+            raise NotFound("Nessun ordine da esportare con questi filtri.")
+        if len(orders) > MAX_PDF_ORDERS:
+            raise ValidationError({"detail": f"Troppi ordini: restringi i filtri (massimo {MAX_PDF_ORDERS})."})
+        return _pdf_response(orders)
+
+
+MAX_PDF_ORDERS = 50
+
+
+def _pdf_response(orders: list[Order]) -> HttpResponse:
+    response = HttpResponse(pdf.orders_pdf(orders), content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="{pdf.pdf_filename(orders)}"'
+    return response
 
 
 class OrderLineViewSet(ChildViewSet):
