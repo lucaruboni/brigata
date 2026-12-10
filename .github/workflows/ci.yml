@@ -149,6 +149,8 @@ jobs:
       DJANGO_SECRET_KEY: ci-e2e-non-segreto-abcdefghijklmnopqrstuvwxyz0123456789
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+      # La suite E2E registra molti account in pochi secondi: limite di frequenza alzato solo qui.
+      BRIGATA_AUTH_THROTTLE: 1000/min
       BRIGATA_FRONTEND_DIST: ${{ github.workspace }}/frontend/dist
     steps:
       - uses: actions/checkout@v4
