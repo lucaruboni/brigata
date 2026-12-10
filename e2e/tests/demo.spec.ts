@@ -16,7 +16,10 @@ test("demo: etichettata, utilizzabile fino alla bozza d'ordine e separata dalla 
   const needs = page.getByRole("region", { name: "Fabbisogni" });
   await needs.getByRole("radio", { name: "14 giorni" }).click();
   await expect(needs.getByRole("listitem").first()).toBeVisible();
-  expect(await needs.getByRole("listitem").filter({ hasText: "Da acquistare" }).count()).toBeGreaterThan(0);
+  // con molti ingredienti i gruppi per fornitore partono chiusi (niente "pagina con mille voci"): se ne apre uno
+  const closedGroup = needs.locator('button.need-card-head[aria-expanded="false"]').first();
+  await closedGroup.click();
+  await expect(needs.getByRole("listitem").filter({ hasText: "Da acquistare" }).first()).toBeVisible();
 
   // genera le bozze nella demo
   await openPlanView(page, "Ordini");
