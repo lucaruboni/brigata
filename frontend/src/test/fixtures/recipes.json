@@ -1,0 +1,240 @@
+[
+  {
+    "id": 4,
+    "name": "Filetto al pepe verde",
+    "category": "secondo",
+    "active": true,
+    "row_version": 2,
+    "current_version": {
+      "id": 4,
+      "number": 1,
+      "reference_portions": "1.00",
+      "quantities_approximate": true,
+      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "created_at": "2026-12-09T17:26:06.875241+01:00",
+      "lines": [
+        {
+          "id": 19,
+          "ingredient": 10,
+          "ingredient_name": "Filetto di manzo",
+          "quantity": "100.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 0
+        },
+        {
+          "id": 20,
+          "ingredient": 22,
+          "ingredient_name": "Pepe verde in salamoia",
+          "quantity": "10.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 1
+        },
+        {
+          "id": 21,
+          "ingredient": 12,
+          "ingredient_name": "Panna da cucina",
+          "quantity": "50.0000",
+          "unit": "ml",
+          "basis": "netto",
+          "note": "",
+          "sort": 2
+        },
+        {
+          "id": 22,
+          "ingredient": 23,
+          "ingredient_name": "Senape di Digione",
+          "quantity": "10.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "name": "Insalata mista di stagione",
+    "category": "contorno",
+    "active": true,
+    "row_version": 2,
+    "current_version": {
+      "id": 7,
+      "number": 1,
+      "reference_portions": "10.00",
+      "quantities_approximate": true,
+      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "created_at": "2026-12-09T17:26:06.893078+01:00",
+      "lines": [
+        {
+          "id": 34,
+          "ingredient": 6,
+          "ingredient_name": "Insalata mista",
+          "quantity": "1000.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 0
+        },
+        {
+          "id": 35,
+          "ingredient": 5,
+          "ingredient_name": "Carote",
+          "quantity": "400.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 1
+        },
+        {
+          "id": 36,
+          "ingredient": 1,
+          "ingredient_name": "Pomodori ciliegino",
+          "quantity": "500.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 2
+        },
+        {
+          "id": 37,
+          "ingredient": 21,
+          "ingredient_name": "Olio extravergine",
+          "quantity": "60.0000",
+          "unit": "ml",
+          "basis": "netto",
+          "note": "",
+          "sort": 3
+        },
+        {
+          "id": 38,
+          "ingredient": 7,
+          "ingredient_name": "Limoni",
+          "quantity": "100.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 4
+        }
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "name": "Merluzzo al forno con patate",
+    "category": "secondo",
+    "active": true,
+    "row_version": 2,
+    "current_version": {
+      "id": 6,
+      "number": 1,
+      "reference_portions": "10.00",
+      "quantities_approximate": true,
+      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "created_at": "2026-12-09T17:26:06.886476+01:00",
+      "lines": [
+        {
+          "id": 29,
+          "ingredient": 17,
+          "ingredient_name": "Filetti di merluzzo",
+          "quantity": "1500.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 0
+        },
+        {
+          "id": 30,
+          "ingredient": 3,
+          "ingredient_name": "Patate",
+          "quantity": "2000.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 1
+        },
+        {
+          "id": 31,
+          "ingredient": 21,
+          "ingredient_name": "Olio extravergine",
+          "quantity": "80.0000",
+          "unit": "ml",
+          "basis": "netto",
+          "note": "",
+          "sort": 2
+        },
+        {
+          "id": 32,
+          "ingredient": 8,
+          "ingredient_name": "Prezzemolo",
+          "quantity": "20.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 3
+        },
+        {
+          "id": 33,
+          "ingredient": 7,
+          "ingredient_name": "Limoni",
+          "quantity": "150.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 4
+        }
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "name": "Patate arrosto",
+    "category": "contorno",
+    "active": true,
+    "row_version": 2,
+    "current_version": {
+      "id": 8,
+      "number": 1,
+      "reference_portions": "10.00",
+      "quantities_approximate": true,
+      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "created_at": "2026-12-09T17:26:06.899301+01:00",
+      "lines": [
+        {
+          "id": 39,
+          "ingredient": 3,
+          "ingredient_name": "Patate",
+          "quantity": "3000.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 0
+        },
+        {
+          "id": 40,
+          "ingredient": 21,
+          "ingredient_name": "Olio extravergine",
+          "quantity": "80.0000",
+          "unit": "ml",
+          "basis": "netto",
+          "note": "",
+          "sort": 1
+        },
+        {
+          "id": 41,
+          "ingredient": 24,
+          "ingredient_name": "Sale fino",
+          "quantity": "20.0000",
+          "unit": "g",
+          "basis": "netto",
+          "note": "",
+          "sort": 2
+        }
+      ]
+    }
+  }
+]

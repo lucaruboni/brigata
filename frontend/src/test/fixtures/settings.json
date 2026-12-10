@@ -1,0 +1,15 @@
+{
+  "id": 1,
+  "name": "Hotel Esempio (ambiente dimostrativo)",
+  "timezone": "Europe/Rome",
+  "language": "it",
+  "services": ["pranzo", "cena"],
+  "usual_covers": { "cena": 60, "pranzo": 40 },
+  "default_margin_percent": "5.00",
+  "default_planning_mode": "misto",
+  "covers_known_when": "La mattina stessa",
+  "guests_choose_in_advance": "in_parte",
+  "quantities_confirmed_when": "Il giorno prima",
+  "is_demo": true,
+  "row_version": 2
+}

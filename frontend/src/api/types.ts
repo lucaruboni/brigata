@@ -1,0 +1,449 @@
+// Tipi del contratto API (docs/api-contratto.md). I decimali sono SEMPRE stringhe.
+export type Dec = string;
+export type Role = "admin" | "chef" | "operatore";
+export type ServiceType = "colazione" | "pranzo" | "cena";
+export type PlanningMode = "confermato" | "stima" | "misto";
+export type Course = "antipasto" | "primo" | "secondo" | "contorno" | "dessert" | "altro";
+export type Unit = "g" | "kg" | "ml" | "l" | "pz";
+export type PriceBasis = "unita" | "kg" | "l" | "pz";
+
+export interface StructureRef {
+  id: number;
+  name: string;
+  is_demo: boolean;
+}
+export interface Membership {
+  structure: StructureRef;
+  role: Role;
+}
+export interface User {
+  id: number;
+  email: string;
+  full_name: string;
+  memberships: Membership[];
+}
+
+export interface Structure {
+  id: number;
+  name: string;
+  timezone: string;
+  language: string;
+  services: ServiceType[];
+  usual_covers: Partial<Record<ServiceType, number>>;
+  default_margin_percent: Dec;
+  default_planning_mode: PlanningMode;
+  covers_known_when: string;
+  guests_choose_in_advance: string;
+  quantities_confirmed_when: string;
+  is_demo: boolean;
+  row_version: number;
+}
+
+export interface OnboardingState {
+  path: "rapido" | "completo" | null;
+  current_step: number;
+  completed_steps: number[];
+  data: Record<string, unknown>;
+  completed: boolean;
+}
+
+export interface Member {
+  id: number;
+  email: string;
+  role: Role;
+  full_name?: string;
+}
+
+export interface SupplierCategory {
+  id: number;
+  name: string;
+  sort: number;
+}
+export interface Supplier {
+  id: number;
+  name: string;
+  categories: number[];
+  contact_name: string;
+  phone: string;
+  email: string;
+  notes: string;
+  delivery_weekdays: number[];
+  order_lead_days: number;
+  order_cutoff_time: string | null;
+  min_order_amount: Dec | null;
+  min_order_notes: string;
+  active: boolean;
+  row_version: number;
+}
+
+export interface Product {
+  id: number;
+  ingredient: number | null;
+  supplier: number;
+  name: string;
+  code: string;
+  purchase_unit_label: string;
+  pack_size: Dec;
+  pack_unit: Unit;
+  usable_pack_size: Dec | null;
+  order_multiple: Dec;
+  price: Dec | null;
+  price_basis: PriceBasis;
+  price_date: string | null;
+  yield_percent: Dec | null;
+  notes: string;
+  active: boolean;
+  row_version: number;
+  display_name?: string;
+  supplier_name?: string;
+  ingredient_name?: string;
+}
+
+export interface Ingredient {
+  id: number;
+  name: string;
+  category: number | null;
+  synonyms: string[];
+  default_yield_percent: Dec;
+  grams_per_piece: Dec | null;
+  ml_per_piece: Dec | null;
+  density_g_per_ml: Dec | null;
+  preferred_product: number | null;
+  catalog_code: string;
+  notes: string;
+  active: boolean;
+  row_version: number;
+  products?: Product[];
+  has_supplier?: boolean;
+  possible_duplicates?: Duplicate[];
+}
+export interface Duplicate {
+  id: number;
+  name: string;
+  reason: string;
+}
+export interface CatalogEntry {
+  code: string;
+  name: string;
+  category: string;
+  synonyms: string[];
+  default_unit: string;
+}
+export interface CsvImportResult {
+  created: number;
+  ingredients_created: number;
+  errors: { row: number; message: string }[];
+  rows: unknown[];
+}
+
+export interface RecipeLine {
+  id?: number;
+  ingredient: number;
+  ingredient_name?: string;
+  quantity: Dec;
+  unit: Unit;
+  basis: "netto" | "lordo";
+  note: string;
+  sort?: number;
+}
+export interface RecipeVersion {
+  id: number;
+  number: number;
+  reference_portions: Dec;
+  quantities_approximate: boolean;
+  prep_notes: string;
+  created_at: string;
+  lines: RecipeLine[];
+}
+export interface Recipe {
+  id: number;
+  name: string;
+  category: Course;
+  active: boolean;
+  row_version: number;
+  current_version: RecipeVersion;
+}
+export interface RecipeVersionInput {
+  reference_portions: Dec;
+  quantities_approximate: boolean;
+  prep_notes: string;
+  lines: Omit<RecipeLine, "id" | "ingredient_name">[];
+  apply_to_future?: boolean;
+}
+
+export type CycleKind = "giornaliero" | "settimanale" | "8" | "15" | "personalizzato";
+export interface CycleDish {
+  id: number;
+  day_index: number;
+  service_type: ServiceType;
+  course: Course;
+  recipe: number;
+  recipe_name: string;
+  serving: "alternativa" | "tutti";
+  share_percent: Dec | null;
+  sort: number;
+}
+export interface CycleCourse {
+  id?: number;
+  day_index: number;
+  service_type: ServiceType;
+  course: Course;
+  participation_percent: Dec;
+}
+export interface MenuCycle {
+  id: number;
+  name: string;
+  kind: CycleKind;
+  length_days: number;
+  start_date: string;
+  notes: string;
+  active: boolean;
+  row_version: number;
+  dishes: CycleDish[];
+  courses: CycleCourse[];
+}
+
+export interface ServiceCourse {
+  course: Course;
+  participation_percent: Dec;
+}
+export interface ServiceDish {
+  id: number;
+  course: Course;
+  recipe: number;
+  recipe_name: string;
+  recipe_version: number;
+  recipe_version_number: number;
+  latest_version_number: number;
+  serving: "alternativa" | "tutti";
+  share_percent: Dec | null;
+  confirmed_portions: number | null;
+  notes: string;
+  sort: number;
+}
+export interface Service {
+  id: number;
+  date: string;
+  service_type: ServiceType;
+  covers: number | null;
+  covers_confirmed: boolean;
+  planning_mode: PlanningMode;
+  margin_percent: Dec | null;
+  effective_margin_percent: Dec;
+  cycle: number | null;
+  cycle_day: number | null;
+  is_exception: boolean;
+  notes: string;
+  row_version: number;
+  courses: ServiceCourse[];
+  dishes: ServiceDish[];
+}
+
+export interface StockCount {
+  id: number;
+  ingredient: number;
+  ingredient_name: string;
+  quantity: Dec;
+  unit: Unit;
+  counted_at: string;
+  note: string;
+}
+
+// ---- Piano / fabbisogni ----
+export type DishStatus = "misto" | "confermato" | "stimato" | "mancante";
+export interface PlanDish {
+  dish_id: number;
+  recipe_name: string;
+  course: Course;
+  serving: "alternativa" | "tutti";
+  confirmed_portions: number | null;
+  estimated_portions: number | null;
+  base_portions: number | null;
+  planned_portions: number | null;
+  margin_percent: Dec | null;
+  status: DishStatus;
+  warnings: (string | PlanWarning)[];
+}
+export interface PlanServiceInfo {
+  service_id: number;
+  date: string;
+  service_type: ServiceType;
+  margin_percent?: Dec | null;
+  participants?: Partial<Record<Course, number | null>>;
+  dishes: PlanDish[];
+  warnings: (string | PlanWarning)[];
+}
+/** GET services/{id}/portions/ */
+export interface ServicePortions {
+  service_id: number;
+  margin_percent: Dec | null;
+  participants: Partial<Record<Course, number | null>>;
+  dishes: PlanDish[];
+  warnings: (string | PlanWarning)[];
+}
+export interface PlanWarning {
+  code: string;
+  message: string;
+}
+export interface PlanSource {
+  service_id: number;
+  date: string;
+  service_type: ServiceType;
+  dish_id: number;
+  recipe_name: string;
+  recipe_version: number;
+  quantity_per_portion: Dec;
+  line_unit: string;
+  base_portions: number;
+  planned_portions: number;
+  net_before_margin: Dec;
+  net: Dec;
+  basis: "netto" | "lordo";
+  yield_percent: Dec;
+  gross: Dec;
+  source_unit?: string;
+  gross_in_plan_unit?: Dec;
+}
+export interface PlanSupply {
+  kind: string; // es. "ricezione" | "arrivo"
+  quantity?: Dec;
+  [k: string]: unknown;
+}
+export interface PlanSlot {
+  delivery_date: string;
+  send_date: string;
+  deadline_passed: boolean;
+  services: unknown[];
+  need: Dec;
+  covered_by_stock_and_arrivals: Dec;
+  to_buy: Dec | null;
+  packs: Dec | null;
+  order_quantity: Dec | null;
+  excess: Dec | null;
+  estimated_cost: Dec | null;
+  start_balance?: Dec | null;
+  supplies?: Dec | null;
+  other_need?: Dec | null;
+}
+export interface PlanItem {
+  ingredient_id: number;
+  ingredient_name: string;
+  unit: string;
+  product: { id: number; display_name: string; supplier_id: number; supplier_name: string } | null;
+  net_before_margin: Dec;
+  net: Dec;
+  gross: Dec;
+  yield_percent: Dec;
+  stock: { known: boolean; quantity?: Dec | null; counted_at?: string | null };
+  arrivals: { order_id: number; delivery_date: string; quantity: Dec }[];
+  slots: PlanSlot[];
+  to_buy: Dec | null;
+  packs: Dec | null;
+  excess: Dec | null;
+  order_quantity?: Dec | null;
+  supplies?: PlanSupply[];
+  estimated_cost: Dec | null;
+  orderable: boolean;
+  sources: PlanSource[];
+  warnings: PlanWarning[];
+}
+export interface PlanDelivery {
+  delivery_date: string;
+  send_date: string;
+  deadline_passed: boolean;
+  lines: number;
+  estimated_cost: Dec | null;
+  cost_complete: boolean;
+}
+export interface PlanSupplier {
+  supplier_id: number;
+  supplier_name: string;
+  deliveries: PlanDelivery[];
+}
+export interface PlanResult {
+  date_from: string;
+  date_to: string;
+  generated_at: string;
+  services: PlanServiceInfo[];
+  items: PlanItem[];
+  suppliers: PlanSupplier[];
+  totals?: {
+    estimated_cost: Dec | null;
+    cost_complete: boolean;
+    items: number;
+    not_orderable: number;
+  };
+  warnings: (string | PlanWarning)[];
+}
+
+// ---- Ordini ----
+export type OrderStatus =
+  "bozza" | "confermato" | "inviato" | "ricevuto_parziale" | "ricevuto" | "annullato";
+export interface OrderLine {
+  id: number;
+  product: number | null;
+  ingredient: number | null;
+  description: string;
+  packs: Dec;
+  calculated_packs: Dec | null;
+  manual_override: boolean;
+  is_manual_line: boolean;
+  purchase_unit_label: string;
+  pack_size: Dec | null;
+  pack_unit: string;
+  unit_price: Dec | null;
+  price_basis: string;
+  line_total: Dec | null;
+  notes: string;
+  calc_detail: unknown;
+  received_packs: Dec;
+}
+export interface Order {
+  id: number;
+  supplier: number;
+  supplier_name: string;
+  status: OrderStatus;
+  send_date: string | null;
+  delivery_date: string;
+  notes: string;
+  generated: boolean;
+  covers_from: string | null;
+  covers_to: string | null;
+  confirmed_at: string | null;
+  sent_at: string | null;
+  sent_note: string;
+  row_version: number;
+  lines: OrderLine[];
+  estimated_total: Dec | null;
+  total_complete: boolean;
+  deadline_passed: boolean;
+  warnings: (string | PlanWarning)[];
+}
+export interface OrderDiff {
+  available: boolean;
+  reason?: string;
+  computed_at?: string;
+  has_differences: boolean;
+  lines: {
+    description: string;
+    ordered_packs: Dec;
+    current_need_packs: Dec;
+    difference: Dec;
+    purchase_unit_label: string;
+    status: "uguale" | "in_aumento" | "in_diminuzione";
+  }[];
+}
+export interface GenerateOrdersResult {
+  orders: Order[];
+  created: number;
+  updated: number;
+}
+export interface AuditEvent {
+  id: number;
+  user_email: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  summary: string;
+  created_at: string;
+}

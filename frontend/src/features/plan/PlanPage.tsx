@@ -1,0 +1,181 @@
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { plan as planApi, services as servicesApi } from "../../api/resources";
+import type { ServiceType } from "../../api/types";
+import { Banner, ErrorBox, Spinner } from "../../components/ui";
+import { ReadOnlyNotice } from "../../components/Layout";
+import { useStructure } from "../../hooks/auth";
+import { keys, useCycles, useRecipes, useSettings, useSuppliers } from "../../hooks/queries";
+import { addDays, isISODate, todayISO, weekStart } from "../../lib/dates";
+import { SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
+import { DayList } from "./DayList";
+import { NeedsPanel, SupplierSummary } from "./NeedsPanel";
+import { ServiceCard } from "./ServiceCard";
+
+type View = "menu" | "fabbisogni" | "ordini";
+const VIEWS: { id: View; label: string }[] = [
+  { id: "menu", label: "Menu" },
+  { id: "fabbisogni", label: "Fabbisogni" },
+  { id: "ordini", label: "Ordini" },
+];
+
+/** Schermata principale: comporre il menu e vedere il fabbisogno nello stesso contesto. Stato nell'URL. */
+export function PlanPage() {
+  const { sid, canWrite } = useStructure();
+  const [sp, setSp] = useSearchParams();
+  const settings = useSettings(sid);
+  const suppliers = useSuppliers(sid);
+  const cycles = useCycles(sid);
+  const recipes = useRecipes(sid);
+
+  const date = isISODate(sp.get("data")) ? sp.get("data")! : todayISO();
+  const available: ServiceType[] = settings.data?.services?.length
+    ? settings.data.services
+    : SERVICE_TYPES;
+  const reqSvc = sp.get("servizio") as ServiceType | null;
+  const serviceType: ServiceType =
+    reqSvc && SERVICE_TYPES.includes(reqSvc)
+      ? reqSvc
+      : available.includes("cena")
+        ? "cena"
+        : available[0];
+  const view = (VIEWS.find((v) => v.id === sp.get("vista"))?.id ?? "menu") as View;
+  const periodo = ["giorno", "settimana", "14"].includes(sp.get("periodo") ?? "")
+    ? sp.get("periodo")!
+    : "settimana";
+  const supplierId = sp.get("fornitore") ? Number(sp.get("fornitore")) : undefined;
+
+  const update = (patch: Record<string, string | undefined>) => {
+    const next = new URLSearchParams(sp);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined || v === "") next.delete(k);
+      else next.set(k, v);
+    }
+    setSp(next, { replace: true });
+  };
+
+  const ws = weekStart(date);
+  const [needFrom, needTo] =
+    periodo === "giorno"
+      ? [date, date]
+      : periodo === "14"
+        ? [date, addDays(date, 13)]
+        : [ws, addDays(ws, 6)];
+  const svcFrom = needFrom < ws ? needFrom : ws;
+  const wEnd = addDays(ws, 6);
+  const svcTo = needTo > wEnd ? needTo : wEnd;
+
+  const servicesQ = useQuery({
+    queryKey: keys.services(sid, svcFrom, svcTo),
+    queryFn: () => servicesApi.list(sid, svcFrom, svcTo),
+  });
+  const planQ = useQuery({
+    queryKey: keys.plan(sid, needFrom, needTo, supplierId),
+    queryFn: () => planApi.get(sid, needFrom, needTo, supplierId),
+  });
+
+  const service = servicesQ.data?.find((s) => s.date === date && s.service_type === serviceType);
+  const planService = useMemo(
+    () => planQ.data?.services.find((s) => s.date === date && s.service_type === serviceType),
+    [planQ.data, date, serviceType],
+  );
+  const activeCycle = cycles.data?.find((c) => c.active);
+
+  return (
+    <div className="plan">
+      <div className="plan-top">
+        <ReadOnlyNotice />
+        {settings.data && settings.data.services.length === 0 && (
+          <Banner tone="warn">
+            Nessun servizio configurato: aggiungili in{" "}
+            <Link to={`/s/${sid}/impostazioni`}>Impostazioni</Link>.
+          </Banner>
+        )}
+      </div>
+      <div className="plan-grid" data-view={view}>
+        <aside className="plan-col plan-days" data-col="menu">
+          <DayList
+            date={date}
+            onDate={(d) => update({ data: d })}
+            services={servicesQ.data ?? []}
+            cycle={activeCycle}
+          />
+        </aside>
+
+        <section className="plan-col plan-center" data-col="menu" aria-label="Menu del giorno">
+          <div className="tabs" role="tablist" aria-label="Servizio">
+            {available.map((t) => (
+              <button
+                key={t}
+                role="tab"
+                type="button"
+                aria-selected={t === serviceType}
+                className={t === serviceType ? "tab active" : "tab"}
+                onClick={() => update({ servizio: t })}
+              >
+                {SERVICE_LABEL[t]}
+              </button>
+            ))}
+          </div>
+          {servicesQ.isLoading && <Spinner label="Caricamento del menu…" />}
+          {servicesQ.isError && (
+            <ErrorBox error={servicesQ.error} onRetry={() => void servicesQ.refetch()} />
+          )}
+          {servicesQ.data && (
+            <ServiceCard
+              sid={sid}
+              date={date}
+              serviceType={serviceType}
+              service={service}
+              planService={planService}
+              cycles={cycles.data ?? []}
+              recipes={recipes.data ?? []}
+              canWrite={canWrite}
+              defaultMode={settings.data?.default_planning_mode ?? "misto"}
+            />
+          )}
+        </section>
+
+        <div className="plan-col plan-right">
+          <div className="plan-needs" data-col="fabbisogni">
+            <NeedsPanel
+              query={planQ}
+              periodo={periodo}
+              onPeriodo={(v) => update({ periodo: v })}
+              supplierId={supplierId}
+              onSupplier={(id) => update({ fornitore: id ? String(id) : undefined })}
+              suppliers={suppliers.data ?? []}
+              from={needFrom}
+              to={needTo}
+            />
+          </div>
+          <div className="plan-orders" data-col="ordini">
+            <SupplierSummary
+              sid={sid}
+              query={planQ}
+              from={needFrom}
+              to={needTo}
+              supplierId={supplierId}
+              canWrite={canWrite}
+            />
+          </div>
+        </div>
+      </div>
+
+      <nav className="bottom-tabs" aria-label="Sezioni di Pianifica">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            className={v.id === view ? "active" : ""}
+            aria-current={v.id === view ? "page" : undefined}
+            onClick={() => update({ vista: v.id })}
+          >
+            {v.label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

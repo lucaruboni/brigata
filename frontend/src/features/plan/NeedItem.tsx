@@ -1,0 +1,232 @@
+import type { PlanItem } from "../../api/types";
+import { Badge, Collapsible } from "../../components/ui";
+import { formatDateShort, formatDateTime } from "../../lib/dates";
+import {
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  formatQuantity,
+  NOT_AVAILABLE,
+} from "../../lib/decimal";
+import { SERVICE_LABEL } from "../../lib/labels";
+import { WarningList } from "./WarningList";
+
+const hasCode = (item: PlanItem, code: string) => item.warnings?.some((w) => w.code === code);
+
+/** Riga di fabbisogno per ingrediente, con evidenza dei problemi e spiegazione espandibile. */
+export function NeedItem({ item }: { item: PlanItem }) {
+  const noProduct = hasCode(item, "no_product") || !item.product;
+  const incompatible = hasCode(item, "incompatible_units");
+  const notOrderable = !item.orderable || noProduct || incompatible;
+  const stockUnknown = hasCode(item, "stock_unknown") || item.stock?.known === false;
+  const priceMissing = !notOrderable && item.estimated_cost === null;
+
+  return (
+    <li className={`need-item ${notOrderable ? "need-bad" : ""}`}>
+      <div className="need-head">
+        <strong className="need-name">{item.ingredient_name}</strong>
+        <span className="need-main">
+          {notOrderable ? (
+            <span>
+              Fabbisogno <strong>{formatQuantity(item.gross, item.unit)}</strong> · da acquistare:
+              non calcolabile
+            </span>
+          ) : (
+            <span>
+              Da acquistare <strong>{formatQuantity(item.to_buy, item.unit)}</strong>
+              {item.packs !== null && (
+                <>
+                  {" "}
+                  = <strong>{formatNumber(item.packs)}</strong>{" "}
+                  {Number(item.packs) === 1 ? "confezione" : "confezioni"}
+                </>
+              )}
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="need-meta">
+        {item.product ? (
+          <span>
+            {item.product.display_name} · <em>{item.product.supplier_name}</em>
+          </span>
+        ) : (
+          <Badge tone="err">Senza fornitore o confezione</Badge>
+        )}
+        {incompatible && <Badge tone="err">Unità non convertibili: non ordinabile</Badge>}
+        {stockUnknown && (
+          <Badge tone="warn" title="Nessun conteggio di scorta: si parte da 0">
+            Scorta sconosciuta
+          </Badge>
+        )}
+        {!notOrderable && item.excess !== null && Number(item.excess) > 0 && (
+          <Badge>Eccedenza {formatQuantity(item.excess, item.unit)}</Badge>
+        )}
+        {!notOrderable &&
+          (priceMissing ? (
+            <Badge tone="warn" title="Manca il prezzo del prodotto: il costo non è calcolabile">
+              Prezzo mancante · costo {NOT_AVAILABLE}
+            </Badge>
+          ) : (
+            <span className="need-cost">Costo stimato {formatMoney(item.estimated_cost)}</span>
+          ))}
+      </div>
+      <WarningList
+        warnings={item.warnings.filter(
+          (w) =>
+            !["stock_unknown", "no_product", "incompatible_units", "price_missing"].includes(
+              w.code,
+            ),
+        )}
+        inline
+      />
+      <Collapsible summary="Perché questa quantità?">
+        <WhyPanel item={item} />
+      </Collapsible>
+    </li>
+  );
+}
+
+function WhyPanel({ item }: { item: PlanItem }) {
+  const supplies = item.supplies ?? [];
+  return (
+    <div className="why stack">
+      <p>
+        <strong>1. Da quali piatti nasce il fabbisogno</strong>
+      </p>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Piatto</th>
+              <th>Quando</th>
+              <th>Porzioni (base → con margine)</th>
+              <th>Per porzione</th>
+              <th>Netto prima del margine</th>
+              <th>Netto con margine</th>
+              <th>Resa</th>
+              <th>Lordo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {item.sources.map((s, i) => (
+              <tr key={`${s.dish_id}-${i}`}>
+                <td>
+                  {s.recipe_name} <small className="muted">v{s.recipe_version}</small>
+                </td>
+                <td>
+                  {formatDateShort(s.date)} · {SERVICE_LABEL[s.service_type] ?? s.service_type}
+                </td>
+                <td>
+                  {s.base_portions} → <strong>{s.planned_portions}</strong>
+                </td>
+                <td>
+                  {formatNumber(s.quantity_per_portion)} {s.line_unit}{" "}
+                  <small className="muted">({s.basis})</small>
+                </td>
+                <td>{formatQuantity(s.net_before_margin, item.unit)}</td>
+                <td>{formatQuantity(s.net, item.unit)}</td>
+                <td>{s.basis === "lordo" ? "non applicata" : formatPercent(s.yield_percent)}</td>
+                <td>{formatQuantity(s.gross, item.unit)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colSpan={4}>Totale</th>
+              <td>{formatQuantity(item.net_before_margin, item.unit)}</td>
+              <td>{formatQuantity(item.net, item.unit)}</td>
+              <td>{formatPercent(item.yield_percent)}</td>
+              <td>
+                <strong>{formatQuantity(item.gross, item.unit)}</strong>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p>
+        <strong>2. Scorte e arrivi sottratti</strong>
+      </p>
+      <ul>
+        <li>
+          Scorta:{" "}
+          {item.stock?.known ? (
+            <>
+              {formatQuantity(item.stock.quantity, item.unit)} (conteggio del{" "}
+              {formatDateTime(item.stock.counted_at)})
+            </>
+          ) : (
+            <strong>sconosciuta</strong>
+          )}
+          {!item.stock?.known &&
+            " — non è mai stata contata: nel calcolo si parte da 0, ma potrebbe essercene."}
+        </li>
+        {item.arrivals.length === 0 && supplies.length === 0 && (
+          <li>Nessun arrivo da ordini già confermati o inviati.</li>
+        )}
+        {item.arrivals.map((a, i) => (
+          <li key={`a${i}`}>
+            Arrivo dall'ordine n. {a.order_id} il {formatDateShort(a.delivery_date)}:{" "}
+            {formatQuantity(a.quantity, item.unit)}
+          </li>
+        ))}
+        {supplies.map((s, i) => (
+          <li key={`s${i}`}>
+            {s.kind === "ricezione" ? "Ricezione" : s.kind === "arrivo" ? "Arrivo" : s.kind}
+            {s.quantity ? `: ${formatQuantity(s.quantity, item.unit)}` : ""}
+          </li>
+        ))}
+      </ul>
+      <p>
+        <strong>3. Confezioni ed eccedenza</strong>
+      </p>
+      {item.slots.length === 0 ? (
+        <p className="muted">Nessuna consegna calcolata.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Consegna</th>
+                <th>Ordinare entro</th>
+                <th>Fabbisogno</th>
+                <th>Coperto da scorte/arrivi</th>
+                <th>Da acquistare</th>
+                <th>Confezioni</th>
+                <th>Quantità ordinata</th>
+                <th>Eccedenza</th>
+                <th>Costo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {item.slots.map((s, i) => (
+                <tr key={i}>
+                  <td>{formatDateShort(s.delivery_date)}</td>
+                  <td>
+                    {formatDateShort(s.send_date)}{" "}
+                    {s.deadline_passed && <Badge tone="err">termine superato</Badge>}
+                  </td>
+                  <td>{formatQuantity(s.need, item.unit)}</td>
+                  <td>{formatQuantity(s.covered_by_stock_and_arrivals, item.unit)}</td>
+                  <td>
+                    {s.to_buy === null ? "non calcolabile" : formatQuantity(s.to_buy, item.unit)}
+                  </td>
+                  <td>{s.packs === null ? "—" : formatNumber(s.packs)}</td>
+                  <td>
+                    {s.order_quantity === null ? "—" : formatQuantity(s.order_quantity, item.unit)}
+                  </td>
+                  <td>{s.excess === null ? "—" : formatQuantity(s.excess, item.unit)}</td>
+                  <td>{formatMoney(s.estimated_cost)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="field-hint">
+        L'eccedenza di una confezione resta in scorta e copre i servizi successivi. Il margine
+        prudenziale è già incluso nelle porzioni pianificate.
+      </p>
+    </div>
+  );
+}
