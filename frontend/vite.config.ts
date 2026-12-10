@@ -29,8 +29,8 @@ export default defineConfig(({ mode }) => {
           scope: "/",
           display: "standalone",
           orientation: "any",
-          background_color: "#fbf7f0",
-          theme_color: "#14532d",
+          background_color: "#f2f2ee",
+          theme_color: "#f2f2ee",
           icons: [
             { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
             { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           // Precache solo dell'app shell (js/css/html/icone). Nessuna risposta /api/ in cache.
-          globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
+          globPatterns: ["**/*.{js,css,html,svg,png,webmanifest,woff2}"],
           navigateFallback: "/index.html",
           navigateFallbackDenylist: [
             /^\/api(\/|$)/,

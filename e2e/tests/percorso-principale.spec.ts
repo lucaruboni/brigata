@@ -45,33 +45,33 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   // passo 1: struttura (tutti e tre i servizi, coperti abituali per la cena)
   await expect(page.getByLabel("Nome della struttura")).toHaveValue("Hotel Belvedere");
   await page.getByLabel("Cena: coperti").fill("40");
-  await page.getByRole("button", { name: "Salva e continua" }).click();
+  await page.getByRole("button", { name: "Avanti", exact: true }).click();
 
   // passo 2: tipo di menu (predefinito: settimanale)
-  await expect(page.getByRole("heading", { name: "2. Tipo di menu" })).toBeVisible();
-  await page.getByRole("button", { name: "Salva e continua" }).click();
+  await expect(page.getByRole("heading", { name: "Tipo di menu", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Avanti", exact: true }).click();
 
   // passo 3: un fornitore senza giorni di consegna e senza anticipo
-  await expect(page.getByRole("heading", { name: "3. Fornitori" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fornitori", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "+ Aggiungi fornitore" }).click();
   await page.getByLabel("Nome del fornitore").fill("Fornitore Centrale");
   await page.getByLabel("Anticipo d'ordine").fill("0");
   await page.getByRole("button", { name: "Salva fornitore" }).click();
   await expect(page.getByText("Fornitore Centrale").first()).toBeVisible();
-  await page.getByRole("button", { name: "Salva e continua" }).click();
+  await page.getByRole("button", { name: "Avanti", exact: true }).click();
 
   // passo 4: ingredienti e prodotti inseriti a mano
-  await expect(page.getByRole("heading", { name: "4. Ingredienti e prodotti" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ingredienti e prodotti", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Inserisci a mano" }).click();
   await addProduct(page, { ingredient: "Filetto di manzo", name: "Filetto di manzo 1 kg", size: "1", unit: "kg", price: "24" });
   await addProduct(page, { ingredient: "Pepe verde in salamoia", name: "Pepe verde barattolo 500 g", size: "500", unit: "g", price: "6" });
   await addProduct(page, { ingredient: "Panna da cucina", name: "Panna UHT 1 l", size: "1", unit: "l", price: "3,20" });
   await addProduct(page, { ingredient: "Senape di Digione", name: "Senape 500 g", size: "500", unit: "g", price: "4" });
   await expect(page.getByRole("heading", { name: "Prodotti di questo fornitore (4)" })).toBeVisible();
-  await page.getByRole("button", { name: "Salva e continua" }).click();
+  await page.getByRole("button", { name: "Avanti", exact: true }).click();
 
   // passo 5: la ricetta del caso A (per persona: 100 g, 10 g, 50 ml, 10 g)
-  await expect(page.getByRole("heading", { name: "5. Prima ricetta e primo menu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prima ricetta e primo menu", exact: true })).toBeVisible();
   await page.getByLabel("Nome del piatto").fill("Filetto al pepe verde");
   await page.getByLabel("Categoria").selectOption({ label: "Secondo" });
   await page.getByLabel("Porzioni di riferimento").fill("1");
@@ -91,10 +91,10 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   }
   await page.getByRole("button", { name: "Crea ricetta" }).click();
   await expect(page.getByText("Ricetta «Filetto al pepe verde» creata.")).toBeVisible();
-  await page.getByRole("button", { name: "Continua", exact: true }).click();
+  await page.getByRole("button", { name: "Avanti", exact: true }).click();
 
   // passo 6: margine 10%, modalità stima
-  await expect(page.getByRole("heading", { name: "6. Come organizzi i coperti" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Come organizzi i coperti", exact: true })).toBeVisible();
   await page.getByLabel("Margine prudenziale").fill("10");
   await page.getByRole("radio", { name: /Stima/ }).check();
   await page.getByRole("button", { name: "Termina e vai a Pianifica" }).click();
@@ -154,7 +154,7 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   await expect(page.getByText("Bozze generate: 1 nuove, 0 aggiornate.")).toBeVisible();
   const group = page.locator(".order-group", { has: page.getByRole("heading", { name: "Fornitore Centrale" }) });
   await expect(group).toContainText("Bozza");
-  await expect(group).toContainText("4 righe");
+  await expect(group).toContainText("4 prodotti");
   await expect(group).toContainText("139,60");
 
   // ---- 7. ordine comprensibile ----

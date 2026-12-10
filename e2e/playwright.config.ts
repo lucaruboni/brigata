@@ -7,8 +7,12 @@ import { defineConfig, devices } from "@playwright/test";
  * - Due progetti: desktop Chromium e smartphone (Pixel 7: viewport, user agent e touch).
  * - Il service worker della PWA è bloccato: i test verificano il comportamento dell'app verso il
  *   server (errori di rete, offline), non la cache dell'app shell.
+ * - `E2E_CHROMIUM_PATH` (facoltativo): percorso di un Chromium di sistema da usare al posto del
+ *   browser scaricato da Playwright (utile dove `npx playwright install` non è possibile, es.
+ *   `/snap/bin/chromium`). Se non è impostata, il comportamento è quello predefinito.
  */
 const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:8000";
+const executablePath = process.env.E2E_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: "./tests",
@@ -29,6 +33,7 @@ export default defineConfig({
     video: "off",
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
+    ...(executablePath ? { launchOptions: { executablePath, args: ["--no-sandbox"] } } : {}),
   },
   projects: [
     {

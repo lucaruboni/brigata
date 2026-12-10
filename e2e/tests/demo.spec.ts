@@ -14,7 +14,7 @@ test("demo: etichettata, utilizzabile fino alla bozza d'ordine e separata dalla 
   // fabbisogni dei prossimi 14 giorni: la demo contiene menu, quindi ingredienti da acquistare
   await openPlanView(page, "Fabbisogni");
   const needs = page.getByRole("region", { name: "Fabbisogni" });
-  await needs.getByLabel("Periodo").selectOption("14");
+  await needs.getByRole("radio", { name: "14 giorni" }).click();
   await expect(needs.getByRole("listitem").first()).toBeVisible();
   expect(await needs.getByRole("listitem").filter({ hasText: "Da acquistare" }).count()).toBeGreaterThan(0);
 
@@ -26,7 +26,15 @@ test("demo: etichettata, utilizzabile fino alla bozza d'ordine e separata dalla 
   await expect(page.getByRole("link", { name: /Ordine n\./ }).first()).toBeVisible();
 
   // fornitori della demo: dati fittizi presenti
-  await page.getByRole("navigation", { name: "Navigazione principale" }).getByRole("link", { name: "Fornitori" }).click();
+  // su smartphone «Fornitori» sta nel foglio «Altro» della barra in basso; su schermo largo è nel rail
+  const mainNav = page.getByRole("navigation", { name: "Navigazione principale" });
+  const altro = mainNav.getByRole("button", { name: "Altro" });
+  if (await altro.isVisible()) {
+    await altro.click();
+    await page.getByRole("dialog", { name: "Altro" }).getByRole("link", { name: "Fornitori" }).click();
+  } else {
+    await mainNav.getByRole("link", { name: "Fornitori" }).click();
+  }
   await expect(page).toHaveURL(/\/fornitori/);
   await expect(page.getByText("DEMO — dati fittizi")).toBeVisible();
 
@@ -49,7 +57,9 @@ test("demo: etichettata, utilizzabile fino alla bozza d'ordine e separata dalla 
   expect((await api.get(`/api/s/${demoSid}/suppliers/`)).length).toBeGreaterThan(0);
   expect((await api.get(`/api/s/${demoSid}/orders/`)).length).toBeGreaterThan(0);
 
-  // il selettore struttura distingue la demo
+  // il selettore struttura distingue la demo (l'onboarding a schermo intero non ha l'intestazione:
+  // si torna in una pagina normale della struttura reale)
+  await page.goto(`/s/${realSid}/ricette`);
   await expect(page.getByLabel("Struttura").locator("option", { hasText: "(DEMO)" })).toHaveCount(1);
   const me = await api.get("/api/auth/me/");
   expect(me.memberships.map((m: { structure: { is_demo: boolean } }) => m.structure.is_demo).sort()).toEqual([false, true]);

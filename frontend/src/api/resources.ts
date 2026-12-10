@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, buildUrl } from "./client";
 import type * as T from "./types";
 
 const S = (sid: number | string, path = "") => `/api/s/${sid}/${path}`;
@@ -229,4 +229,24 @@ export const orders = {
   text: (sid: number, id: number) => api.get<{ text: string }>(S(sid, `orders/${id}/text/`)),
   csvUrl: (sid: number, id: number) => S(sid, `orders/${id}/export.csv`),
   printUrl: (sid: number, id: number) => S(sid, `orders/${id}/print/`),
+  /** PDF per il fornitore (senza prezzi) di un ordine. */
+  pdfUrl: (sid: number, id: number) => S(sid, `orders/${id}/pdf/`),
+  /** Un solo PDF, una pagina per ordine: per `ids` oppure per filtri (max 50 ordini). */
+  pdfBatchUrl: (
+    sid: number,
+    q: {
+      ids?: number[];
+      date_from?: string;
+      date_to?: string;
+      supplier?: number;
+      status?: string;
+    },
+  ) =>
+    buildUrl(S(sid, "orders/pdf/"), {
+      ids: q.ids?.length ? q.ids.join(",") : undefined,
+      date_from: q.date_from,
+      date_to: q.date_to,
+      supplier: q.supplier,
+      status: q.status,
+    }),
 };

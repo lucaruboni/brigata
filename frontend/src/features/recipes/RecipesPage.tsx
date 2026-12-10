@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ChefHat, Plus } from "lucide-react";
 import {
   Badge,
+  ChipFilter,
   EmptyState,
+  ListItem,
   PageHeader,
   QueryState,
-  SelectField,
-  TextField,
+  SearchField,
 } from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
@@ -32,53 +34,50 @@ export function RecipesPage() {
         actions={
           canWrite ? (
             <Link className="btn btn-primary" to={`/s/${sid}/ricette/nuova`}>
+              <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
               Nuova ricetta
             </Link>
           ) : undefined
         }
       />
       <ReadOnlyNotice />
-      <div className="grid-2">
-        <TextField
-          label="Cerca ricetta"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          type="search"
-        />
-        <SelectField
+      <div className="toolbar">
+        <SearchField label="Cerca ricetta" value={q} onChange={setQ} />
+        <ChipFilter
           label="Categoria"
           value={cat}
-          onChange={(e) => setCat(e.target.value as "" | Course)}
-        >
-          <option value="">Tutte</option>
-          {COURSES.map((c) => (
-            <option key={c} value={c}>
-              {COURSE_SINGULAR[c]}
-            </option>
-          ))}
-        </SelectField>
+          onChange={setCat}
+          options={[
+            { value: "", label: "Tutte" },
+            ...COURSES.map((c) => ({ value: c, label: COURSE_SINGULAR[c] })),
+          ]}
+        />
       </div>
       <QueryState query={recipes}>
         {list.length === 0 ? (
-          <EmptyState title="Nessuna ricetta trovata" />
+          <EmptyState title="Nessuna ricetta trovata" icon={ChefHat}>
+            <p>Prova con un altro nome o categoria.</p>
+          </EmptyState>
         ) : (
-          <ul className="plain-list cards">
+          <ul className="list">
             {list.map((r) => (
-              <li key={r.id} className="card-lite">
-                <Link to={`/s/${sid}/ricette/${r.id}`} className="order-link">
-                  {r.name}
-                </Link>{" "}
-                <Badge>{COURSE_SINGULAR[r.category]}</Badge>{" "}
-                <span className="muted">
-                  versione {r.current_version?.number ?? "—"} ·{" "}
-                  {r.current_version?.lines.length ?? 0} ingredienti ·{" "}
-                  {formatNumber(r.current_version?.reference_portions)} porzioni
-                </span>{" "}
-                {r.current_version?.quantities_approximate && (
-                  <Badge tone="warn">quantità indicative</Badge>
-                )}
-                {!r.active && <Badge tone="err">non attiva</Badge>}
-              </li>
+              <ListItem
+                key={r.id}
+                to={`/s/${sid}/ricette/${r.id}`}
+                title={r.name}
+                sub={`${COURSE_SINGULAR[r.category]} · versione ${r.current_version?.number ?? "—"} · ${
+                  r.current_version?.lines.length ?? 0
+                } ingredienti · ${formatNumber(r.current_version?.reference_portions)} porzioni`}
+                end={
+                  <>
+                    {r.current_version?.quantities_approximate && (
+                      <Badge tone="warn">quantità indicative</Badge>
+                    )}
+                    {!r.active && <Badge tone="err">non attiva</Badge>}
+                  </>
+                }
+                chevron
+              />
             ))}
           </ul>
         )}

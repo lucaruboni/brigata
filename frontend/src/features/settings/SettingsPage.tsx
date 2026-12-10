@@ -22,6 +22,7 @@ import { keys, useSettings } from "../../hooks/queries";
 import { useDirtyFlag, useSave, type SaveResult } from "../../hooks/save";
 import { formatDateTime } from "../../lib/dates";
 import { decimalToInput, parseDecimal } from "../../lib/decimal";
+import { ThemeSwitch } from "../../components/ThemeSwitch";
 import { MODE_HELP, MODE_LABEL, ROLE_LABEL, SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
 
 export function SettingsPage() {
@@ -31,38 +32,52 @@ export function SettingsPage() {
     <div className="page">
       <PageHeader title="Impostazioni" />
       <ReadOnlyNotice />
-      <QueryState query={settings}>
-        {settings.data && (
-          <StructureForm
-            key={settings.data.row_version}
-            sid={sid}
-            s={settings.data}
-            canEdit={isAdmin || canWrite}
-          />
-        )}
-      </QueryState>
-      <Members sid={sid} isAdmin={isAdmin} />
-      <Events sid={sid} />
-      <PasswordChange />
-      <section className="card stack">
-        <h2>Dati e app</h2>
-        {isAdmin ? (
-          <p>
-            <a
-              className="btn btn-secondary"
-              href={structures.exportUrl(sid)}
-              download={`brigata-struttura-${sid}.json`}
-            >
-              Esporta tutti i dati (JSON)
-            </a>
-          </p>
-        ) : (
-          <p className="muted">L'esportazione dei dati è riservata agli amministratori.</p>
-        )}
-        <p>
-          <Link to="/installa">Come installare l'app sul telefono o sul tablet</Link>
-        </p>
-      </section>
+      <div className="settings-grid">
+        <div className="stack">
+          <QueryState query={settings}>
+            {settings.data && (
+              <StructureForm
+                key={settings.data.row_version}
+                sid={sid}
+                s={settings.data}
+                canEdit={isAdmin || canWrite}
+              />
+            )}
+          </QueryState>
+          <Events sid={sid} />
+        </div>
+        <div className="stack">
+          <section className="card stack">
+            <h2>Aspetto</h2>
+            <p className="muted">
+              Automatico segue il tema del telefono o del tablet. Il scuro riposa gli occhi con poca
+              luce; il chiaro è più leggibile sotto luci forti.
+            </p>
+            <ThemeSwitch />
+          </section>
+          <Members sid={sid} isAdmin={isAdmin} />
+          <PasswordChange />
+          <section className="card stack">
+            <h2>Dati e app</h2>
+            {isAdmin ? (
+              <p>
+                <a
+                  className="btn btn-secondary"
+                  href={structures.exportUrl(sid)}
+                  download={`brigata-struttura-${sid}.json`}
+                >
+                  Esporta tutti i dati (JSON)
+                </a>
+              </p>
+            ) : (
+              <p className="muted">L'esportazione dei dati è riservata agli amministratori.</p>
+            )}
+            <p>
+              <Link to="/installa">Come installare l'app sul telefono o sul tablet</Link>
+            </p>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
@@ -162,7 +177,7 @@ function StructureForm({ sid, s, canEdit }: { sid: number; s: Structure; canEdit
       <fieldset className="fieldset">
         <legend>Servizi e coperti abituali</legend>
         {SERVICE_TYPES.map((t) => (
-          <div key={t} className="row">
+          <div key={t} className="service-row">
             <label className="check">
               <input
                 type="checkbox"

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Banner, Button } from "../../components/ui";
+import { BackLink, Banner, Button } from "../../components/ui";
 
 interface BIPEvent extends Event {
   prompt: () => Promise<void>;
@@ -43,9 +42,7 @@ export function InstallPage() {
 
   return (
     <div className="page narrow">
-      <p>
-        <Link to="/">← Torna a Brigata</Link>
-      </p>
+      <BackLink to="/">Torna a Brigata</BackLink>
       <h1 className="page-title">Installa l'app</h1>
       <p>
         Brigata si usa dal browser, ma installata sul telefono o sul tablet si apre a schermo intero

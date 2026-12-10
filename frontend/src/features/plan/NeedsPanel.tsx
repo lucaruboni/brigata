@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { plan as planApi } from "../../api/resources";
-import type { PlanItem, PlanResult, Supplier } from "../../api/types";
-import { Badge, Banner, Button, ErrorBox, SelectField, Spinner } from "../../components/ui";
-import { keys } from "../../hooks/queries";
+import type { Order, PlanDelivery, PlanItem, PlanResult, Supplier } from "../../api/types";
+import { Badge, Banner, Button, ChipFilter, ErrorBox, Spinner } from "../../components/ui";
+import { keys, useOrders } from "../../hooks/queries";
+import { BatchPdfButton, OrderPrimaryAction } from "../orders/OrderSend";
+import { StatusBadge } from "../orders/OrdersPage";
 import { formatDateShort } from "../../lib/dates";
 import { formatMoney, sumDecimals } from "../../lib/decimal";
 import { useIdempotentAction } from "../../lib/idempotency";
@@ -37,6 +40,13 @@ function totalsOf(plan: PlanResult) {
   };
 }
 
+const PERIODS = [
+  { value: "giorno", label: "Giorno" },
+  { value: "settimana", label: "Settimana" },
+  { value: "14", label: "14 giorni" },
+];
+
+/** Periodo: controllo segmentato compatto (una riga, niente menu a tendina). */
 export function PeriodSelect({
   value,
   onChange,
@@ -45,11 +55,20 @@ export function PeriodSelect({
   onChange: (v: string) => void;
 }) {
   return (
-    <SelectField label="Periodo" value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="giorno">Giorno selezionato</option>
-      <option value="settimana">Settimana</option>
-      <option value="14">Prossimi 14 giorni</option>
-    </SelectField>
+    <div className="tabs period-tabs" role="radiogroup" aria-label="Periodo">
+      {PERIODS.map((p) => (
+        <button
+          key={p.value}
+          type="button"
+          role="radio"
+          aria-checked={value === p.value}
+          className={value === p.value ? "tab active" : "tab"}
+          onClick={() => onChange(p.value)}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -87,23 +106,20 @@ export function NeedsPanel({
   return (
     <section aria-label="Fabbisogni" className="needs">
       <h2 className="panel-title">Fabbisogni</h2>
-      <div className="grid-2">
-        <PeriodSelect value={periodo} onChange={onPeriodo} />
-        <SelectField
+      <PeriodSelect value={periodo} onChange={onPeriodo} />
+      {suppliers.length > 1 && (
+        <ChipFilter
           label="Fornitore"
-          value={supplierId ?? ""}
-          onChange={(e) => onSupplier(e.target.value ? Number(e.target.value) : undefined)}
-        >
-          <option value="">Tutti i fornitori</option>
-          {suppliers.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <p className="muted">
-        Dal {formatDateShort(from)} al {formatDateShort(to)}
+          value={supplierId ? String(supplierId) : ""}
+          onChange={(v) => onSupplier(v ? Number(v) : undefined)}
+          options={[
+            { value: "", label: "Tutti" },
+            ...suppliers.map((x) => ({ value: String(x.id), label: x.name })),
+          ]}
+        />
+      )}
+      <p className="muted needs-range">
+        {formatDateShort(from)} → {formatDateShort(to)}
         {query.isFetching && !query.isLoading ? " · aggiornamento…" : ""}
       </p>
       {query.isLoading && <Spinner label="Calcolo dei fabbisogni…" />}
@@ -142,18 +158,133 @@ export function NeedsPanel({
             <p className="muted">Nessun fabbisogno nel periodo: aggiungi piatti ai servizi.</p>
           )}
           {names.map((n) => (
-            <div key={n} className="need-group">
-              <h3>{n}</h3>
-              <ul className="need-list">
-                {groups.get(n)!.map((it) => (
-                  <NeedItem key={it.ingredient_id} item={it} />
-                ))}
-              </ul>
-            </div>
+            <NeedGroup
+              key={n}
+              name={n}
+              items={groups.get(n)!}
+              defaultOpen={n.startsWith("Senza") || plan.items.length <= 8}
+            />
           ))}
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Gruppo di ingredienti di un fornitore: una scheda con nome, numero di prodotti e costo; le righe
+ * di dettaglio sono un livello secondario (aperte da subito solo se sono poche).
+ */
+function NeedGroup({
+  name,
+  items,
+  defaultOpen,
+}: {
+  name: string;
+  items: PlanItem[];
+  defaultOpen: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const id = useId();
+  const cost = sumDecimals(items.map((i) => i.estimated_cost));
+  const known = items.some((i) => i.estimated_cost !== null);
+  return (
+    <section className="need-group need-card" aria-label={name}>
+      <button
+        type="button"
+        className="need-card-head"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="need-card-main">
+          <h3>{name}</h3>
+          <span className="muted">
+            {items.length} {items.length === 1 ? "prodotto" : "prodotti"}
+            {known ? ` · ${formatMoney(String(cost.total))}` : ""}
+            {known && !cost.complete ? " (parziale)" : ""}
+          </span>
+        </span>
+        <ChevronRight className="need-card-chevron" size={20} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul id={id} className="need-list">
+          {items.map((it) => (
+            <NeedItem key={it.ingredient_id} item={it} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Una consegna di un fornitore: data in evidenza, una riga di sintesi, un'azione principale. */
+function DeliveryRow({
+  sid,
+  supplierId,
+  delivery: d,
+  order,
+  from,
+  to,
+  canWrite,
+}: {
+  sid: number;
+  supplierId: number;
+  delivery: PlanDelivery;
+  order: Order | undefined;
+  from: string;
+  to: string;
+  canWrite: boolean;
+}) {
+  const qc = useQueryClient();
+  const create = useIdempotentAction((key) =>
+    planApi.generateOrders(sid, { date_from: from, date_to: to, supplier: supplierId }, key),
+  );
+  const make = async () => {
+    const r = await create.run();
+    if (r.ok) {
+      void qc.invalidateQueries({ queryKey: keys.ordersAll(sid) });
+      void qc.invalidateQueries({ queryKey: keys.planAll(sid) });
+    }
+  };
+  return (
+    <li className="delivery">
+      <div className="delivery-head">
+        <span className="delivery-date">Consegna {formatDateShort(d.delivery_date)}</span>
+        {order ? (
+          <StatusBadge status={order.status} />
+        ) : d.deadline_passed ? (
+          <Badge tone="err">Termine superato</Badge>
+        ) : (
+          <Badge>entro {formatDateShort(d.send_date)}</Badge>
+        )}
+      </div>
+      <p className="delivery-sub">
+        {d.lines} {d.lines === 1 ? "prodotto" : "prodotti"}
+        {d.estimated_cost !== null && d.cost_complete ? ` · ${formatMoney(d.estimated_cost)}` : ""}
+      </p>
+      <div className="delivery-action">
+        {order ? (
+          <OrderPrimaryAction sid={sid} order={order} />
+        ) : (
+          <Button
+            variant="primary"
+            size="lg"
+            busy={create.busy}
+            disabled={!canWrite}
+            onClick={() => void make()}
+            aria-label={`Crea ordine — consegna ${formatDateShort(d.delivery_date)}`}
+          >
+            Crea ordine
+          </Button>
+        )}
+        {create.error != null && (
+          <p className="field-error" role="alert">
+            {errorMessage(create.error)}
+          </p>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -180,6 +311,19 @@ export function SupplierSummary({
     planApi.generateOrders(sid, { date_from: from, date_to: to, supplier: supplierId }, key),
   );
   const plan = query.data;
+  const existing = useOrders(sid, { supplier: supplierId });
+  const orderFor = (supplier: number, delivery: string) =>
+    (existing.data ?? []).find(
+      (o) => o.supplier === supplier && o.delivery_date === delivery && o.status !== "annullato",
+    );
+  const inPeriod = plan
+    ? plan.suppliers.flatMap((s) =>
+        s.deliveries.flatMap((d) => {
+          const o = orderFor(s.supplier_id, d.delivery_date);
+          return o ? [o] : [];
+        }),
+      )
+    : [];
 
   const generate = async () => {
     setMsg(null);
@@ -204,19 +348,17 @@ export function SupplierSummary({
         <div key={s.supplier_id} className="card-lite">
           <h3>{s.supplier_name}</h3>
           <ul className="plain-list">
-            {s.deliveries.map((d, i) => (
-              <li key={i} className="delivery">
-                <div>
-                  Consegna <strong>{formatDateShort(d.delivery_date)}</strong> · ordinare entro{" "}
-                  {formatDateShort(d.send_date)}{" "}
-                  {d.deadline_passed && <Badge tone="err">termine superato</Badge>}
-                </div>
-                <div className="muted">
-                  {d.lines} {d.lines === 1 ? "riga" : "righe"} · costo{" "}
-                  {formatMoney(d.estimated_cost)}{" "}
-                  {!d.cost_complete && <Badge tone="warn">parziale</Badge>}
-                </div>
-              </li>
+            {s.deliveries.map((d) => (
+              <DeliveryRow
+                key={d.delivery_date}
+                sid={sid}
+                supplierId={s.supplier_id}
+                delivery={d}
+                order={orderFor(s.supplier_id, d.delivery_date)}
+                from={from}
+                to={to}
+                canWrite={canWrite}
+              />
             ))}
           </ul>
         </div>
@@ -230,7 +372,7 @@ export function SupplierSummary({
       {msg && !gen.error && <Banner tone="err">{msg}</Banner>}
       <div className="stack">
         <Button
-          variant="primary"
+          variant={inPeriod.length === 0 ? "primary" : "secondary"}
           busy={gen.busy}
           disabled={!canWrite || !plan || plan.suppliers.length === 0}
           onClick={() => void generate()}
@@ -244,6 +386,7 @@ export function SupplierSummary({
           Crea o aggiorna le <strong>bozze</strong> per fornitore e data di consegna. Non invia
           nulla ai fornitori.
         </p>
+        {inPeriod.length > 1 && <BatchPdfButton sid={sid} orders={inPeriod} />}
         <Link to={`/s/${sid}/ordini`}>Vai agli ordini</Link>
       </div>
     </section>

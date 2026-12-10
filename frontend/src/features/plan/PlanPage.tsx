@@ -6,6 +6,7 @@ import type { ServiceType } from "../../api/types";
 import { Banner, ErrorBox, Spinner } from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
+import { useHeaderTitle } from "../../hooks/header";
 import { keys, useCycles, useRecipes, useSettings, useSuppliers } from "../../hooks/queries";
 import { addDays, isISODate, todayISO, weekStart } from "../../lib/dates";
 import { SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
@@ -82,6 +83,8 @@ export function PlanPage() {
   );
   const activeCycle = cycles.data?.find((c) => c.active);
 
+  useHeaderTitle("Pianifica");
+
   return (
     <div className="plan">
       <div className="plan-top">
@@ -93,52 +96,66 @@ export function PlanPage() {
           </Banner>
         )}
       </div>
+      <nav className="plan-switch" aria-label="Sezioni di Pianifica">
+        <div className="tabs">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className={v.id === view ? "tab active" : "tab"}
+              aria-current={v.id === view ? "page" : undefined}
+              onClick={() => update({ vista: v.id })}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+      </nav>
       <div className="plan-grid" data-view={view}>
-        <aside className="plan-col plan-days" data-col="menu">
+        <div className="plan-col plan-menu" data-col="menu">
           <DayList
             date={date}
             onDate={(d) => update({ data: d })}
             services={servicesQ.data ?? []}
             cycle={activeCycle}
           />
-        </aside>
+          <section aria-label="Menu del giorno">
+            <div className="tabs" role="tablist" aria-label="Servizio">
+              {available.map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  type="button"
+                  aria-selected={t === serviceType}
+                  className={t === serviceType ? "tab active" : "tab"}
+                  onClick={() => update({ servizio: t })}
+                >
+                  {SERVICE_LABEL[t]}
+                </button>
+              ))}
+            </div>
+            {servicesQ.isLoading && <Spinner label="Caricamento del menu…" />}
+            {servicesQ.isError && (
+              <ErrorBox error={servicesQ.error} onRetry={() => void servicesQ.refetch()} />
+            )}
+            {servicesQ.data && (
+              <ServiceCard
+                sid={sid}
+                date={date}
+                serviceType={serviceType}
+                service={service}
+                planService={planService}
+                cycles={cycles.data ?? []}
+                recipes={recipes.data ?? []}
+                canWrite={canWrite}
+                defaultMode={settings.data?.default_planning_mode ?? "misto"}
+              />
+            )}
+          </section>
+        </div>
 
-        <section className="plan-col plan-center" data-col="menu" aria-label="Menu del giorno">
-          <div className="tabs" role="tablist" aria-label="Servizio">
-            {available.map((t) => (
-              <button
-                key={t}
-                role="tab"
-                type="button"
-                aria-selected={t === serviceType}
-                className={t === serviceType ? "tab active" : "tab"}
-                onClick={() => update({ servizio: t })}
-              >
-                {SERVICE_LABEL[t]}
-              </button>
-            ))}
-          </div>
-          {servicesQ.isLoading && <Spinner label="Caricamento del menu…" />}
-          {servicesQ.isError && (
-            <ErrorBox error={servicesQ.error} onRetry={() => void servicesQ.refetch()} />
-          )}
-          {servicesQ.data && (
-            <ServiceCard
-              sid={sid}
-              date={date}
-              serviceType={serviceType}
-              service={service}
-              planService={planService}
-              cycles={cycles.data ?? []}
-              recipes={recipes.data ?? []}
-              canWrite={canWrite}
-              defaultMode={settings.data?.default_planning_mode ?? "misto"}
-            />
-          )}
-        </section>
-
-        <div className="plan-col plan-right">
-          <div className="plan-needs" data-col="fabbisogni">
+        <div className="plan-right">
+          <div className="plan-col plan-needs" data-col="fabbisogni">
             <NeedsPanel
               query={planQ}
               periodo={periodo}
@@ -150,7 +167,7 @@ export function PlanPage() {
               to={needTo}
             />
           </div>
-          <div className="plan-orders" data-col="ordini">
+          <div className="plan-col plan-orders" data-col="ordini">
             <SupplierSummary
               sid={sid}
               query={planQ}
@@ -162,20 +179,6 @@ export function PlanPage() {
           </div>
         </div>
       </div>
-
-      <nav className="bottom-tabs" aria-label="Sezioni di Pianifica">
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            className={v.id === view ? "active" : ""}
-            aria-current={v.id === view ? "page" : undefined}
-            onClick={() => update({ vista: v.id })}
-          >
-            {v.label}
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }

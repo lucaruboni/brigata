@@ -20,7 +20,10 @@ function AuthLayout({
     <div className="auth-page">
       <ConnectionBanner />
       <div className="auth-card">
-        <p className="brand brand-lg">Brigata</p>
+        <p className="brand brand-lg">
+          <img src="/favicon.svg" alt="" width={56} height={56} />
+          <span>Brigata</span>
+        </p>
         <h1 className="page-title">{title}</h1>
         {children}
         {footer && <div className="auth-footer">{footer}</div>}
@@ -102,7 +105,7 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={fieldError(error, "password")}
         />
-        <Button type="submit" variant="primary" busy={busy}>
+        <Button type="submit" variant="primary" size="lg" busy={busy}>
           Accedi
         </Button>
       </form>
@@ -180,7 +183,7 @@ export function RegisterPage() {
           error={fieldError(error, "password")}
           hint="Almeno 8 caratteri, non troppo semplice."
         />
-        <Button type="submit" variant="primary" busy={busy}>
+        <Button type="submit" variant="primary" size="lg" busy={busy}>
           Registrati
         </Button>
       </form>
@@ -241,7 +244,7 @@ export function ForgotPasswordPage() {
             onChange={(e) => setEmail(e.target.value)}
             error={fieldError(error, "email")}
           />
-          <Button type="submit" variant="primary" busy={busy}>
+          <Button type="submit" variant="primary" size="lg" busy={busy}>
             Invia il link
           </Button>
         </form>
@@ -309,7 +312,7 @@ export function ResetPasswordPage() {
             onChange={(e) => setPw2(e.target.value)}
             error={mismatch ? "Le due password non coincidono." : undefined}
           />
-          <Button type="submit" variant="primary" busy={busy} disabled={mismatch || !pw}>
+          <Button type="submit" variant="primary" size="lg" busy={busy} disabled={mismatch || !pw}>
             Salva la password
           </Button>
         </form>

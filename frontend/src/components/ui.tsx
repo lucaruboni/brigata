@@ -1,5 +1,6 @@
 import {
   useId,
+  useRef,
   type ButtonHTMLAttributes,
   type ReactNode,
   type InputHTMLAttributes,
@@ -7,15 +8,31 @@ import {
   type TextareaHTMLAttributes,
   useState,
 } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Search,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { ApiError, errorMessage } from "../api/client";
+import { useHeaderTitle } from "../hooks/header";
 import { parseDecimal } from "../lib/decimal";
 
 // ---------- Pulsanti ----------
 interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "danger" | "ghost";
-  size?: "md" | "sm";
+  size?: "lg" | "md" | "sm";
   /** Operazione in corso: il pulsante si disabilita (anti doppio clic). */
   busy?: boolean;
+  /** Icona a sinistra (decorativa: il nome accessibile resta il testo). */
+  icon?: LucideIcon;
+  /** Occupa tutta la larghezza. */
+  block?: boolean;
 }
 export function Button({
   variant = "secondary",
@@ -25,20 +42,228 @@ export function Button({
   className = "",
   children,
   type = "button",
+  icon: Icon,
+  block,
   ...rest
 }: BtnProps) {
   return (
     <button
       type={type}
-      className={`btn btn-${variant} ${size === "sm" ? "btn-sm" : ""} ${className}`}
+      className={`btn btn-${variant} ${size === "sm" ? "btn-sm" : size === "lg" ? "btn-lg" : ""} ${block ? "btn-block" : ""} ${className}`}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       {...rest}
     >
-      {busy ? <span className="spinner" aria-hidden="true" /> : null}
+      {busy ? (
+        <span className="spinner" aria-hidden="true" />
+      ) : Icon ? (
+        <Icon size={20} strokeWidth={2.25} aria-hidden="true" />
+      ) : null}
       {children}
     </button>
   );
+}
+
+/** Pulsante tondo con sola icona: `label` è obbligatoria (nome accessibile). */
+export function IconButton({
+  icon: Icon,
+  label,
+  filled,
+  className = "",
+  type = "button",
+  ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+  icon: LucideIcon;
+  label: string;
+  filled?: boolean;
+}) {
+  return (
+    <button
+      type={type}
+      className={`icon-btn ${filled ? "filled" : ""} ${className}`}
+      aria-label={label}
+      title={label}
+      {...rest}
+    >
+      <Icon size={22} strokeWidth={2.25} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Contenitore a scheda. */
+export function Card({
+  children,
+  className = "",
+  as: Tag = "section",
+  ...rest
+}: {
+  children: ReactNode;
+  className?: string;
+  as?: "section" | "div" | "article";
+} & React.HTMLAttributes<HTMLElement>) {
+  return (
+    <Tag className={`card ${className}`} {...rest}>
+      {children}
+    </Tag>
+  );
+}
+
+/** Riga di una lista raggruppata: icona, titolo, sottotitolo, valore a destra. */
+export function ListItem({
+  title,
+  sub,
+  icon: Icon,
+  end,
+  to,
+  onClick,
+  chevron,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  icon?: LucideIcon;
+  end?: ReactNode;
+  to?: string;
+  onClick?: () => void;
+  chevron?: boolean;
+}) {
+  const inner = (
+    <>
+      {Icon && (
+        <span className="list-item-icon">
+          <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+        </span>
+      )}
+      <span className="list-item-main">
+        <span className="list-item-title">{title}</span>
+        {sub && <span className="list-item-sub">{sub}</span>}
+      </span>
+      {(end || chevron) && (
+        <span className="list-item-end">
+          {end}
+          {chevron && <ChevronRight size={18} aria-hidden="true" />}
+        </span>
+      )}
+    </>
+  );
+  return (
+    <li>
+      {to ? (
+        <Link to={to} className="list-item">
+          {inner}
+        </Link>
+      ) : onClick ? (
+        <button type="button" className="list-item" onClick={onClick}>
+          {inner}
+        </button>
+      ) : (
+        <div className="list-item">{inner}</div>
+      )}
+    </li>
+  );
+}
+
+/** Numero grande e leggibile a colpo d'occhio (cifre tabulari). */
+export function Stat({
+  label,
+  value,
+  unit,
+  hint,
+  small,
+}: {
+  label: string;
+  value: ReactNode;
+  unit?: string;
+  hint?: ReactNode;
+  small?: boolean;
+}) {
+  return (
+    <div className={`stat ${small ? "stat-sm" : ""}`}>
+      <span className="stat-label">{label}</span>
+      <span className="stat-value">
+        {value}
+        {unit ? <small>{unit}</small> : null}
+      </span>
+      {hint ? <span className="stat-hint">{hint}</span> : null}
+    </div>
+  );
+}
+
+/** Link di ritorno in stile navigazione nativa: «‹ Ricette». */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="back-link">
+      <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
+      {children}
+    </Link>
+  );
+}
+
+/** Campo di ricerca con lente. `label` è il nome accessibile. */
+export function SearchField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`search-field ${className}`}>
+      <Search size={20} aria-hidden="true" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder ?? label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+/** Scelta singola a pillole che scorrono in orizzontale (es. filtro per stato). */
+export function ChipFilter<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="chip-filter" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          className={value === o.value ? "pill on" : "pill"}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Skeleton({
+  className = "",
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return <span className={`skeleton ${className}`} style={style} aria-hidden="true" />;
 }
 
 // ---------- Campi ----------
@@ -275,10 +500,14 @@ export function Badge({
   );
 }
 
+/** Segnaposto di caricamento: scheletro al posto dello spinner (la scritta resta per i lettori di schermo). */
 export function Spinner({ label = "Caricamento…" }: { label?: string }) {
   return (
-    <div className="loading" role="status">
-      <span className="spinner" aria-hidden="true" /> {label}
+    <div className="loading skeleton-stack" role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <Skeleton className="skeleton-line" style={{ width: "46%", height: 22 }} />
+      <Skeleton className="skeleton-block" />
+      <Skeleton className="skeleton-block" />
     </div>
   );
 }
@@ -292,9 +521,18 @@ export function Banner({
   children: ReactNode;
   role?: "alert" | "status";
 }) {
+  const Icon =
+    tone === "err"
+      ? XCircle
+      : tone === "warn"
+        ? AlertTriangle
+        : tone === "ok"
+          ? CheckCircle2
+          : Info;
   return (
     <div className={`banner banner-${tone}`} role={role ?? (tone === "err" ? "alert" : undefined)}>
-      {children}
+      <Icon size={20} strokeWidth={2.25} aria-hidden="true" />
+      <div className="banner-body">{children}</div>
     </div>
   );
 }
@@ -326,9 +564,22 @@ export function QueryState({
   return <>{children}</>;
 }
 
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+export function EmptyState({
+  title,
+  children,
+  icon: Icon,
+}: {
+  title: string;
+  children?: ReactNode;
+  icon?: LucideIcon;
+}) {
   return (
     <div className="empty">
+      {Icon && (
+        <span className="empty-icon">
+          <Icon size={32} strokeWidth={1.8} aria-hidden="true" />
+        </span>
+      )}
       <p className="empty-title">{title}</p>
       {children}
     </div>
@@ -355,7 +606,8 @@ export function Collapsible({
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        <span aria-hidden="true">{open ? "▾" : "▸"}</span> {summary}
+        <ChevronRight size={18} strokeWidth={2.5} aria-hidden="true" />
+        {summary}
       </button>
       {open && (
         <div id={id} className="collapsible-body">
@@ -375,11 +627,15 @@ export function PageHeader({
   actions?: ReactNode;
   children?: ReactNode;
 }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useHeaderTitle(title, ref);
   return (
     <header className="page-header">
       <div className="row between">
-        <h1 className="page-title">{title}</h1>
-        <div className="row">{actions}</div>
+        <h1 className="page-title" ref={ref}>
+          {title}
+        </h1>
+        {actions ? <div className="row">{actions}</div> : null}
       </div>
       {children}
     </header>

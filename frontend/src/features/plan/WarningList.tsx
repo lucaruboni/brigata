@@ -1,3 +1,4 @@
+import { AlertTriangle, OctagonAlert } from "lucide-react";
 import type { PlanWarning } from "../../api/types";
 import { SEVERE_WARNINGS, normalizeWarning, warningText } from "../../lib/labels";
 import { Badge } from "../../components/ui";
@@ -22,7 +23,12 @@ export function WarningList({
             className={severe ? "warn-severe" : "warn-soft"}
             data-code={n.code || undefined}
           >
-            <span aria-hidden="true">{severe ? "⛔" : "⚠"}</span> <span>{warningText(w)}</span>
+            {severe ? (
+              <OctagonAlert size={18} aria-hidden="true" />
+            ) : (
+              <AlertTriangle size={18} aria-hidden="true" />
+            )}
+            <span>{warningText(w)}</span>
           </li>
         );
       })}

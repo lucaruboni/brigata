@@ -10,8 +10,10 @@ export function ConnectionPill() {
       role="status"
       aria-label={bad ? (c.online ? "Server non raggiungibile" : "Offline") : "Online"}
     >
-      <span aria-hidden="true">●</span>{" "}
-      {!c.online ? "Offline" : c.lastRequestFailed ? "Server non raggiungibile" : "Online"}
+      <span className="conn-dot" aria-hidden="true" />
+      <span className="conn-label">
+        {!c.online ? "Offline" : c.lastRequestFailed ? "Server non raggiungibile" : "Online"}
+      </span>
     </span>
   );
 }

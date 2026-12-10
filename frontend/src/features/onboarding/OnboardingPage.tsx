@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Check, ChevronLeft, ListChecks, Store, X, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { catalog, cycles, ingredients, structures } from "../../api/resources";
@@ -13,11 +15,14 @@ import type {
   Structure,
   Supplier,
 } from "../../api/types";
+import { ConnectionBanner, ConnectionPill } from "../../components/ConnectionBanner";
+import { SaveStatus } from "../../components/SaveStatus";
 import {
   Banner,
   Button,
   DecimalField,
   FormError,
+  IconButton,
   QueryState,
   SelectField,
   TextField,
@@ -45,15 +50,6 @@ import { RecipeForm } from "../shared/RecipeForm";
 import { SupplierForm } from "../shared/SupplierForm";
 import type { PickedIngredient } from "../shared/IngredientPicker";
 
-const STEPS = [
-  "Struttura",
-  "Tipo di menu",
-  "Fornitori",
-  "Ingredienti e prodotti",
-  "Prima ricetta",
-  "Coperti",
-];
-
 interface StepProps {
   sid: number;
   ob: OnboardingState;
@@ -63,6 +59,18 @@ interface StepProps {
   quick: boolean;
 }
 
+const STEP_TITLES = [
+  "Struttura",
+  "Tipo di menu",
+  "Fornitori",
+  "Ingredienti",
+  "Prima ricetta",
+  "Coperti",
+];
+
+/** Punto in cui i passi "montano" i pulsanti Indietro/Avanti fissi in basso. */
+const FooterContext = createContext<HTMLElement | null>(null);
+
 export function OnboardingPage() {
   const { sid, canWrite } = useStructure();
   const qc = useQueryClient();
@@ -71,22 +79,58 @@ export function OnboardingPage() {
   const q = useQuery({ queryKey: keys.onboarding(sid), queryFn: () => structures.onboarding(sid) });
   const [saveErr, setSaveErr] = useState<unknown>(null);
   const [override, setOverride] = useState<number | null>(null);
+  const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // un passo nuovo si apre sempre dall'inizio
+  const ob0 = q.data;
+  const stepNow = override ?? Math.min(Math.max(ob0?.current_step || 1, 1), 6);
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [stepNow]);
+
+  const leave = () => navigate(`/s/${sid}/pianifica`);
+
+  const frame = (children: ReactNode, opts: { stepper?: ReactNode; footer?: boolean } = {}) => (
+    <div className="wizard" role="region" aria-label="Configurazione guidata">
+      <header className="wizard-top">
+        <IconButton
+          icon={X}
+          label="Chiudi e riprendi più tardi"
+          filled
+          onClick={leave}
+          disabled={!canWrite}
+        />
+        <h1 className="wizard-title">Configura la tua cucina</h1>
+        <span className="spacer" />
+        <div className="status-cluster">
+          <SaveStatus />
+          <ConnectionPill />
+        </div>
+      </header>
+      {opts.stepper}
+      <div className="wizard-body" ref={bodyRef}>
+        <div className="wizard-inner">
+          <ConnectionBanner />
+          {children}
+        </div>
+      </div>
+      <footer className="wizard-foot" ref={setFooterEl} hidden={!opts.footer} />
+    </div>
+  );
 
   if (!canWrite)
-    return (
-      <div className="page narrow">
-        <Banner tone="info">La configurazione guidata è riservata a chef e amministratori.</Banner>
-      </div>
+    return frame(
+      <Banner tone="info">La configurazione guidata è riservata a chef e amministratori.</Banner>,
     );
 
   return (
-    <div className="page narrow">
-      <h1 className="page-title">Configura la tua cucina</h1>
+    <FooterContext.Provider value={footerEl}>
       <QueryState query={q}>
         {q.data &&
           (() => {
             const ob = q.data;
-            const step = override ?? Math.min(Math.max(ob.current_step || 1, 1), 6);
+            const step = stepNow;
             const patch = async (body: Partial<OnboardingState>) => {
               setSaveErr(null);
               const r = await save(() => structures.updateOnboarding(sid, body));
@@ -98,42 +142,52 @@ export function OnboardingPage() {
               return false;
             };
             if (!ob.path) {
-              return (
-                <section className="stack">
-                  <p>
-                    Come vuoi procedere? Potrai sempre completare il resto più tardi, e riprendere
-                    da dove sei rimasto.
-                  </p>
-                  <FormError error={saveErr} />
-                  <div className="grid-2">
-                    <section className="card stack">
-                      <h2>Percorso rapido</h2>
+              return frame(
+                <section className="wizard-step wizard-choice">
+                  <div className="wizard-step-head">
+                    <p className="eyebrow">Benvenuto</p>
+                    <h2>Come vuoi procedere?</h2>
+                    <p className="wizard-intro">
+                      Potrai sempre completare il resto più tardi, e riprendere da dove sei rimasto.
+                    </p>
+                  </div>
+                  <div className="wizard-step-body stack">
+                    <FormError error={saveErr} />
+                    <section className="card choice-card">
+                      <span className="choice-icon">
+                        <Zap size={28} aria-hidden="true" />
+                      </span>
+                      <h3>Percorso rapido</h3>
                       <p>
                         Pochi fornitori, pochi ingredienti, una ricetta. Ideale per provare subito
                         il calcolo dei fabbisogni.
                       </p>
                       <Button
                         variant="primary"
+                        size="lg"
                         onClick={() => void patch({ path: "rapido", current_step: 1 })}
                       >
                         Scelgo il rapido
                       </Button>
                     </section>
-                    <section className="card stack">
-                      <h2>Percorso completo</h2>
+                    <section className="card choice-card">
+                      <span className="choice-icon">
+                        <ListChecks size={28} aria-hidden="true" />
+                      </span>
+                      <h3>Percorso completo</h3>
                       <p>
                         Tutti i passi con ogni dettaglio: contatti, minimi d'ordine, import da file
                         CSV, resa e confezioni.
                       </p>
                       <Button
-                        variant="primary"
+                        size="lg"
                         onClick={() => void patch({ path: "completo", current_step: 1 })}
                       >
                         Scelgo il completo
                       </Button>
                     </section>
                   </div>
-                </section>
+                </section>,
               );
             }
             const quick = ob.path === "rapido";
@@ -158,34 +212,42 @@ export function OnboardingPage() {
                 }
               },
             };
-            return (
-              <>
-                <nav aria-label="Passi" className="stepper">
-                  <ol>
-                    {STEPS.map((s, i) => {
-                      const n = i + 1;
-                      const done = ob.completed_steps.includes(n);
-                      return (
-                        <li
-                          key={s}
-                          className={n === step ? "current" : done ? "done" : ""}
-                          aria-current={n === step ? "step" : undefined}
+            const reachable = Math.max(ob.current_step, ...ob.completed_steps, 1);
+            const stepper = (
+              <nav aria-label="Passi" className="wizard-steps">
+                <ol>
+                  {STEP_TITLES.map((title, i) => {
+                    const n = i + 1;
+                    const done = ob.completed_steps.includes(n) && n !== step;
+                    const state = n === step ? "In corso" : done ? "Completato" : "Da fare";
+                    return (
+                      <li
+                        key={title}
+                        className={n === step ? "current" : done ? "done" : ""}
+                        aria-current={n === step ? "step" : undefined}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOverride(n)}
+                          disabled={n > reachable}
+                          aria-label={`Passo ${n}: ${title}, ${state.toLowerCase()}`}
                         >
-                          <button
-                            type="button"
-                            className="link-btn"
-                            onClick={() => setOverride(n)}
-                            disabled={n > Math.max(ob.current_step, ...ob.completed_steps, 1)}
-                          >
-                            {n}. {s}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </nav>
-                <p className="muted">
-                  Passo {step} di 6 · percorso {quick ? "rapido" : "completo"}.{" "}
+                          <span className="wizard-dot" aria-hidden="true">
+                            {done ? <Check size={18} strokeWidth={3} /> : n}
+                          </span>
+                          <span className="wizard-label">
+                            <span className="wizard-step-title">{title}</span>
+                            <span className="wizard-step-state">{state}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="wizard-progress">
+                  <span>
+                    Passo {step} di 6 · percorso {quick ? "rapido" : "completo"}
+                  </span>
                   <button
                     type="button"
                     className="link-btn"
@@ -194,6 +256,13 @@ export function OnboardingPage() {
                     Passa al {quick ? "completo" : "rapido"}
                   </button>
                 </p>
+                <div className="wizard-bar" aria-hidden="true">
+                  <span style={{ width: `${(step / 6) * 100}%` }} />
+                </div>
+              </nav>
+            );
+            return frame(
+              <>
                 <FormError error={saveErr} />
                 {step === 1 && <Step1 {...props} />}
                 {step === 2 && <Step2 {...props} />}
@@ -201,18 +270,51 @@ export function OnboardingPage() {
                 {step === 4 && <Step4 {...props} />}
                 {step === 5 && <Step5 {...props} />}
                 {step === 6 && <Step6 {...props} />}
-              </>
+              </>,
+              { stepper, footer: true },
             );
           })()}
       </QueryState>
-    </div>
+    </FooterContext.Provider>
   );
 }
 
+/** Porta il focus sul primo campo non valido (dopo che React ha disegnato gli errori). */
+function focusFirstInvalid() {
+  requestAnimationFrame(() =>
+    document.querySelector<HTMLElement>('.wizard [aria-invalid="true"]')?.focus(),
+  );
+}
+
+/** Cornice di un passo: titolo e spiegazione a sinistra (su schermi larghi), campi a destra. */
+function StepFrame({
+  n,
+  title,
+  intro,
+  children,
+}: {
+  n: number;
+  title: string;
+  intro?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="wizard-step" aria-labelledby={`step-${n}-title`}>
+      <div className="wizard-step-head">
+        <p className="eyebrow">Passo {n}</p>
+        <h2 id={`step-${n}-title`}>{title}</h2>
+        {intro ? <div className="wizard-intro">{intro}</div> : null}
+      </div>
+      <div className="wizard-step-body stack">{children}</div>
+    </section>
+  );
+}
+
+/** Pulsanti Indietro / Avanti, fissi in basso a tutto schermo (montati nel piè di pagina del wizard). */
 function Nav({
   back,
   onNext,
-  nextLabel = "Salva e continua",
+  nextLabel = "Avanti",
   busy,
   disabled,
   skip,
@@ -226,22 +328,29 @@ function Nav({
   skip?: () => void;
   step: number;
 }) {
-  return (
-    <div className="row sticky-actions">
-      {step > 1 && (
-        <Button onClick={back} disabled={busy}>
-          Indietro
+  const footer = useContext(FooterContext);
+  if (!footer) return null;
+  return createPortal(
+    <div className="wizard-foot-inner">
+      <div className="wizard-foot-side">
+        {step > 1 && (
+          <Button size="lg" icon={ChevronLeft} onClick={back} disabled={busy}>
+            Indietro
+          </Button>
+        )}
+      </div>
+      <div className="wizard-foot-side end">
+        {skip && (
+          <Button size="lg" variant="ghost" onClick={skip} disabled={busy}>
+            Salta per ora
+          </Button>
+        )}
+        <Button size="lg" variant="primary" onClick={onNext} busy={busy} disabled={disabled}>
+          {nextLabel}
         </Button>
-      )}
-      <Button variant="primary" onClick={onNext} busy={busy} disabled={disabled}>
-        {nextLabel}
-      </Button>
-      {skip && (
-        <Button variant="ghost" onClick={skip} disabled={busy}>
-          Salta per ora
-        </Button>
-      )}
-    </div>
+      </div>
+    </div>,
+    footer,
   );
 }
 
@@ -280,9 +389,18 @@ function Step1Form({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [problems, setProblems] = useState<{ name?: string; services?: string }>({});
   useDirtyFlag("onb-1", name !== s.name || tz !== s.timezone);
 
   const submit = async () => {
+    const p: { name?: string; services?: string } = {};
+    if (!name.trim()) p.name = "Scrivi il nome della struttura.";
+    if (svc.length === 0) p.services = "Scegli almeno un servizio.";
+    setProblems(p);
+    if (p.name || p.services) {
+      focusFirstInvalid();
+      return;
+    }
     setBusy(true);
     setError(null);
     const usual: Partial<Record<ServiceType, number>> = {};
@@ -304,20 +422,25 @@ function Step1Form({
     setBusy(false);
   };
   return (
-    <section className="card stack">
-      <h2>1. La tua struttura</h2>
+    <StepFrame
+      n={1}
+      title="La tua struttura"
+      intro={
+        "Come si chiama la tua cucina e quali servizi prepari? Con i coperti abituali l'app ti propone subito i numeri giusti."
+      }
+    >
       <FormError error={error} known={["name", "timezone", "services", "usual_covers"]} />
       <TextField
         label="Nome della struttura"
         required
         value={name}
         onChange={(e) => setName(e.target.value)}
-        error={fieldError(error, "name")}
+        error={problems.name ?? fieldError(error, "name")}
       />
       <Field_Tz tz={tz} setTz={setTz} error={fieldError(error, "timezone")} />
       <fieldset className="fieldset">
         <legend>Servizi che prepari</legend>
-        <div className="chips">
+        <div className="chips" id="onb-services" tabIndex={-1}>
           {SERVICE_TYPES.map((t) => (
             <label key={t} className={`chip ${svc.includes(t) ? "chip-on" : ""}`}>
               <input
@@ -335,6 +458,11 @@ function Step1Form({
             </label>
           ))}
         </div>
+        {problems.services && (
+          <p className="field-error" role="alert">
+            {problems.services}
+          </p>
+        )}
       </fieldset>
       <fieldset className="fieldset">
         <legend>Coperti abituali (facoltativo)</legend>
@@ -350,14 +478,8 @@ function Step1Form({
           ))}
         </div>
       </fieldset>
-      <Nav
-        step={1}
-        back={() => undefined}
-        onNext={() => void submit()}
-        busy={busy}
-        disabled={!name.trim() || svc.length === 0}
-      />
-    </section>
+      <Nav step={1} back={() => undefined} onNext={() => void submit()} busy={busy} />
+    </StepFrame>
   );
 }
 function Field_Tz({
@@ -403,7 +525,16 @@ function Step2({ sid, ob, next, back }: StepProps) {
   const [error, setError] = useState<unknown>(null);
   const def = KINDS.find((k) => k.kind === kind)!;
   const length = kind === "personalizzato" ? Number(len) : def.days;
+  const [problems, setProblems] = useState<{ start?: string; len?: string }>({});
   const submit = async () => {
+    const p: { start?: string; len?: string } = {};
+    if (!start) p.start = "Scegli la data di partenza.";
+    if (!(length >= 1)) p.len = "Indica quanti giorni dura il ciclo (almeno 1).";
+    setProblems(p);
+    if (p.start || p.len) {
+      focusFirstInvalid();
+      return;
+    }
     setBusy(true);
     setError(null);
     const body: Partial<MenuCycle> = {
@@ -424,8 +555,13 @@ function Step2({ sid, ob, next, back }: StepProps) {
     setBusy(false);
   };
   return (
-    <section className="card stack">
-      <h2>2. Tipo di menu</h2>
+    <StepFrame
+      n={2}
+      title="Tipo di menu"
+      intro={
+        "Il menu ciclico si ripete nel tempo: lo applichi a un periodo e l'app mette i piatti giusti in ogni data."
+      }
+    >
       <FormError error={error} known={["name", "kind", "length_days", "start_date"]} />
       <fieldset className="fieldset">
         <legend>Come ruota il tuo menu?</legend>
@@ -452,7 +588,7 @@ function Step2({ sid, ob, next, back }: StepProps) {
           label="Quanti giorni dura il ciclo"
           value={len}
           onChange={setLen}
-          error={fieldError(error, "length_days")}
+          error={problems.len ?? fieldError(error, "length_days")}
         />
       )}
       <TextField
@@ -466,17 +602,11 @@ function Step2({ sid, ob, next, back }: StepProps) {
         type="date"
         value={start}
         onChange={(e) => setStart(e.target.value)}
-        error={fieldError(error, "start_date")}
+        error={problems.start ?? fieldError(error, "start_date")}
         hint="Da questa data si conta il giorno del ciclo."
       />
-      <Nav
-        step={2}
-        back={back}
-        onNext={() => void submit()}
-        busy={busy}
-        disabled={!start || !(length >= 1)}
-      />
-    </section>
+      <Nav step={2} back={back} onNext={() => void submit()} busy={busy} />
+    </StepFrame>
   );
 }
 
@@ -486,32 +616,39 @@ function Step3({ sid, next, back, quick }: StepProps) {
   const [editing, setEditing] = useState<Supplier | "new" | null>(null);
   const list = suppliers.data ?? [];
   return (
-    <section className="card stack">
-      <h2>3. Fornitori</h2>
-      <p className="muted">
-        {quick
+    <StepFrame
+      n={3}
+      title="Fornitori"
+      intro={
+        quick
           ? "Nel percorso rapido bastano uno o due fornitori: nome, giorni di consegna e anticipo."
-          : "Aggiungi i fornitori con cui lavori: giorni di consegna, anticipo, orario limite e minimo d'ordine servono a proporre date d'ordine corrette."}
-      </p>
+          : "Aggiungi i fornitori con cui lavori: giorni di consegna, anticipo, orario limite e minimo d'ordine servono a proporre date d'ordine corrette."
+      }
+    >
       <QueryState query={suppliers}>
         {list.length > 0 && (
-          <ul className="plain-list">
+          <ul className="list">
             {list.map((s) => (
-              <li key={s.id} className="row between">
-                <span>
-                  <strong>{s.name}</strong>{" "}
-                  <span className="muted">
-                    consegna:{" "}
-                    {s.delivery_weekdays.length
-                      ? s.delivery_weekdays
-                          .map((d) => ["lun", "mar", "mer", "gio", "ven", "sab", "dom"][d])
-                          .join(", ")
-                      : "non indicata"}
+              <li key={s.id}>
+                <div className="list-item">
+                  <span className="list-item-icon">
+                    <Store size={20} aria-hidden="true" />
                   </span>
-                </span>
-                <Button size="sm" onClick={() => setEditing(s)}>
-                  Modifica
-                </Button>
+                  <span className="list-item-main">
+                    <span className="list-item-title">{s.name}</span>
+                    <span className="list-item-sub">
+                      consegna:{" "}
+                      {s.delivery_weekdays.length
+                        ? s.delivery_weekdays
+                            .map((d) => ["lun", "mar", "mer", "gio", "ven", "sab", "dom"][d])
+                            .join(", ")
+                        : "non indicata"}
+                    </span>
+                  </span>
+                  <Button size="sm" onClick={() => setEditing(s)}>
+                    Modifica
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -538,7 +675,7 @@ function Step3({ sid, next, back, quick }: StepProps) {
         </Banner>
       )}
       <Nav step={3} back={back} onNext={() => void next()} disabled={!!editing} />
-    </section>
+    </StepFrame>
   );
 }
 
@@ -575,14 +712,17 @@ function Step4({ sid, next, back, quick }: StepProps) {
   };
 
   return (
-    <section className="card stack">
-      <h2>4. Ingredienti e prodotti</h2>
-      <Banner tone="info">
-        L'<strong>ingrediente</strong> è la materia prima generica che usi nelle ricette (es.
-        «Panna»). Il <strong>prodotto acquistabile</strong> è l'articolo del fornitore con
-        confezione e prezzo (es. «Panna UHT 1 l»). Il calcolo usa il prodotto per sapere quante
-        confezioni ordinare.
-      </Banner>
+    <StepFrame
+      n={4}
+      title="Ingredienti e prodotti"
+      intro={
+        <>
+          L'<strong>ingrediente</strong> è la materia prima generica delle ricette (es. «Panna»). Il{" "}
+          <strong>prodotto acquistabile</strong> è l'articolo del fornitore con confezione e prezzo
+          (es. «Panna UHT 1 l»): il calcolo lo usa per sapere quante confezioni ordinare.
+        </>
+      }
+    >
       <QueryState query={suppliers}>
         {!suppliers.data?.length ? (
           <Banner tone="warn">
@@ -680,7 +820,7 @@ function Step4({ sid, next, back, quick }: StepProps) {
         )}
       </QueryState>
       <Nav step={4} back={back} onNext={() => void next()} />
-    </section>
+    </StepFrame>
   );
 }
 
@@ -720,8 +860,7 @@ function Step5({ sid, ob, next, back, quick }: StepProps) {
   };
 
   return (
-    <section className="card stack">
-      <h2>5. Prima ricetta e primo menu</h2>
+    <StepFrame n={5} title="Prima ricetta e primo menu">
       {!recipe ? (
         <>
           <p className="muted">
@@ -801,9 +940,9 @@ function Step5({ sid, ob, next, back, quick }: StepProps) {
         back={back}
         onNext={() => void next(recipe ? { recipe_id: recipe.id } : undefined)}
         skip={quick || !recipe ? () => void next() : undefined}
-        nextLabel={recipe ? "Continua" : "Continua senza ricetta"}
+        nextLabel={recipe ? "Avanti" : "Avanti senza ricetta"}
       />
-    </section>
+    </StepFrame>
   );
 }
 
@@ -844,7 +983,15 @@ function Step6Form({
   const [mode, setMode] = useState<PlanningMode>(s.default_planning_mode || "misto");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [marginErr, setMarginErr] = useState<string | undefined>();
   const submit = async () => {
+    const m = parseDecimal(margin);
+    if (margin.trim() === "" || m === null || m.startsWith("-")) {
+      setMarginErr("Indica il margine in percentuale (es. 5 oppure 10).");
+      focusFirstInvalid();
+      return;
+    }
+    setMarginErr(undefined);
     setBusy(true);
     setError(null);
     const r = await save(() =>
@@ -864,8 +1011,11 @@ function Step6Form({
     setBusy(false);
   };
   return (
-    <section className="card stack">
-      <h2>6. Come organizzi i coperti</h2>
+    <StepFrame
+      n={6}
+      title="Come organizzi i coperti"
+      intro={"Servono a stimare le porzioni: potrai cambiare tutto per ogni singolo servizio."}
+    >
       <FormError
         error={error}
         known={[
@@ -908,7 +1058,7 @@ function Step6Form({
         unit="%"
         value={margin}
         onChange={setMargin}
-        error={fieldError(error, "default_margin_percent")}
+        error={marginErr ?? fieldError(error, "default_margin_percent")}
         hint="Porzioni in più per sicurezza, arrotondate per eccesso."
       />
       <fieldset className="fieldset">
@@ -936,6 +1086,6 @@ function Step6Form({
         busy={busy}
         nextLabel="Termina e vai a Pianifica"
       />
-    </section>
+    </StepFrame>
   );
 }

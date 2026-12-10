@@ -10,8 +10,8 @@ import {
   DecimalField,
   PageHeader,
   QueryState,
+  SearchField,
   SelectField,
-  TextField,
 } from "../../components/ui";
 import { useStructure } from "../../hooks/auth";
 import { keys, useIngredients, useStockLatest } from "../../hooks/queries";
@@ -46,13 +46,8 @@ export function StockPage() {
         <strong>«Sconosciuta»</strong> significa mai contata (si parte da 0 con un avviso);{" "}
         <strong>«0»</strong> significa contata e finita. Le due cose sono diverse.
       </Banner>
-      <div className="grid-2">
-        <TextField
-          label="Cerca ingrediente"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
+      <div className="toolbar">
+        <SearchField label="Cerca ingrediente" value={q} onChange={setQ} />
         <label className="check filter-check">
           <input
             type="checkbox"
@@ -110,7 +105,7 @@ function StockRow({
     } else setError(errorMessage(r.error));
   };
   return (
-    <li className="card-lite stock-row">
+    <li className="card stock-row">
       <div className="stock-info">
         <strong>{ing.name}</strong>
         {count ? (
@@ -131,7 +126,7 @@ function StockRow({
         )}
       </div>
       <form
-        className="row stock-form"
+        className="stock-form"
         onSubmit={(e) => {
           e.preventDefault();
           if (parsed !== null) void submit(parsed);
@@ -141,6 +136,7 @@ function StockRow({
           label={`Quantità contata di ${ing.name}`}
           value={qty}
           onChange={setQty}
+          placeholder="Quantità contata"
           className="cell-field"
         />
         <SelectField

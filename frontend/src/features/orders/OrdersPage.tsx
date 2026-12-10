@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Order, OrderStatus } from "../../api/types";
+import { ChevronRight, ClipboardList, Plus } from "lucide-react";
 import {
   Badge,
   Banner,
+  ChipFilter,
+  Collapsible,
   EmptyState,
   ErrorBox,
+  IconButton,
   PageHeader,
   SelectField,
   Spinner,
@@ -16,8 +20,8 @@ import { useOrders, useSuppliers } from "../../hooks/queries";
 import { formatDateShort } from "../../lib/dates";
 import { formatMoney } from "../../lib/decimal";
 import { ORDER_STATUS_LABEL } from "../../lib/labels";
-import { Button } from "../../components/ui";
 import { ManualOrderDialog } from "./ManualOrderDialog";
+import { BatchPdfButton, DraftPdfButton, OrderPrimaryAction } from "./OrderSend";
 
 export const STATUS_TONE: Record<OrderStatus, "neutral" | "ok" | "warn" | "err" | "info"> = {
   bozza: "neutral",
@@ -57,12 +61,14 @@ export function OrdersPage() {
   };
 
   const groups = useMemo(() => {
-    const m = new Map<string, { name: string; byDate: Map<string, Order[]> }>();
+    const m = new Map<string, { name: string; orders: Order[] }>();
     for (const o of orders.data ?? []) {
-      const g = m.get(String(o.supplier)) ?? { name: o.supplier_name, byDate: new Map() };
-      g.byDate.set(o.delivery_date, [...(g.byDate.get(o.delivery_date) ?? []), o]);
+      const g = m.get(String(o.supplier)) ?? { name: o.supplier_name, orders: [] };
+      g.orders.push(o);
       m.set(String(o.supplier), g);
     }
+    for (const g of m.values())
+      g.orders.sort((a, b) => a.delivery_date.localeCompare(b.delivery_date) || a.id - b.id);
     return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, "it"));
   }, [orders.data]);
 
@@ -74,9 +80,18 @@ export function OrdersPage() {
       <PageHeader
         title="Ordini"
         actions={
-          <Button variant="primary" disabled={!canWrite} onClick={() => setCreating(true)}>
-            Nuova bozza manuale
-          </Button>
+          <>
+            {(orders.data?.length ?? 0) > 0 && (
+              <BatchPdfButton sid={sid} orders={orders.data!} size="md" />
+            )}
+            <IconButton
+              icon={Plus}
+              label="Nuova bozza manuale"
+              filled
+              disabled={!canWrite}
+              onClick={() => setCreating(true)}
+            />
+          </>
         }
       />
       {created !== null && (
@@ -85,88 +100,96 @@ export function OrdersPage() {
           una per una: nulla viene inviato ai fornitori.
         </Banner>
       )}
-      <div className="filters grid-3">
-        <SelectField
+      <div className="toolbar">
+        <ChipFilter
           label="Stato"
           value={status}
-          onChange={(e) => setParam("stato", e.target.value)}
-        >
-          <option value="">Tutti</option>
-          {(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {ORDER_STATUS_LABEL[s]}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Fornitore"
-          value={supplier ?? ""}
-          onChange={(e) => setParam("fornitore", e.target.value)}
-        >
-          <option value="">Tutti</option>
-          {(suppliers.data ?? []).map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </SelectField>
-        <div className="grid-2">
-          <TextField
-            label="Consegna dal"
-            type="date"
-            value={from}
-            onChange={(e) => setParam("dal", e.target.value)}
-          />
-          <TextField
-            label="al"
-            type="date"
-            value={to}
-            onChange={(e) => setParam("al", e.target.value)}
-          />
-        </div>
+          onChange={(v) => setParam("stato", v)}
+          options={[
+            { value: "", label: "Tutti" },
+            ...(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[]).map((s) => ({
+              value: s,
+              label: ORDER_STATUS_LABEL[s],
+            })),
+          ]}
+        />
+        <Collapsible summary="Filtri per fornitore e data" defaultOpen={!!(supplier || from || to)}>
+          <div className="grid-3 filters">
+            <SelectField
+              label="Fornitore"
+              value={supplier ?? ""}
+              onChange={(e) => setParam("fornitore", e.target.value)}
+            >
+              <option value="">Tutti</option>
+              {(suppliers.data ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </SelectField>
+            <TextField
+              label="Consegna dal"
+              type="date"
+              value={from}
+              onChange={(e) => setParam("dal", e.target.value)}
+            />
+            <TextField
+              label="al"
+              type="date"
+              value={to}
+              onChange={(e) => setParam("al", e.target.value)}
+            />
+          </div>
+        </Collapsible>
       </div>
       {orders.isLoading && <Spinner />}
       {orders.isError && <ErrorBox error={orders.error} onRetry={() => void orders.refetch()} />}
       {orders.data && orders.data.length === 0 && (
-        <EmptyState title="Nessun ordine">
-          <p>
-            Genera le bozze dalla schermata <Link to={`/s/${sid}/pianifica`}>Pianifica</Link>.
-          </p>
+        <EmptyState title="Nessun ordine" icon={ClipboardList}>
+          <p>Genera le bozze dalla schermata di pianificazione, partendo dal menu.</p>
+          <Link className="btn btn-primary" to={`/s/${sid}/pianifica`}>
+            Vai a Pianifica
+          </Link>
         </EmptyState>
       )}
-      {groups.map((g) => (
-        <section key={g.name} className="order-group card">
-          <h2>{g.name}</h2>
-          {[...g.byDate.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([date, list]) => (
-              <div key={date}>
-                <h3>Consegna {formatDateShort(date)}</h3>
-                <ul className="plain-list">
-                  {list.map((o) => (
-                    <li key={o.id} className="order-row">
-                      <Link to={`/s/${sid}/ordini/${o.id}`} className="order-link">
-                        Ordine n. {o.id}
-                      </Link>
+      <div className="order-groups">
+        {groups.map((g) => (
+          <section key={g.name} className="order-group supplier-card">
+            <h2>{g.name}</h2>
+            <ul className="supplier-orders">
+              {g.orders.map((o) => (
+                <li key={o.id} className="supplier-order">
+                  <Link to={`/s/${sid}/ordini/${o.id}`} className="supplier-order-main">
+                    <span className="so-delivery">Consegna {formatDateShort(o.delivery_date)}</span>
+                    <span className="so-sub">
+                      Ordine n. {o.id} · {o.lines.length}{" "}
+                      {o.lines.length === 1 ? "prodotto" : "prodotti"}
+                      {o.estimated_total !== null && o.total_complete
+                        ? ` · ${formatMoney(o.estimated_total)}`
+                        : ""}
+                    </span>
+                    <span className="order-badges">
                       <StatusBadge status={o.status} />
                       {o.deadline_passed && o.status === "bozza" && (
                         <Badge tone="err">Termine superato</Badge>
                       )}
-                      {o.generated ? <Badge>generato</Badge> : <Badge>manuale</Badge>}
-                      <span className="muted">
-                        {o.lines.length} righe · {formatMoney(o.estimated_total)}{" "}
-                        {!o.total_complete && o.estimated_total !== null ? "(parziale)" : ""}
-                      </span>
-                      {o.send_date && (
-                        <span className="muted">invio entro {formatDateShort(o.send_date)}</span>
+                      {o.send_date && o.status === "bozza" && !o.deadline_passed && (
+                        <Badge>entro {formatDateShort(o.send_date)}</Badge>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-        </section>
-      ))}
+                      {o.generated ? null : <Badge>manuale</Badge>}
+                    </span>
+                    <ChevronRight className="so-chevron" size={20} aria-hidden="true" />
+                  </Link>
+                  <div className="supplier-order-actions">
+                    <OrderPrimaryAction sid={sid} order={o} />
+                    {o.status === "bozza" && <DraftPdfButton sid={sid} order={o} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
       {creating && <ManualOrderDialog sid={sid} onClose={() => setCreating(false)} />}
     </div>
   );

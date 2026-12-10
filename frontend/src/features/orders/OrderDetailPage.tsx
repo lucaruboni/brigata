@@ -1,11 +1,15 @@
+import { Copy, Download, Printer } from "lucide-react";
+import { Stat } from "../../components/ui";
+import { useToast } from "../../components/Toast";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orders as api } from "../../api/resources";
 import type { Order, OrderLine, OrderStatus } from "../../api/types";
 import { ApiError, errorMessage } from "../../api/client";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import {
+  BackLink,
   Badge,
   Banner,
   Button,
@@ -28,6 +32,7 @@ import { useIdempotentAction } from "../../lib/idempotency";
 import { PRICE_BASIS_LABEL } from "../../lib/labels";
 import { WarningList } from "../plan/WarningList";
 import { StatusBadge } from "./OrdersPage";
+import { ConfirmAndSendButton, SendPdfButton, TransitionDialog } from "./OrderSend";
 
 type Action = "confermato" | "inviato" | "bozza" | "annullato" | "ricezione";
 
@@ -54,19 +59,27 @@ export function OrderDetailPage() {
 
   return (
     <div className="page">
-      <p>
-        <Link to={`/s/${sid}/ordini`}>← Tutti gli ordini</Link>
-      </p>
+      <BackLink to={`/s/${sid}/ordini`}>Tutti gli ordini</BackLink>
       <PageHeader
         title={`Ordine n. ${o.id} — ${o.supplier_name}`}
         actions={<StatusBadge status={o.status} />}
       />
       <section className="card stack">
+        <div className="order-hero">
+          <Stat
+            label="Totale stimato"
+            value={formatMoney(o.estimated_total)}
+            hint={
+              !o.total_complete ? (
+                <Badge tone="warn" title="Alcune righe non hanno il prezzo">
+                  parziale
+                </Badge>
+              ) : undefined
+            }
+          />
+          <Stat label="Consegna" value={formatDateShort(o.delivery_date)} />
+        </div>
         <dl className="facts">
-          <div>
-            <dt>Consegna</dt>
-            <dd>{formatDateShort(o.delivery_date)}</dd>
-          </div>
           <div>
             <dt>Da ordinare entro</dt>
             <dd>
@@ -80,19 +93,10 @@ export function OrderDetailPage() {
             <dt>Periodo coperto</dt>
             <dd>
               {o.covers_from
-                ? `${formatDateShort(o.covers_from)} – ${formatDateShort(o.covers_to)}`
+                ? o.covers_from === o.covers_to
+                  ? formatDateShort(o.covers_from)
+                  : `${formatDateShort(o.covers_from)} – ${formatDateShort(o.covers_to)}`
                 : "—"}
-            </dd>
-          </div>
-          <div>
-            <dt>Totale stimato</dt>
-            <dd>
-              {formatMoney(o.estimated_total)}{" "}
-              {!o.total_complete && (
-                <Badge tone="warn" title="Alcune righe non hanno il prezzo">
-                  parziale
-                </Badge>
-              )}
             </dd>
           </div>
           {o.confirmed_at && (
@@ -197,22 +201,28 @@ function Actions({
   onAction: (a: Action) => void;
 }) {
   const s: OrderStatus = o.status;
+  const { sid } = useStructure();
   return (
-    <div className="row">
+    <div className="row order-actions">
+      {s === "bozza" && <ConfirmAndSendButton sid={sid} order={o} />}
       {s === "bozza" && (
-        <Button variant="primary" disabled={!canWrite} onClick={() => onAction("confermato")}>
+        <Button size="lg" disabled={!canWrite} onClick={() => onAction("confermato")}>
           Conferma internamente
         </Button>
       )}
+      {s === "confermato" && <SendPdfButton sid={sid} order={o} />}
       {s === "confermato" && (
-        <Button variant="primary" disabled={!canWrite} onClick={() => onAction("inviato")}>
+        <Button size="lg" disabled={!canWrite} onClick={() => onAction("inviato")}>
           Registra invio
         </Button>
       )}
       {(s === "inviato" || s === "ricevuto_parziale") && (
-        <Button variant="primary" onClick={() => onAction("ricezione")}>
+        <Button variant="primary" size="lg" onClick={() => onAction("ricezione")}>
           Registra ricezione
         </Button>
+      )}
+      {(s === "inviato" || s === "ricevuto_parziale" || s === "ricevuto") && (
+        <SendPdfButton sid={sid} order={o} variant="secondary" label="PDF per il fornitore" />
       )}
       {s === "confermato" && (
         <Button disabled={!canWrite} onClick={() => onAction("bozza")}>
@@ -231,13 +241,14 @@ function Actions({
 function Exports({ sid, o }: { sid: number; o: Order }) {
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
   const copy = async () => {
     setBusy(true);
     setCopied(null);
     try {
       const { text } = await api.text(sid, o.id);
       await navigator.clipboard.writeText(text);
-      setCopied("Testo copiato negli appunti.");
+      toast.show("Testo copiato negli appunti");
     } catch (e) {
       setCopied(
         e instanceof ApiError
@@ -251,6 +262,7 @@ function Exports({ sid, o }: { sid: number; o: Order }) {
   return (
     <div className="row exports">
       <a className="btn btn-secondary" href={api.csvUrl(sid, o.id)} download>
+        <Download size={20} strokeWidth={2.25} aria-hidden="true" />
         Scarica CSV
       </a>
       <a
@@ -259,12 +271,13 @@ function Exports({ sid, o }: { sid: number; o: Order }) {
         target="_blank"
         rel="noopener noreferrer"
       >
+        <Printer size={20} strokeWidth={2.25} aria-hidden="true" />
         Stampa / PDF
       </a>
-      <Button onClick={() => void copy()} busy={busy}>
+      <Button icon={Copy} onClick={() => void copy()} busy={busy}>
         Copia testo
       </Button>
-      {copied && <span role="status">{copied}</span>}
+      {copied && <span role="alert">{copied}</span>}
     </div>
   );
 }
@@ -352,19 +365,19 @@ function LinesTable({
         <p className="muted">Nessuna riga.</p>
       ) : (
         <div className="table-wrap">
-          <table className="table order-lines">
-            <thead>
-              <tr>
-                <th>Articolo</th>
-                <th>Confezioni</th>
-                <th>Confezione</th>
-                <th>Prezzo</th>
-                <th>Totale riga</th>
-                {o.status !== "bozza" && <th>Ricevute</th>}
-                {editable && <th>Azioni</th>}
+          <table className="table order-lines" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader">Articolo</th>
+                <th role="columnheader">Confezioni</th>
+                <th role="columnheader">Confezione</th>
+                <th role="columnheader">Prezzo</th>
+                <th role="columnheader">Totale riga</th>
+                {o.status !== "bozza" && <th role="columnheader">Ricevute</th>}
+                {editable && <th role="columnheader">Azioni</th>}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {o.lines.map((l) => (
                 <LineRow
                   key={`${l.id}-${l.packs}-${l.notes}`}
@@ -424,8 +437,8 @@ function LineRow({
     }
   };
   return (
-    <tr>
-      <td>
+    <tr role="row">
+      <td role="cell" data-label="Articolo" className="line-name">
         <strong>{lineName(l)}</strong>
         <div className="row">
           {l.manual_override && (
@@ -443,7 +456,7 @@ function LineRow({
           </p>
         )}
       </td>
-      <td>
+      <td role="cell" data-label="Confezioni" className="line-packs">
         {editable ? (
           <div className="row nowrap">
             <DecimalField
@@ -462,21 +475,27 @@ function LineRow({
           formatNumber(l.packs)
         )}
       </td>
-      <td>
+      <td role="cell" data-label="Confezione">
         {l.purchase_unit_label || "confezione"}
         {l.pack_size ? ` da ${formatNumber(l.pack_size)} ${l.pack_unit}` : ""}
       </td>
-      <td>
+      <td role="cell" data-label="Prezzo">
         {l.unit_price === null ? (
           <span className="muted">non disponibile</span>
         ) : (
           `${formatMoney(l.unit_price)} ${PRICE_BASIS_LABEL[l.price_basis] ?? ""}`
         )}
       </td>
-      <td>{formatMoney(l.line_total)}</td>
-      {o.status !== "bozza" && <td>{formatNumber(l.received_packs)}</td>}
+      <td role="cell" data-label="Totale riga">
+        {formatMoney(l.line_total)}
+      </td>
+      {o.status !== "bozza" && (
+        <td role="cell" data-label="Ricevute">
+          {formatNumber(l.received_packs)}
+        </td>
+      )}
       {editable && (
-        <td>
+        <td role="cell" data-label="Azioni" className="line-actions">
           <Button
             size="sm"
             variant="danger"
@@ -673,119 +692,6 @@ function DiffPanel({ sid, o }: { sid: number; o: Order }) {
         </>
       )}
     </section>
-  );
-}
-
-const TRANSITION_TEXT: Record<
-  string,
-  { title: string; body: string; label: string; danger?: boolean }
-> = {
-  confermato: {
-    title: "Confermare l'ordine?",
-    body: "L'ordine passa a «Confermato internamente» e se ne salva una fotografia: modifiche successive a menu e ricette non lo cambiano. Non viene inviato al fornitore.",
-    label: "Conferma",
-  },
-  inviato: {
-    title: "Registrare l'invio",
-    body: "Segna che hai inviato l'ordine al fornitore. Brigata non lo invia: indica come l'hai mandato.",
-    label: "Registra invio",
-  },
-  bozza: {
-    title: "Tornare in bozza?",
-    body: "L'ordine torna modificabile. Da «Inviato» non si può tornare in bozza.",
-    label: "Torna in bozza",
-  },
-  annullato: {
-    title: "Annullare l'ordine?",
-    body: "L'ordine risulterà annullato e non potrà più essere usato.",
-    label: "Annulla ordine",
-    danger: true,
-  },
-};
-
-function TransitionDialog({
-  sid,
-  o,
-  to,
-  onClose,
-  onDone,
-  onReload,
-}: {
-  sid: number;
-  o: Order;
-  to: Exclude<Action, "ricezione">;
-  onClose: () => void;
-  onDone: () => void;
-  onReload: () => void;
-}) {
-  const { save } = useSave();
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const t = TRANSITION_TEXT[to];
-  const submit = async () => {
-    setBusy(true);
-    setError(null);
-    const r = await save(() =>
-      api.transition(sid, o.id, {
-        to,
-        row_version: o.row_version,
-        ...(to === "inviato" ? { sent_note: note.trim() } : {}),
-      }),
-    );
-    setBusy(false);
-    if (r.ok) onDone();
-    else setError(r.error);
-  };
-  const conflict = error instanceof ApiError && error.kind === "conflict";
-  return (
-    <Dialog
-      title={t.title}
-      onClose={onClose}
-      footer={
-        <>
-          <Button onClick={onClose} disabled={busy}>
-            Indietro
-          </Button>
-          {conflict ? (
-            <Button variant="primary" onClick={onReload}>
-              Ricarica
-            </Button>
-          ) : (
-            <Button
-              variant={t.danger ? "danger" : "primary"}
-              busy={busy}
-              onClick={() => void submit()}
-            >
-              {t.label}
-            </Button>
-          )}
-        </>
-      }
-    >
-      <div className="stack">
-        <p>{t.body}</p>
-        {to === "confermato" && o.deadline_passed && (
-          <Banner tone="warn">
-            Il termine d'ordine per questa consegna è già superato: verifica col fornitore.
-          </Banner>
-        )}
-        {to === "inviato" && (
-          <TextField
-            label="Come l'hai inviato? (mezzo, nota)"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Es. email, WhatsApp, telefono con Marco"
-            error={fieldError(error, "sent_note")}
-          />
-        )}
-        {error != null && (
-          <Banner tone="err" role="alert">
-            {errorMessage(error)}
-          </Banner>
-        )}
-      </div>
-    </Dialog>
   );
 }
 

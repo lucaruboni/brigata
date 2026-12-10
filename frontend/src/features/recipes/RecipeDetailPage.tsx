@@ -1,9 +1,17 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { recipes } from "../../api/resources";
 import type { RecipeVersion } from "../../api/types";
-import { Badge, Banner, Button, Collapsible, PageHeader, QueryState } from "../../components/ui";
+import {
+  BackLink,
+  Badge,
+  Banner,
+  Button,
+  Collapsible,
+  PageHeader,
+  QueryState,
+} from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
 import { keys } from "../../hooks/queries";
@@ -32,9 +40,7 @@ export function RecipeDetailPage() {
   if (id === null) {
     return (
       <div className="page">
-        <p>
-          <Link to={`/s/${sid}/ricette`}>← Ricette</Link>
-        </p>
+        <BackLink to={`/s/${sid}/ricette`}>Ricette</BackLink>
         <PageHeader title="Nuova ricetta" />
         {!canWrite ? (
           <ReadOnlyNotice />
@@ -47,9 +53,7 @@ export function RecipeDetailPage() {
 
   return (
     <div className="page">
-      <p>
-        <Link to={`/s/${sid}/ricette`}>← Ricette</Link>
-      </p>
+      <BackLink to={`/s/${sid}/ricette`}>Ricette</BackLink>
       <QueryState query={q}>
         {q.data && (
           <>

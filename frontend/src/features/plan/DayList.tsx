@@ -8,7 +8,8 @@ import {
   WEEKDAYS_SHORT,
   weekdayIndex,
 } from "../../lib/dates";
-import { Button } from "../../components/ui";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { Button, IconButton } from "../../components/ui";
 import { cycleDayFor } from "../../lib/cycles";
 import type { MenuCycle, Service } from "../../api/types";
 
@@ -25,29 +26,49 @@ export function DayList({
   cycle?: MenuCycle;
 }) {
   const ws = weekStart(date);
-  const days = eachDay(ws, addDays(ws, 6));
+  const we = addDays(ws, 6);
+  const days = eachDay(ws, we);
   const today = todayISO();
+  const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("it-IT", o).format(parseISO(d));
+  const sameMonth = parseISO(ws).getMonth() === parseISO(we).getMonth();
+  const range = sameMonth
+    ? `${parseISO(ws).getDate()} – ${parseISO(we).getDate()} ${fmt(we, { month: "long" })}`
+    : `${fmt(ws, { day: "numeric", month: "short" })} – ${fmt(we, { day: "numeric", month: "short" })}`;
   return (
     <nav aria-label="Giorni" className="daylist">
       <div className="daylist-head">
-        <Button size="sm" onClick={() => onDate(addDays(ws, -7))} aria-label="Settimana precedente">
-          ‹
-        </Button>
+        <h2 className="daylist-title">
+          {range}
+          <small>{fmt(we, { year: "numeric" })}</small>
+        </h2>
         <Button size="sm" onClick={() => onDate(today)}>
           Oggi
         </Button>
-        <Button size="sm" onClick={() => onDate(addDays(ws, 7))} aria-label="Settimana successiva">
-          ›
-        </Button>
-        <label className="sr-only" htmlFor="jump-date">
-          Vai alla data
+        <div className="daylist-arrows">
+          <IconButton
+            icon={ChevronLeft}
+            label="Settimana precedente"
+            filled
+            onClick={() => onDate(addDays(ws, -7))}
+          />
+          <IconButton
+            icon={ChevronRight}
+            label="Settimana successiva"
+            filled
+            onClick={() => onDate(addDays(ws, 7))}
+          />
+        </div>
+        <label className="icon-btn filled date-jump" title="Vai alla data">
+          <CalendarDays size={22} strokeWidth={2.25} aria-hidden="true" />
+          <span className="sr-only">Vai alla data</span>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => e.target.value && onDate(e.target.value)}
+            onClick={(e) => e.currentTarget.showPicker?.()}
+          />
         </label>
-        <input
-          id="jump-date"
-          type="date"
-          value={date}
-          onChange={(e) => e.target.value && onDate(e.target.value)}
-        />
       </div>
       <ul className="days">
         {days.map((d) => {
@@ -66,12 +87,10 @@ export function DayList({
               >
                 <span className="day-wd">{WEEKDAYS_SHORT[weekdayIndex(d)]}</span>
                 <span className="day-num">{parseISO(d).getDate()}</span>
-                {cd ? (
-                  <span className="day-cycle">G{cd}</span>
-                ) : (
-                  <span className="day-cycle">&nbsp;</span>
-                )}
-                <span className="day-count">{dishes > 0 ? `${dishes} piatti` : "vuoto"}</span>
+                <span className="day-cycle">{cd ? `G${cd}` : ""}</span>
+                <span className={`day-count ${dishes > 0 ? "has" : ""}`}>
+                  {dishes > 0 ? `${dishes} piatti` : "vuoto"}
+                </span>
               </button>
             </li>
           );

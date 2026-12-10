@@ -129,3 +129,14 @@ def test_pdf_escapes_markup_in_user_text(world):
     text = pdf_text(r.content)
     assert "Fornitore <b>& Figli</b>" in text
     assert "<font size=40>enorme</font>" in text
+
+
+def test_pdf_accepts_explicit_pdf_accept_header(world):
+    order = make_world_order(world)
+    r = world.c_chef.get(url(world, f"orders/{order.pk}/pdf/"), HTTP_ACCEPT="application/pdf")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF-")
+    many = world.c_chef.get(url(world, f"orders/pdf/?ids={order.pk}"), HTTP_ACCEPT="application/pdf")
+    assert many.status_code == 200 and many.content.startswith(b"%PDF-")
+    # Gli errori restano leggibili come JSON anche se il client chiede il PDF.
+    missing = world.c_chef.get(url(world, "orders/pdf/?date_from=2030-01-01"), HTTP_ACCEPT="application/pdf")
+    assert missing.status_code in (404, 406)

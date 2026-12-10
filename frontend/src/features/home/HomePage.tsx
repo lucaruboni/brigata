@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChefHat, FlaskConical } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { structures } from "../../api/resources";
@@ -47,11 +48,18 @@ export function HomePage() {
   };
 
   return (
-    <div className="page narrow">
-      <h1 className="page-title">Benvenuto in Brigata</h1>
-      <p>Menu, fabbisogni e ordini ai fornitori, nello stesso posto. Da dove vuoi cominciare?</p>
-      <div className="grid-2">
-        <section className="card stack">
+    <div className="page">
+      <div className="home-hero">
+        <h1 className="page-title">Benvenuto in Brigata</h1>
+        <p className="page-sub">
+          Menu, fabbisogni e ordini ai fornitori, nello stesso posto. Da dove vuoi cominciare?
+        </p>
+      </div>
+      <div className="home-choices">
+        <section className="card choice-card">
+          <span className="choice-icon">
+            <ChefHat size={28} aria-hidden="true" />
+          </span>
           <h2>Crea la tua cucina</h2>
           <p>
             Ti guidiamo in 6 passi: struttura, tipo di menu, fornitori, ingredienti, prima ricetta e
@@ -76,7 +84,13 @@ export function HomePage() {
                 autoFocus
               />
               <div className="row">
-                <Button type="submit" variant="primary" busy={busy} disabled={!name.trim()}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  busy={busy}
+                  disabled={!name.trim()}
+                >
                   Crea e continua
                 </Button>
                 <Button onClick={() => setCreating(false)} disabled={busy}>
@@ -85,19 +99,22 @@ export function HomePage() {
               </div>
             </form>
           ) : (
-            <Button variant="primary" onClick={() => setCreating(true)}>
+            <Button variant="primary" size="lg" onClick={() => setCreating(true)}>
               Crea la tua cucina
             </Button>
           )}
         </section>
-        <section className="card stack">
+        <section className="card choice-card">
+          <span className="choice-icon">
+            <FlaskConical size={28} aria-hidden="true" />
+          </span>
           <h2>Prova con dati dimostrativi</h2>
           <p>
             Crea un ambiente separato con piatti, fornitori e un menu di esempio. I dati sono{" "}
             <strong>fittizi</strong> e non toccano la tua cucina reale.
           </p>
           <FormError error={demo.error} />
-          <Button onClick={() => void startDemo()} busy={demo.busy}>
+          <Button size="lg" onClick={() => void startDemo()} busy={demo.busy}>
             Prova con dati dimostrativi
           </Button>
         </section>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Copy, CopyPlus, Ellipsis, Repeat } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { services as api } from "../../api/resources";
 import type {
@@ -18,6 +19,8 @@ import {
   Banner,
   Button,
   CheckField,
+  IconButton,
+  ListItem,
   DecimalField,
   FormError,
   SelectField,
@@ -68,7 +71,7 @@ export function ServiceCard(p: Props) {
   const { sid, date, serviceType, service, canWrite } = p;
   const { save } = useSave();
   const refresh = useRefresh(sid);
-  const [dialog, setDialog] = useState<"dup" | "dupday" | "apply" | null>(null);
+  const [dialog, setDialog] = useState<"actions" | "dup" | "dupday" | "apply" | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -130,30 +133,28 @@ export function ServiceCard(p: Props) {
   const participants = p.planService?.participants;
 
   return (
-    <section className="card stack" aria-label={title}>
-      <div className="row between">
-        <h2>{title}</h2>
-        <div className="row">
-          {service.cycle_day ? (
-            <Badge tone="info">Giorno {service.cycle_day} del ciclo</Badge>
-          ) : null}
-          {service.is_exception ? (
-            <Badge tone="warn" title="Modificato rispetto al ciclo">
-              Modificato a mano
-            </Badge>
-          ) : null}
+    <section className="card stack service-card" aria-label={title}>
+      <div className="service-head">
+        <div>
+          <h2>{title}</h2>
+          <div className="row" style={{ marginTop: 8 }}>
+            {service.cycle_day ? (
+              <Badge tone="info">Giorno {service.cycle_day} del ciclo</Badge>
+            ) : null}
+            {service.is_exception ? (
+              <Badge tone="warn" title="Modificato rispetto al ciclo">
+                Modificato a mano
+              </Badge>
+            ) : null}
+          </div>
         </div>
-      </div>
-      <div className="row">
-        <Button size="sm" onClick={() => setDialog("dup")} disabled={!canWrite}>
-          Duplica servizio
-        </Button>
-        <Button size="sm" onClick={() => setDialog("dupday")} disabled={!canWrite}>
-          Duplica giorno
-        </Button>
-        <Button size="sm" onClick={() => setDialog("apply")} disabled={!canWrite}>
-          Applica ciclo…
-        </Button>
+        <IconButton
+          icon={Ellipsis}
+          label="Altre azioni sul servizio"
+          filled
+          disabled={!canWrite}
+          onClick={() => setDialog("actions")}
+        />
       </div>
 
       <ServiceSettings
@@ -189,6 +190,33 @@ export function ServiceCard(p: Props) {
         onAdded={refresh}
       />
 
+      {dialog === "actions" && (
+        <Dialog title="Azioni sul servizio" onClose={() => setDialog(null)}>
+          <ul className="list">
+            <ListItem
+              icon={Copy}
+              title="Duplica servizio"
+              sub="Copia questo servizio su un'altra data o servizio"
+              chevron
+              onClick={() => setDialog("dup")}
+            />
+            <ListItem
+              icon={CopyPlus}
+              title="Duplica giorno"
+              sub="Copia tutti i servizi del giorno"
+              chevron
+              onClick={() => setDialog("dupday")}
+            />
+            <ListItem
+              icon={Repeat}
+              title="Applica ciclo…"
+              sub="Genera i servizi da un menu ciclico"
+              chevron
+              onClick={() => setDialog("apply")}
+            />
+          </ul>
+        </Dialog>
+      )}
       {dialog === "dup" && (
         <DuplicateDialog sid={sid} service={service} onClose={() => setDialog(null)} />
       )}
@@ -258,7 +286,7 @@ function ServiceSettings({
 
   return (
     <form
-      className="stack card-lite"
+      className="stack card-lite service-settings"
       aria-label="Impostazioni del servizio"
       onSubmit={(e) => {
         e.preventDefault();

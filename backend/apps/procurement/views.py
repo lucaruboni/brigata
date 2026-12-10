@@ -12,6 +12,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serial
 from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.renderers import BaseRenderer, JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -42,6 +43,22 @@ LINES_QS = (
     .annotate(received=Coalesce(Sum("receipt_lines__packs_received"), Value(Decimal("0")), output_field=DecimalField()))
     .order_by("sort", "id")
 )
+
+
+class PdfRenderer(BaseRenderer):
+    """Permette ai client di chiedere `Accept: application/pdf` alle azioni PDF (altrimenti DRF risponde 406)."""
+
+    media_type = "application/pdf"
+    format = "pdf"
+    charset = None
+    render_style = "binary"
+
+    def render(self, data: Any, accepted_media_type: str | None = None, renderer_context: Any = None) -> bytes:
+        return data if isinstance(data, bytes) else b""
+
+
+# Gli errori (400/404) restano in JSON; il PDF vero è restituito come HttpResponse.
+PDF_RENDERERS = [PdfRenderer, JSONRenderer]
 
 
 class StockCountViewSet(BaseViewSet):
@@ -212,7 +229,7 @@ class OrderViewSet(BaseViewSet):
         return exports.order_csv(self.get_object())
 
     @extend_schema(operation_id="order_pdf", responses={(200, "application/pdf"): OpenApiTypes.BINARY})
-    @action(detail=True, methods=["get"], url_path="pdf")
+    @action(detail=True, methods=["get"], url_path="pdf", renderer_classes=PDF_RENDERERS)
     def pdf(self, request: Request, sid: int, pk: str) -> HttpResponse:
         """PDF dell'ordine da inviare al fornitore (tabella prodotto/quantità, senza prezzi)."""
         return _pdf_response([self.get_object()])
@@ -228,7 +245,7 @@ class OrderViewSet(BaseViewSet):
         ],
         responses={(200, "application/pdf"): OpenApiTypes.BINARY},
     )
-    @action(detail=False, methods=["get"], url_path="pdf", url_name="pdf-many")
+    @action(detail=False, methods=["get"], url_path="pdf", url_name="pdf-many", renderer_classes=PDF_RENDERERS)
     def pdf_many(self, request: Request, sid: int) -> HttpResponse:
         """Più ordini in un PDF, una pagina per fornitore e consegna. Gli annullati sono esclusi
         a meno di chiederli esplicitamente con `status`."""

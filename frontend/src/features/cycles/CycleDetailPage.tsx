@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { cycles as api } from "../../api/resources";
 import { errorMessage } from "../../api/client";
 import { ConfirmDialog } from "../../components/Dialog";
-import { Badge, Banner, Button, PageHeader, QueryState } from "../../components/ui";
+import { BackLink, Badge, Banner, Button, PageHeader, QueryState } from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
 import { keys, useCycles, useRecipes, useSettings } from "../../hooks/queries";
@@ -41,9 +41,7 @@ export function CycleDetailPage() {
 
   return (
     <div className="page">
-      <p>
-        <Link to={`/s/${sid}/cicli`}>← Menu ciclici</Link>
-      </p>
+      <BackLink to={`/s/${sid}/cicli`}>Menu ciclici</BackLink>
       <QueryState query={cycles}>
         {!cycle ? (
           <Banner tone="warn">Ciclo non trovato.</Banner>

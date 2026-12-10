@@ -1,3 +1,4 @@
+import { ChevronLeft, Store } from "lucide-react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Product, Supplier } from "../../api/types";
@@ -33,8 +34,8 @@ export function SuppliersPage() {
       />
       <ReadOnlyNotice />
       <QueryState query={suppliers}>
-        <div className="split">
-          <section className="card">
+        <div className="split" data-detail={sel !== null}>
+          <section className="card split-master">
             <h2>Fornitori</h2>
             {suppliers.data?.length === 0 && <EmptyState title="Nessun fornitore" />}
             <ul className="plain-list select-list">
@@ -59,7 +60,13 @@ export function SuppliersPage() {
               ))}
             </ul>
           </section>
-          <section className="stack">
+          <section className="stack split-detail">
+            {sel !== null && (
+              <button type="button" className="back-link split-back" onClick={() => setSel(null)}>
+                <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
+                Fornitori
+              </button>
+            )}
             {sel === "new" && (
               <div className="card">
                 <h2>Nuovo fornitore</h2>
@@ -80,9 +87,13 @@ export function SuppliersPage() {
               />
             )}
             {sel === null && (
-              <p className="muted">
-                Scegli un fornitore a sinistra per vedere e modificare i suoi dati e i prodotti.
-              </p>
+              <EmptyState title="Nessun fornitore selezionato" icon={Store}>
+                <p>
+                  {
+                    "Scegli un fornitore a sinistra per vedere e modificare i suoi dati e i prodotti."
+                  }
+                </p>
+              </EmptyState>
             )}
           </section>
         </div>

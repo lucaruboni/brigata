@@ -1,8 +1,10 @@
+import { Carrot, ChevronLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ingredients as api } from "../../api/resources";
 import type { Ingredient } from "../../api/types";
 import {
+  SearchField,
   Badge,
   Banner,
   Button,
@@ -47,13 +49,12 @@ export function IngredientsPage() {
         <strong>prodotti</strong> sono gli articoli dei fornitori collegati: il calcolo usa il
         prodotto preferito. Le alternative non vengono mai sostituite in automatico.
       </Banner>
-      <div className="split">
-        <section className="card stack">
-          <TextField
+      <div className="split" data-detail={sel !== null}>
+        <section className="card stack split-master">
+          <SearchField
             label="Cerca ingrediente"
-            type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={setQ}
             placeholder="Nome o sinonimo"
           />
           <QueryState query={list}>
@@ -75,7 +76,13 @@ export function IngredientsPage() {
             </ul>
           </QueryState>
         </section>
-        <section className="stack">
+        <section className="stack split-detail">
+          {sel !== null && (
+            <button type="button" className="back-link split-back" onClick={() => setSel(null)}>
+              <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
+              Ingredienti
+            </button>
+          )}
           {sel === "new" && (
             <div className="card">
               <h2>Nuovo ingrediente</h2>
@@ -91,9 +98,11 @@ export function IngredientsPage() {
             <IngredientDetail key={current.id} sid={sid} ingredient={current} canWrite={canWrite} />
           )}
           {sel === null && (
-            <p className="muted">
-              Scegli un ingrediente per vedere i prodotti collegati, la resa e le equivalenze.
-            </p>
+            <EmptyState title="Nessun ingrediente selezionato" icon={Carrot}>
+              <p>
+                Scegli un ingrediente per vedere i prodotti collegati, la resa e le equivalenze.
+              </p>
+            </EmptyState>
           )}
         </section>
       </div>
