@@ -49,7 +49,7 @@ const base: PlanItem = {
 };
 
 describe("fabbisogno: avvisi", () => {
-  it("mostra quantità, confezioni, eccedenza e costo in formato italiano", () => {
+  it("mostra quantità, confezioni ed eccedenza in formato italiano, senza costi", () => {
     render(
       <ul>
         <NeedItem item={base} />
@@ -58,10 +58,10 @@ describe("fabbisogno: avvisi", () => {
     expect(screen.getByText("Panna")).toBeInTheDocument();
     expect(screen.getByText(/1,9 l/)).toBeInTheDocument();
     expect(screen.getByText(/Eccedenza 0,1 l/)).toBeInTheDocument();
-    expect(screen.getByText(/€ 3,20/)).toBeInTheDocument();
+    expect(screen.queryByText(/€/)).toBeNull();
   });
 
-  it("prezzo mancante: «non disponibile» e «Prezzo mancante», mai 0", () => {
+  it("prezzo mancante: nessun avviso di costo (il prezzo non serve per ordinare)", () => {
     const { container } = render(
       <ul>
         <NeedItem
@@ -73,9 +73,8 @@ describe("fabbisogno: avvisi", () => {
         />
       </ul>,
     );
-    expect(screen.getByText(/Prezzo mancante/)).toBeInTheDocument();
-    expect(container.textContent).toMatch(/non disponibile/);
-    expect(container.textContent).not.toMatch(/€ 0/);
+    expect(screen.queryByText(/Prezzo mancante/)).toBeNull();
+    expect(container.textContent).not.toMatch(/€|costo/i);
   });
 
   it("senza fornitore/confezione: evidenziato e non ordinabile", () => {

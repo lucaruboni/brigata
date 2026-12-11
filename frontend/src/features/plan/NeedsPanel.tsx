@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronRight, FileText } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { plan as planApi } from "../../api/resources";
@@ -9,7 +9,6 @@ import { keys, useOrders } from "../../hooks/queries";
 import { BatchPdfButton, OrderPrimaryAction } from "../orders/OrderSend";
 import { StatusBadge } from "../orders/OrdersPage";
 import { formatDateShort } from "../../lib/dates";
-import { formatMoney, sumDecimals } from "../../lib/decimal";
 import { useIdempotentAction } from "../../lib/idempotency";
 import { errorMessage } from "../../api/client";
 import { NeedItem } from "./NeedItem";
@@ -27,18 +26,11 @@ export type PlanQuery = {
 };
 
 function totalsOf(plan: PlanResult) {
-  if (plan.totals)
-    return {
-      cost: plan.totals.estimated_cost,
-      complete: plan.totals.cost_complete,
-      notOrderable: plan.totals.not_orderable,
-    };
   const orderable = plan.items.filter((i) => i.orderable);
-  const s = sumDecimals(orderable.map((i) => i.estimated_cost));
+  const toBuy = orderable.filter((i) => i.packs !== null && Number(i.packs) > 0).length;
   return {
-    cost: s.complete || orderable.some((i) => i.estimated_cost !== null) ? String(s.total) : null,
-    complete: s.complete,
-    notOrderable: plan.items.length - orderable.length,
+    toBuy,
+    notOrderable: plan.totals?.not_orderable ?? plan.items.length - orderable.length,
   };
 }
 
@@ -113,6 +105,7 @@ export function NeedsPanel({
   suppliers,
   from,
   to,
+  sid,
 }: {
   query: PlanQuery;
   periodo: string;
@@ -122,6 +115,7 @@ export function NeedsPanel({
   suppliers: Supplier[];
   from: string;
   to: string;
+  sid: number;
 }) {
   const plan = query.data;
   const groups = new Map<string, PlanItem[]>();
@@ -133,6 +127,9 @@ export function NeedsPanel({
     a.startsWith("Senza") ? -1 : b.startsWith("Senza") ? 1 : a.localeCompare(b, "it"),
   );
   const t = plan ? totalsOf(plan) : null;
+  const pdfLink =
+    `/s/${sid}/pianifica/riepilogo?da=${from}&a=${to}` +
+    (supplierId ? `&fornitore=${supplierId}` : "");
 
   return (
     <section aria-label="Fabbisogni" className="needs pl-pane">
@@ -161,13 +158,8 @@ export function NeedsPanel({
         <>
           <div className="pl-stats" role="group" aria-label="Totali">
             <div className="pl-stat">
-              <span className="pl-stat-k">Costo stimato</span>
-              <strong className="pl-stat-v">{formatMoney(t.cost)}</strong>
-              {!t.complete && (
-                <Badge tone="warn" title="Alcuni prodotti non hanno il prezzo">
-                  parziale
-                </Badge>
-              )}
+              <span className="pl-stat-k">Da ordinare</span>
+              <strong className="pl-stat-v">{t.toBuy}</strong>
             </div>
             <div className="pl-stat">
               <span className="pl-stat-k">Ingredienti</span>
@@ -183,6 +175,12 @@ export function NeedsPanel({
               </div>
             )}
           </div>
+          {plan.items.length > 0 && (
+            <Link className="btn btn-secondary btn-lg btn-block pl-pdf-link" to={pdfLink}>
+              <FileText size={20} strokeWidth={2.25} aria-hidden="true" />
+              Riepilogo da ordinare (PDF)
+            </Link>
+          )}
           <PlanWarnings warnings={plan.warnings} />
           {plan.items.length === 0 && (
             <p className="pl-empty">Nessun fabbisogno nel periodo: aggiungi piatti ai servizi.</p>
@@ -192,7 +190,6 @@ export function NeedsPanel({
               <span>Ingrediente</span>
               <span>Da acquistare</span>
               <span>Confezioni</span>
-              <span>Costo</span>
             </div>
           )}
           {names.map((n) => (
@@ -210,7 +207,7 @@ export function NeedsPanel({
 }
 
 /**
- * Gruppo di ingredienti di un fornitore: riga di intestazione (nome, prodotti, costo) che apre
+ * Gruppo di ingredienti di un fornitore: riga di intestazione (nome, prodotti) che apre
  * o chiude le righe; aperto da subito solo se sono poche o se contiene voci da sistemare.
  */
 function NeedGroup({
@@ -224,8 +221,6 @@ function NeedGroup({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
-  const cost = sumDecimals(items.map((i) => i.estimated_cost));
-  const known = items.some((i) => i.estimated_cost !== null);
   const bad = name.startsWith("Senza");
   return (
     <section className={`need-group need-card ${bad ? "need-group-bad" : ""}`} aria-label={name}>
@@ -239,13 +234,7 @@ function NeedGroup({
         >
           <ChevronRight className="need-card-chevron" size={18} aria-hidden="true" />
           <span className="ng-name">{name}</span>
-          <span className="ng-meta">
-            {plural(items.length, "prodotto", "prodotti")}
-            {known ? ` · ${formatMoney(String(cost.total))}` : ""}
-            {known && !cost.complete ? (
-              <abbr title="Parziale: per alcuni prodotti manca il prezzo">+</abbr>
-            ) : null}
-          </span>
+          <span className="ng-meta">{plural(items.length, "prodotto", "prodotti")}</span>
         </button>
       </h3>
       {open && (
@@ -300,12 +289,7 @@ function DeliveryRow({
           ) : (
             <Badge>entro {formatDateShort(d.send_date)}</Badge>
           )}
-          <span>
-            {plural(d.lines, "prodotto", "prodotti")}
-            {d.estimated_cost !== null && d.cost_complete
-              ? ` · ${formatMoney(d.estimated_cost)}`
-              : ""}
-          </span>
+          <span>{plural(d.lines, "prodotto", "prodotti")}</span>
         </span>
       </div>
       <div className="delivery-action">

@@ -193,6 +193,12 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   Nelle bozze esistenti: righe calcolate aggiornate, righe con `manual_override` mantengono la quantità
   (aggiornando `calculated_packs`), righe manuali mantenute. Risposta `{orders: [Order], created, updated}`.
 
+- `GET plan/pdf/?date_from&date_to[&supplier]` → `application/pdf` *inline*
+  (`da-ordinare-AAAAMMGG-AAAAMMGG.pdf`, `Cache-Control: no-store`): **riepilogo interno «Da ordinare»** del periodo,
+  una tabella per fornitore (ingrediente, prodotto, da acquistare, confezioni, consegna), più gli ingredienti da
+  sistemare (senza prodotto o con unità incompatibili). Senza prezzi. Non crea ordini e non è il PDF da inviare ai
+  fornitori (quello è `orders/{id}/pdf/`). Stesse validazioni di `GET plan/` (400 su periodo o fornitore non validi).
+
 ## Ordini — `/api/s/{sid}/orders/`
 
 `Order`: `{id, supplier, supplier_name, status, send_date, delivery_date, notes, generated, covers_from, covers_to, confirmed_at, sent_at, sent_note, row_version, lines: [OrderLine], estimated_total|null, total_complete: bool, deadline_passed: bool, warnings: [...]}`

@@ -323,7 +323,7 @@
   margin: var(--s3) 0 0;
 }
 
-/* ---------- Settimana ---------- */
+/* ---------- Giorno (titolo + navigazione) ---------- */
 .plan .pl-days-head {
   display: flex;
   align-items: center;
@@ -338,7 +338,7 @@
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.03em;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .plan .pl-title small {
   display: block;
@@ -353,72 +353,6 @@
   display: flex;
   align-items: center;
   gap: 4px;
-}
-.plan .pl-strip {
-  list-style: none;
-  margin: 0 0 var(--s3);
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  overflow: hidden;
-}
-.plan .pl-strip > li + li {
-  border-left: 1px solid var(--sep);
-}
-.plan .pl-day {
-  width: 100%;
-  min-height: 64px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 0;
-  border-radius: 0;
-  background: var(--surface);
-  color: var(--label);
-  cursor: pointer;
-}
-.plan .pl-day:active {
-  background: var(--fill);
-}
-.plan .pl-day-wd {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--label-2);
-}
-.plan .pl-day-num {
-  font-family: var(--mono);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-.plan .pl-day-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: transparent;
-}
-.plan .pl-day-dot.has {
-  background: currentColor;
-}
-.plan .pl-day.today .pl-day-num {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-.plan .pl-day.selected {
-  background: var(--primary-bg);
-  color: var(--primary-fg);
-}
-.plan .pl-day.selected .pl-day-wd {
-  color: var(--primary-fg);
 }
 
 /* ---------- Servizio ---------- */
@@ -726,6 +660,9 @@
   font-size: 13.5px;
   white-space: nowrap;
 }
+.plan .pl-pdf-link {
+  margin: 0 0 var(--s3);
+}
 .plan .pl-stats {
   display: grid;
   grid-auto-flow: column;
@@ -902,14 +839,6 @@
   color: var(--label-2);
   white-space: nowrap;
 }
-.plan .nr-packs:not(:empty) + .nr-cost::before {
-  content: "·";
-  margin-right: 4px;
-}
-.plan .nr-cost-missing {
-  color: var(--warn);
-  font-family: var(--font);
-}
 .plan .nr-chev {
   grid-column: 3;
   grid-row: 1 / 3;
@@ -1018,15 +947,7 @@
 }
 
 /* ---------- Interazione: stati, focus ---------- */
-.plan
-  :is(
-    .need-card-head,
-    .need-row-head,
-    .pl-dish-head,
-    .pl-disc,
-    .pl-day,
-    .pl-seg-btn
-  ):focus-visible {
+.plan :is(.need-card-head, .need-row-head, .pl-dish-head, .pl-disc, .pl-seg-btn):focus-visible {
   outline-offset: -3px;
 }
 .plan :is(.pl-dish-head, .need-row-head, .pl-disc, .need-card-head):active {
@@ -1034,9 +955,6 @@
 }
 @media (hover: hover) {
   .plan :is(.pl-dish-head, .need-row-head, .pl-disc):hover {
-    background: var(--fill);
-  }
-  .plan .pl-day:not(.selected):hover {
     background: var(--fill);
   }
 }
@@ -1126,7 +1044,7 @@
   /* tabella: intestazioni di colonna fisse in cima, valori su colonne allineate a destra */
   .plan .need-cols {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 96px 104px 84px 18px;
+    grid-template-columns: minmax(0, 1fr) 104px 120px 18px;
     column-gap: var(--s3);
     position: sticky;
     top: calc(var(--s4) * -1);
@@ -1149,7 +1067,7 @@
     margin-top: var(--s2);
   }
   .plan .need-row-head {
-    grid-template-columns: minmax(0, 1fr) 96px 104px 84px 18px;
+    grid-template-columns: minmax(0, 1fr) 104px 120px 18px;
     grid-template-rows: auto;
   }
   .plan .nr-id {
@@ -1170,18 +1088,6 @@
     font-size: 12.5px;
     color: var(--label-2);
   }
-  .plan .nr-cost {
-    grid-column: 4;
-    grid-row: 1;
-    text-align: right;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    color: var(--label-2);
-    white-space: nowrap;
-  }
-  .plan .nr-packs:not(:empty) + .nr-cost::before {
-    content: none;
-  }
   .plan .nr-qty-bad {
     grid-column: 2 / 4;
     white-space: normal;
@@ -1190,13 +1096,8 @@
     display: none;
   }
   .plan .nr-chev {
-    grid-column: 5;
+    grid-column: 4;
     grid-row: 1;
-  }
-  .plan .nr-cost-missing {
-    font-family: var(--font);
-    font-size: 11.5px;
-    white-space: normal;
   }
 }
 
@@ -1214,9 +1115,6 @@
   }
   .plan .btn-lg {
     min-height: 40px;
-  }
-  .plan .pl-day {
-    min-height: 56px;
   }
   .plan .chip-filter .pill {
     min-height: 32px;

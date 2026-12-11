@@ -182,6 +182,15 @@ export const plan = {
     b: { date_from: string; date_to: string; supplier?: number },
     idempotencyKey: string,
   ) => api.post<T.GenerateOrdersResult>(S(sid, "plan/generate-orders/"), b, { idempotencyKey }),
+  /** Riepilogo interno «Da ordinare» (PDF a tabella, per fornitore): non è un ordine. */
+  pdfUrl: (sid: number, date_from: string, date_to: string, supplier?: number) =>
+    S(sid, "plan/pdf/") +
+    "?" +
+    new URLSearchParams({
+      date_from,
+      date_to,
+      ...(supplier ? { supplier: String(supplier) } : {}),
+    }).toString(),
 };
 
 export const orders = {

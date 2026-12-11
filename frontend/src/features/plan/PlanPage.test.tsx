@@ -86,7 +86,7 @@ describe("Pianifica (con risposte reali del backend)", () => {
     expect(within(menu).getAllByText(/Confermato/).length).toBeGreaterThan(0);
     // fabbisogni
     const needs = await screen.findByRole("region", { name: "Fabbisogni" });
-    await within(needs).findAllByText(/Costo stimato/);
+    await within(needs).findAllByText(/Da ordinare/);
     // ogni riga è espandibile: toccandola si apre «Perché questa quantità?»
     const row = within(needs).getByText("Riso Carnaroli").closest("li")!;
     await userEvent.click(within(row).getByRole("button", { name: /Riso Carnaroli/ }));
@@ -94,16 +94,13 @@ describe("Pianifica (con risposte reali del backend)", () => {
     expect(screen.getByRole("button", { name: "Genera bozze d'ordine" })).toBeEnabled();
   });
 
-  it("totale economico parziale; prezzo mancante = «non disponibile», mai 0", async () => {
+  it("fabbisogni senza costi; link al riepilogo PDF «Da ordinare» del periodo", async () => {
     renderPlan();
     const needs = await screen.findByRole("region", { name: "Fabbisogni" });
-    await within(needs).findAllByText(/Costo stimato/);
-    expect(within(needs).getAllByText("parziale").length).toBeGreaterThan(0);
-    // Riso Carnaroli: nelle fixture reali il prodotto non ha prezzo
-    const riso = within(needs).getByText("Riso Carnaroli").closest("li")!;
-    expect(riso.textContent).toMatch(/Prezzo mancante/);
-    expect(riso.textContent).toMatch(/non disponibile/);
-    expect(riso.textContent).not.toMatch(/€ 0/);
+    await within(needs).findAllByText(/Da ordinare/);
+    expect(needs.textContent).not.toMatch(/€|Costo stimato|Prezzo mancante/);
+    const link = within(needs).getByRole("link", { name: /Riepilogo da ordinare/ });
+    expect(link.getAttribute("href")).toMatch(/\/pianifica\/riepilogo\?da=\d{4}-\d{2}-\d{2}&a=/);
     // Vino bianco: senza prodotto -> evidenziato, non ordinabile
     const vino = within(needs).getByText("Vino bianco da cucina").closest("li")!;
     expect(vino.className).toMatch(/need-bad/);

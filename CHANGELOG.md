@@ -14,8 +14,15 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   nuovi creati), anteprima automatica raggruppata per fornitore. Nel wizard è la scelta consigliata.
 - Interfaccia ridisegnata in bianco e nero, a schermo intero, con navigazione a stack e gesti di swipe.
 - Pianifica ridisegnata con liste e tabelle compatte al posto delle card (ispirata alle Human Interface Guidelines
-  Apple): controllo segmentato Menu/Fabbisogni/Ordini, striscia settimanale, righe piatto con editor in linea,
+  Apple): controllo segmentato Menu/Fabbisogni/Ordini, giorno con frecce e calendario, righe piatto con editor in linea,
   fabbisogni in tabella con intestazioni di colonna, su desktop colonne a scorrimento indipendente.
+- Riepilogo «Da ordinare» in PDF dai Fabbisogni: un'unica tabella per fornitore con gli ingredienti da acquistare
+  nel periodo, da vedere in anteprima, stampare o scaricare. È un promemoria interno, distinto dai PDF degli ordini.
+
+### Modificato
+- Fabbisogni senza costo stimato (né totale, né per riga o fornitore): al suo posto il numero di ingredienti da
+  ordinare. I costi restano negli ordini.
+- Pianifica: tolta la striscia dei giorni della settimana; restano «Oggi», frecce giorno prima/dopo e calendario.
 
 ### Corretto
 - I dialoghi sono montati in un portal sopra ogni contenitore: nel wizard la finestra «Nuovo ingrediente» non

@@ -185,6 +185,7 @@ export function PlanPage() {
               supplierId={supplierId}
               onSupplier={(id) => update({ fornitore: id ? String(id) : undefined })}
               suppliers={suppliers.data ?? []}
+              sid={sid}
               from={needFrom}
               to={needTo}
             />

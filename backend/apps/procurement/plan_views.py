@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, status
@@ -13,8 +14,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.idempotency import run_idempotent
+from apps.core.renderers import PDF_RENDERERS
 from apps.core.tenancy import MANAGE_ROLES, StructureRolePermission, record_event
 
+from .needs_pdf import needs_pdf
 from .planning import MAX_WINDOW_DAYS, compute_plan_for, generate_orders, plan_to_json
 
 
@@ -61,6 +64,29 @@ class PlanView(_PlanBase):
             supplier,
         )
         return Response(plan_to_json(result))
+
+
+class PlanPdfView(_PlanBase):
+    """GET: riepilogo stampabile di cosa ordinare, per fornitore (documento interno, senza prezzi)."""
+
+    renderer_classes = PDF_RENDERERS
+
+    @extend_schema(
+        operation_id="plan_pdf",
+        parameters=[PlanQuerySerializer],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    def get(self, request: Request, sid: int) -> HttpResponse:
+        q = PlanQuerySerializer(data=request.query_params)
+        q.is_valid(raise_exception=True)
+        structure = request.structure  # type: ignore[attr-defined]
+        supplier = self._supplier(request, q.validated_data.get("supplier"))
+        d0, d1 = q.validated_data["date_from"], q.validated_data["date_to"]
+        plan = plan_to_json(compute_plan_for(structure, d0, d1, supplier))
+        response = HttpResponse(needs_pdf(structure.name, plan), content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="da-ordinare-{d0:%Y%m%d}-{d1:%Y%m%d}.pdf"'
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class GenerateOrdersView(_PlanBase):

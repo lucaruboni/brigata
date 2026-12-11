@@ -1,13 +1,4 @@
-import {
-  addDays,
-  eachDay,
-  formatDateLong,
-  parseISO,
-  todayISO,
-  weekStart,
-  WEEKDAYS_SHORT,
-  weekdayIndex,
-} from "../../lib/dates";
+import { addDays, parseISO, todayISO } from "../../lib/dates";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, IconButton } from "../../components/ui";
 import { cycleDayFor } from "../../lib/cycles";
@@ -15,8 +6,9 @@ import type { MenuCycle, Service } from "../../api/types";
 import { plural } from "../../lib/plural";
 
 /**
- * Settimana: un titolo (intervallo di date) con i comandi di navigazione e una striscia di sette
- * giorni a righe nette (stile calendario). Il punto sotto il numero indica che c'è un menu.
+ * Intestazione del giorno: il giorno scelto come titolo, sotto il giorno del ciclo e quanti piatti ci
+ * sono; a destra «Oggi», giorno precedente/successivo e il calendario. Niente striscia della settimana:
+ * per spostarsi bastano le frecce (o lo swipe) e il calendario.
  */
 export function DayList({
   date,
@@ -29,38 +21,41 @@ export function DayList({
   services: Service[];
   cycle?: MenuCycle;
 }) {
-  const ws = weekStart(date);
-  const we = addDays(ws, 6);
-  const days = eachDay(ws, we);
   const today = todayISO();
-  const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("it-IT", o).format(parseISO(d));
-  const sameMonth = parseISO(ws).getMonth() === parseISO(we).getMonth();
-  const range = sameMonth
-    ? `${parseISO(ws).getDate()} – ${parseISO(we).getDate()} ${fmt(we, { month: "long" })}`
-    : `${fmt(ws, { day: "numeric", month: "short" })} – ${fmt(we, { day: "numeric", month: "short" })}`;
+  const d = parseISO(date);
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("it-IT", o).format(d);
+  const weekday = fmt({ weekday: "long" });
+  const title = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${fmt({ day: "numeric", month: "long" })}`;
+  const svc = services.filter((s) => s.date === date);
+  const dishes = svc.reduce((n, s) => n + s.dishes.length, 0);
+  const cycleDay = svc.find((s) => s.cycle_day)?.cycle_day ?? cycleDayFor(cycle, date);
+  const details = [
+    date === today ? "oggi" : fmt({ year: "numeric" }),
+    cycleDay ? `giorno ${cycleDay} del ciclo` : null,
+    dishes > 0 ? plural(dishes, "piatto", "piatti") : "nessun piatto",
+  ].filter(Boolean);
   return (
-    <nav aria-label="Giorni" className="pl-days">
+    <nav aria-label="Giorno" className="pl-days">
       <div className="pl-days-head">
         <h2 className="pl-title">
-          {range}
-          <small>{fmt(we, { year: "numeric" })}</small>
+          {title}
+          <small>{details.join(" · ")}</small>
         </h2>
         <div className="pl-days-tools">
-          <Button size="sm" onClick={() => onDate(today)}>
+          <Button size="sm" onClick={() => onDate(today)} disabled={date === today}>
             Oggi
           </Button>
           <IconButton
             icon={ChevronLeft}
-            label="Settimana precedente"
+            label="Giorno precedente"
             filled
-            onClick={() => onDate(addDays(ws, -7))}
+            onClick={() => onDate(addDays(date, -1))}
           />
           <IconButton
             icon={ChevronRight}
-            label="Settimana successiva"
+            label="Giorno successivo"
             filled
-            onClick={() => onDate(addDays(ws, 7))}
+            onClick={() => onDate(addDays(date, 1))}
           />
           <label className="icon-btn filled date-jump" title="Vai alla data">
             <CalendarDays size={20} strokeWidth={2.25} aria-hidden="true" />
@@ -74,29 +69,6 @@ export function DayList({
           </label>
         </div>
       </div>
-      <ul className="pl-strip">
-        {days.map((d) => {
-          const svc = services.filter((s) => s.date === d);
-          const dishes = svc.reduce((n, s) => n + s.dishes.length, 0);
-          const cd = svc.find((s) => s.cycle_day)?.cycle_day ?? cycleDayFor(cycle, d);
-          const selected = d === date;
-          return (
-            <li key={d}>
-              <button
-                type="button"
-                className={`pl-day ${selected ? "selected" : ""} ${d === today ? "today" : ""}`}
-                aria-current={selected ? "date" : undefined}
-                onClick={() => onDate(d)}
-                aria-label={`${formatDateLong(d)}${cd ? `, giorno ${cd} del ciclo` : ""}, ${plural(dishes, "piatto", "piatti")}`}
-              >
-                <span className="pl-day-wd">{WEEKDAYS_SHORT[weekdayIndex(d)]}</span>
-                <span className="pl-day-num">{parseISO(d).getDate()}</span>
-                <span className={`pl-day-dot ${dishes > 0 ? "has" : ""}`} aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
     </nav>
   );
 }

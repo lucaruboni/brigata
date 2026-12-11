@@ -135,9 +135,9 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   await expect(need("Panna da cucina")).toContainText("Da acquistare 2,2 l = 3 confezioni");
   await expect(need("Senape di Digione")).toContainText(/Da acquistare (440 g|0,44 kg) = 1 confezione/);
   await expect(need("Panna da cucina")).toContainText("Scorta sconosciuta");
-  // costo: 5 x 24 + 6 + 3 x 3,20 + 4 = 139,60
-  await expect(needs.getByLabel("Totali")).toContainText("139,60");
-  await expect(needs.getByLabel("Totali")).not.toContainText("parziale");
+  // nei fabbisogni niente costi: solo quanti ingredienti ordinare (il costo resta nell'ordine, sotto)
+  await expect(needs.getByLabel("Totali")).toContainText("Da ordinare4");
+  await expect(needs.getByLabel("Totali")).not.toContainText("€");
 
   // "Perché questa quantità?": piatto, porzioni di base -> pianificate, quantità per porzione, resa
   // la riga di fabbisogno è espandibile: il tocco apre «Perché questa quantità?»

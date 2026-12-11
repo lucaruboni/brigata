@@ -3,13 +3,7 @@ import { ChevronRight } from "lucide-react";
 import type { PlanItem } from "../../api/types";
 import { Badge } from "../../components/ui";
 import { formatDateShort, formatDateTime } from "../../lib/dates";
-import {
-  formatMoney,
-  formatNumber,
-  formatPercent,
-  formatQuantity,
-  NOT_AVAILABLE,
-} from "../../lib/decimal";
+import { formatNumber, formatPercent, formatQuantity } from "../../lib/decimal";
 import { SERVICE_LABEL } from "../../lib/labels";
 import { pluralWord } from "../../lib/plural";
 import { WarningBadges, WarningList } from "./WarningList";
@@ -18,7 +12,7 @@ const hasCode = (item: PlanItem, code: string) => item.warnings?.some((w) => w.c
 
 /**
  * Riga di fabbisogno per ingrediente: nome e prodotto a sinistra, quantità da acquistare,
- * confezioni e costo allineati a destra (cifre tabulari). Toccando la riga si apre la spiegazione.
+ * e confezioni allineate a destra (cifre tabulari). Toccando la riga si apre la spiegazione.
  */
 export function NeedItem({ item }: { item: PlanItem }) {
   const [open, setOpen] = useState(false);
@@ -27,7 +21,6 @@ export function NeedItem({ item }: { item: PlanItem }) {
   const incompatible = hasCode(item, "incompatible_units");
   const notOrderable = !item.orderable || noProduct || incompatible;
   const stockUnknown = hasCode(item, "stock_unknown") || item.stock?.known === false;
-  const priceMissing = !notOrderable && item.estimated_cost === null;
   const others = item.warnings.filter(
     (w) => !["stock_unknown", "no_product", "incompatible_units", "price_missing"].includes(w.code),
   );
@@ -36,7 +29,6 @@ export function NeedItem({ item }: { item: PlanItem }) {
     noProduct ||
     incompatible ||
     stockUnknown ||
-    priceMissing ||
     (!notOrderable && item.excess !== null && Number(item.excess) > 0);
 
   return (
@@ -78,16 +70,6 @@ export function NeedItem({ item }: { item: PlanItem }) {
                   </>
                 )}
               </span>
-              <span className={`nr-cost ${priceMissing ? "nr-cost-missing" : ""}`}>
-                {priceMissing ? (
-                  `costo ${NOT_AVAILABLE}`
-                ) : (
-                  <>
-                    <span className="sr-only">Costo stimato </span>
-                    {formatMoney(item.estimated_cost)}
-                  </>
-                )}
-              </span>
             </span>
           </>
         )}
@@ -104,11 +86,6 @@ export function NeedItem({ item }: { item: PlanItem }) {
           )}
           {!notOrderable && item.excess !== null && Number(item.excess) > 0 && (
             <Badge>Eccedenza {formatQuantity(item.excess, item.unit)}</Badge>
-          )}
-          {priceMissing && (
-            <Badge tone="warn" title="Manca il prezzo del prodotto: il costo non è calcolabile">
-              Prezzo mancante
-            </Badge>
           )}
           <WarningBadges warnings={others} />
         </div>
@@ -232,7 +209,6 @@ function WhyPanel({ item }: { item: PlanItem }) {
                 <th>Confezioni</th>
                 <th>Quantità ordinata</th>
                 <th>Eccedenza</th>
-                <th>Costo</th>
               </tr>
             </thead>
             <tbody>
@@ -253,7 +229,6 @@ function WhyPanel({ item }: { item: PlanItem }) {
                     {s.order_quantity === null ? "—" : formatQuantity(s.order_quantity, item.unit)}
                   </td>
                   <td>{s.excess === null ? "—" : formatQuantity(s.excess, item.unit)}</td>
-                  <td>{formatMoney(s.estimated_cost)}</td>
                 </tr>
               ))}
             </tbody>
