@@ -2,9 +2,9 @@
   "nome": "Ingredienti da cucina professionale italiana",
   "versione": "1.0.0",
   "lingua": "it",
-  "licenza": "da definire (proposta: CC0 1.0)",
-  "generato_da": "dataset/ingredienti/validate.py --export",
-  "fonte": "backend/apps/catalog/data/catalogo_ingredienti.csv",
+  "licenza": "CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)",
+  "generato_da": "validate.py --export",
+  "fonte": "ingredienti.csv",
   "categorie": [
     "Frutta e verdura",
     "Carne",

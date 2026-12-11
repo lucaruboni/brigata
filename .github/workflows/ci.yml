@@ -51,6 +51,8 @@ jobs:
           ruff format --check .
       - name: Type checking (mypy)
         run: mypy .
+      - name: Dataset ingredienti (CC0) allineato al catalogo dell'app
+        run: python3 ../dataset/ingredienti/validate.py
       - name: Migrazioni aggiornate
         run: python manage.py makemigrations --check --dry-run
       - name: Controlli di sicurezza Django per la produzione

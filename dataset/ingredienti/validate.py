@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Validazione ed export del dataset aperto di ingredienti (nessuna dipendenza esterna).
 
-La fonte è il CSV in ``backend/apps/catalog/data/catalogo_ingredienti.csv``: il JSON si genera da lì,
-non si modifica a mano.
+La fonte è ``ingredienti.csv`` (accanto a questo file): il JSON si genera da lì, non si modifica a mano.
+Dentro il repository di Brigata il CSV deve essere identico al catalogo usato dall'app
+(``backend/apps/catalog/data/catalogo_ingredienti.csv``); ``--export`` lo ricopia da lì.
 
 Uso:
-    python3 dataset/ingredienti/validate.py            # valida il CSV e verifica che ingredienti.json sia aggiornato
-    python3 dataset/ingredienti/validate.py --export   # valida e rigenera ingredienti.json
-    python3 dataset/ingredienti/validate.py --csv altro.csv --json altro.json
+    python3 validate.py            # valida il CSV e verifica che ingredienti.json sia aggiornato
+    python3 validate.py --export   # valida e rigenera ingredienti.json (e, in Brigata, ingredienti.csv)
+    python3 validate.py --csv altro.csv --json altro.json
 
 Esce con codice 0 se tutto è valido, 1 se ci sono errori.
 """
@@ -26,7 +27,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-DEFAULT_CSV = REPO / "backend" / "apps" / "catalog" / "data" / "catalogo_ingredienti.csv"
+DEFAULT_CSV = HERE / "ingredienti.csv"
+# solo dentro il repository di Brigata: il catalogo dell'app, da cui il CSV pubblicato è copiato
+APP_CSV = REPO / "backend" / "apps" / "catalog" / "data" / "catalogo_ingredienti.csv"
 DEFAULT_JSON = HERE / "ingredienti.json"
 CHANGELOG = HERE / "CHANGELOG.md"
 MODELS = REPO / "backend" / "apps" / "catalog" / "models.py"
@@ -182,9 +185,9 @@ def build_document(rows: list[dict[str, str]], version: str) -> dict[str, object
         "nome": "Ingredienti da cucina professionale italiana",
         "versione": version,
         "lingua": "it",
-        "licenza": "da definire (proposta: CC0 1.0)",
-        "generato_da": "dataset/ingredienti/validate.py --export",
-        "fonte": "backend/apps/catalog/data/catalogo_ingredienti.csv",
+        "licenza": "CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)",
+        "generato_da": "validate.py --export",
+        "fonte": "ingredienti.csv",
         "categorie": CATEGORIES,
         "unita": sorted(UNITS),
         "numero_voci": len(rows),
@@ -213,6 +216,12 @@ def main() -> int:
     args = parser.parse_args()
 
     errors: list[str] = []
+    in_brigata = APP_CSV.exists() and args.csv == DEFAULT_CSV
+    if in_brigata:
+        if args.export:
+            DEFAULT_CSV.write_bytes(APP_CSV.read_bytes())
+        elif not DEFAULT_CSV.exists() or DEFAULT_CSV.read_bytes() != APP_CSV.read_bytes():
+            errors.append("ingredienti.csv non coincide con il catalogo dell'app: eseguire con --export")
     rows = load_rows(args.csv, errors)
     if rows:
         validate(rows, errors)

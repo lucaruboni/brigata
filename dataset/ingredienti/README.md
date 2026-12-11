@@ -2,14 +2,16 @@
 
 Dataset aperto di ingredienti **generici**, in italiano, pensato per gli acquisti nelle cucine professionali
 (alberghi, ristorazione collettiva, à la carte). Nasce dentro il progetto Brigata (pianificazione dei menu e ordini
-ai fornitori) e potrà diventare un progetto a sé.
+ai fornitori) ed è pubblicato anche come progetto a sé:
+<https://github.com/lucaruboni/brigata-ingredienti>.
 
 - **Versione:** 1.0.0 (vedi [CHANGELOG.md](CHANGELOG.md))
 - **Voci:** 1018 ingredienti, circa 3800 sinonimi, 11 categorie
-- **Licenza:** da definire (proposta: CC0 1.0)
+- **Licenza:** [CC0 1.0 Universal](LICENSE), pubblico dominio
 
-> La licenza non è ancora stata scelta dal proprietario del progetto. Fino a quella decisione, il dataset segue la
-> licenza del repository in cui è ospitato. Questa riga va aggiornata quando la decisione sarà presa.
+Puoi copiarlo, modificarlo e usarlo per qualsiasi scopo, anche commerciale, senza chiedere permesso e senza obbligo
+di citazione (una menzione di Brigata è gradita, non dovuta). Il dataset è fornito "così com'è", senza garanzie: vedi
+il testo della licenza. La licenza CC0 riguarda solo questi dati; il codice dell'applicazione Brigata resta AGPL-3.0.
 
 ## A cosa serve
 
@@ -31,14 +33,16 @@ tecniche dei prodotti realmente acquistati.
 
 | File | Contenuto |
 |---|---|
+| `ingredienti.csv` | **I dati**: la fonte da modificare. |
 | `ingredienti.json` | Export JSON, generato dal CSV. Non va modificato a mano. |
+| `LICENSE` | Testo ufficiale della CC0 1.0 Universal. |
 | `validate.py` | Validazione e generazione del JSON. Solo libreria standard di Python 3.10+. |
 | `CONTRIBUTING.md` | Regole di qualità e processo per contribuire. |
 | `CHANGELOG.md` | Storia delle versioni. |
 
-**La fonte dei dati è il CSV** `backend/apps/catalog/data/catalogo_ingredienti.csv` (nel repository di Brigata). Se il
-dataset verrà spostato in un repository proprio, il CSV si sposterà con lui e il percorso in `validate.py` andrà
-aggiornato (costante `DEFAULT_CSV`).
+**La fonte dei dati è `ingredienti.csv`.** Nel repository di Brigata è una copia identica del catalogo usato
+dall'app (`backend/apps/catalog/data/catalogo_ingredienti.csv`): la CI lo verifica e `validate.py --export` la
+riallinea. Le proposte accolte nel repository pubblico vengono riportate nel catalogo dell'app a ogni versione.
 
 ## Schema dei campi
 
@@ -126,7 +130,7 @@ Leggere il JSON:
 ```python
 import json
 
-with open("dataset/ingredienti/ingredienti.json", encoding="utf-8") as f:
+with open("ingredienti.json", encoding="utf-8") as f:
     dataset = json.load(f)
 
 for voce in dataset["ingredienti"]:
@@ -138,7 +142,7 @@ Leggere il CSV:
 ```python
 import csv
 
-with open("backend/apps/catalog/data/catalogo_ingredienti.csv", encoding="utf-8", newline="") as f:
+with open("ingredienti.csv", encoding="utf-8", newline="") as f:
     voci = list(csv.DictReader(f, delimiter=";"))
     sinonimi = voci[18]["sinonimi"].split("|")
 ```
@@ -150,8 +154,8 @@ Brigata usa la stessa regola (`apps/core/text.py`).
 Validare ed esportare:
 
 ```bash
-python3 dataset/ingredienti/validate.py            # controlla CSV e verifica che il JSON sia aggiornato
-python3 dataset/ingredienti/validate.py --export   # rigenera ingredienti.json dal CSV
+python3 validate.py            # controlla CSV e verifica che il JSON sia aggiornato
+python3 validate.py --export   # rigenera ingredienti.json dal CSV
 ```
 
 Il comando esce con codice 1 se qualcosa non va, così può girare in CI.
@@ -167,7 +171,8 @@ Vedi [CONTRIBUTING.md](CONTRIBUTING.md). In breve:
 ## Provenienza e limiti
 
 - Compilazione originale a cura del progetto Brigata. Non sono stati copiati elenchi da cataloghi di fornitori, siti o
-  libri protetti. Per l'analisi delle fonti esterne vedi `docs/fonti-dati.md` nel repository Brigata.
+  libri protetti. Per l'analisi delle fonti esterne vedi
+  [`docs/fonti-dati.md`](https://github.com/lucaruboni/brigata/blob/main/docs/fonti-dati.md) nel repository Brigata.
 - La copertura è ampia ma non esaustiva: mancano prodotti molto locali o rari. È il motivo per cui si accettano
   proposte.
 - Alcuni sinonimi regionali e diciture d'uso possono essere imprecisi o non universali: segnalarli.

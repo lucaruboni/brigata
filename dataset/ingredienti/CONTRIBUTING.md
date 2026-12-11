@@ -1,7 +1,8 @@
 # Contribuire al dataset ingredienti
 
-Grazie per l'aiuto. Questo documento vale per il dataset `dataset/ingredienti/` (non per il resto del repository,
-per il quale vedi `CONTRIBUTING.md` nella radice).
+Grazie per l'aiuto. Le proposte si fanno nel repository pubblico
+<https://github.com/lucaruboni/brigata-ingredienti> (issue o pull request); chi non usa GitHub può aprire una issue
+descrivendo la voce a parole, senza toccare file.
 
 ## Che cosa si può proporre
 
@@ -15,15 +16,17 @@ Prima di proporre, cercare il termine (nome e sinonimi) nel CSV: potrebbe esserc
 
 ## Dove si modifica
 
-Si modifica **solo il CSV** `backend/apps/catalog/data/catalogo_ingredienti.csv`. Il file `ingredienti.json` non si
-modifica a mano: si rigenera con
+Si modifica **solo `ingredienti.csv`**. Il file `ingredienti.json` non si modifica a mano: si rigenera con
 
 ```bash
-python3 dataset/ingredienti/validate.py --export
+python3 validate.py --export
 ```
 
+(Dentro il repository di Brigata la fonte è il catalogo dell'app, `backend/apps/catalog/data/catalogo_ingredienti.csv`,
+e `--export` ricopia `ingredienti.csv` da lì.)
+
 Una pull request deve contenere: il CSV modificato, il JSON rigenerato, la riga nel `CHANGELOG.md` (sotto una nuova
-versione se aggiunge o corregge voci). Eseguire `python3 dataset/ingredienti/validate.py` prima di aprirla: deve
+versione se aggiunge o corregge voci). Eseguire `python3 validate.py` prima di aprirla: deve
 terminare con "OK".
 
 ## Regole di qualità
@@ -111,5 +114,6 @@ riformulate.
 
 ## Licenza dei contributi
 
-La licenza del dataset è ancora da definire (proposta: CC0 1.0). Inviando un contributo accetti che venga rilasciato
-con la licenza che sarà scelta per il dataset; se non sei d'accordo, scrivilo nella proposta.
+Il dataset è rilasciato con [CC0 1.0 Universal](LICENSE). Inviando un contributo dichiari che è frutto del tuo
+lavoro (o di fonti compatibili con CC0, indicate nella proposta) e accetti che venga rilasciato in pubblico dominio
+con la stessa CC0.

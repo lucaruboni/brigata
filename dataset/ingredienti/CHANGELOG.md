@@ -25,4 +25,4 @@ Prima versione del dataset aperto.
 
 - Compilazione originale; nessun elenco copiato da cataloghi di fornitori, siti o libri protetti.
 - Nessun dato su allergeni o sicurezza alimentare, per scelta di prodotto.
-- Licenza ancora da definire.
+- Rilasciato con licenza CC0 1.0 Universal (pubblico dominio).

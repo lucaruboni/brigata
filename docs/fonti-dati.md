@@ -34,13 +34,14 @@ vincoli che si estendano al resto del progetto.
    unità decise dal team. Alla prima versione erano 245 voci; con la v1.0.0 del dataset (2026-12-11) sono **1018**
    (ING-0001...ING-1018; le prime 245 invariate per codice e nome), per coprire in modo equilibrato le 11 categorie.
    Vedi `backend/apps/catalog/data/catalogo_ingredienti.csv` e il comando `python manage.py load_catalog`.
-   I dati sono forniti con la licenza del repository (AGPL-3.0) salvo diversa decisione del coordinatore
-   (domanda aperta: valutare CC0 per favorire il riuso).
+   Il catalogo (dati) è rilasciato con CC0 1.0 Universal (decisione del 2026-12-11, vedi punto 4), anche se si
+   trova nel repository AGPL-3.0: la licenza è dichiarata in `dataset/ingredienti/LICENSE`.
 3. **Nessuna conoscenza esterna copiata**: nomi comuni italiani e sinonimi regionali sono lessico comune; non sono
    state copiate liste, ordinamenti o strutture da banche dati protette.
 4. **Evoluzione**: il catalogo è pubblicabile come dataset aperto a sé (`dataset/ingredienti/`: README, regole di
-   contribuzione, `validate.py`, export `ingredienti.json` generato dal CSV, CHANGELOG). La licenza del dataset
-   resta da decidere (proposta: CC0 1.0). Se in futuro si volesse arricchire con Wikidata (CC0) o con la tassonomia
+   contribuzione, `validate.py`, export `ingredienti.json` generato dal CSV, CHANGELOG). Decisione del proprietario
+   del progetto (2026-12-11): il dataset è rilasciato con **CC0 1.0 Universal** ed è pubblicato anche nel repository
+   pubblico <https://github.com/lucaruboni/brigata-ingredienti>; il codice dell'app resta AGPL-3.0. Se in futuro si volesse arricchire con Wikidata (CC0) o con la tassonomia
    OFF, servirebbe prima una verifica legale dei file specifici (per OFF: licenza della tassonomia) e un processo di
    revisione manuale. Non si deve mai aggiungere automaticamente al catalogo ciò che gli utenti inseriscono nelle
    proprie strutture. Il catalogo non contiene né conterrà dati su allergeni o sicurezza alimentare (vincolo di
