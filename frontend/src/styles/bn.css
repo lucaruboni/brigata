@@ -427,3 +427,49 @@ summary {
     overflow: hidden;
   }
 }
+
+/* Telefono: lo stato di salvataggio non deve mai sforare l'header */
+@media (max-width: 839.98px) {
+  .app-header-inner {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .switcher {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 42%;
+  }
+  .status-cluster {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
+    margin-left: auto;
+  }
+  .save-status {
+    display: block;
+    align-content: center;
+    white-space: normal;
+    text-align: right;
+    line-height: 1.15;
+    padding: 4px var(--s2);
+    min-height: 32px;
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 839.98px) {
+  .save-status svg {
+    display: inline-block;
+    vertical-align: -2px;
+    margin-right: 4px;
+  }
+  .save-status .link-btn {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+}
