@@ -895,7 +895,7 @@ select {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  z-index: 100;
+  z-index: 130; /* sopra il wizard a schermo intero (120), sotto i toast (150) */
   animation: fade-in var(--dur-2) ease both;
 }
 .dialog {

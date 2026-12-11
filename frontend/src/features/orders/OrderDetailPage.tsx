@@ -1,8 +1,8 @@
-import { Copy, Download, Printer } from "lucide-react";
+import { Copy, Download, FileText, Printer } from "lucide-react";
 import { Stat } from "../../components/ui";
 import { useToast } from "../../components/Toast";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orders as api } from "../../api/resources";
 import type { Order, OrderLine, OrderStatus } from "../../api/types";
@@ -206,6 +206,12 @@ function Actions({
   return (
     <div className="row order-actions">
       {s === "bozza" && <ConfirmAndSendButton sid={sid} order={o} />}
+      {s !== "annullato" && (
+        <Link className="btn btn-secondary btn-lg" to={`/s/${sid}/ordini/${o.id}/pdf`}>
+          <FileText size={20} strokeWidth={2.25} aria-hidden="true" />
+          Anteprima PDF
+        </Link>
+      )}
       {s === "bozza" && (
         <Button size="lg" disabled={!canWrite} onClick={() => onAction("confermato")}>
           Conferma internamente

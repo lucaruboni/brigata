@@ -4,6 +4,17 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 
 ## [Unreleased]
 
+### Aggiunto
+- PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
+  l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
+- Catalogo comune ampliato da 245 a 1018 ingredienti; cartella `dataset/ingredienti/` con validatore ed
+  export JSON, preparata per la pubblicazione come dataset aperto (licenza da decidere).
+- Interfaccia ridisegnata in bianco e nero, a schermo intero, con navigazione a stack e gesti di swipe.
+
+### Corretto
+- I dialoghi sono montati in un portal sopra ogni contenitore: nel wizard la finestra «Nuovo ingrediente» non
+  resta più nascosta dietro il wizard.
+
 ### Sicurezza
 - Rilettura della riga sotto blocco prima di ogni modifica: nessuna sovrascrittura silenziosa con modifiche concorrenti.
 - Generazione degli ordini serializzata per struttura: niente bozze duplicate da richieste parallele.

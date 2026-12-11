@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { Order, OrderStatus } from "../../api/types";
-import { ChevronRight, ClipboardList, Plus, Send } from "lucide-react";
+import { ChevronRight, ClipboardList, FileText, Plus, Send } from "lucide-react";
 import {
   Badge,
   Banner,
@@ -23,7 +23,7 @@ import { ORDER_STATUS_LABEL } from "../../lib/labels";
 import { SwipeRow } from "../../components/Swipe";
 import { plural } from "../../lib/plural";
 import { ManualOrderDialog } from "./ManualOrderDialog";
-import { BatchPdfButton, DraftPdfButton, OrderPrimaryAction } from "./OrderSend";
+import { BatchPdfButton, OrderPrimaryAction } from "./OrderSend";
 
 export const STATUS_TONE: Record<OrderStatus, "neutral" | "ok" | "warn" | "err" | "info"> = {
   bozza: "neutral",
@@ -222,7 +222,16 @@ function OrderRow({ sid, o }: { sid: number; o: Order }) {
           </Link>
           <div className="supplier-order-actions">
             <OrderPrimaryAction sid={sid} order={o} />
-            {o.status === "bozza" && <DraftPdfButton sid={sid} order={o} />}
+            {o.status !== "annullato" && (
+              <Link
+                className="btn btn-ghost btn-sm"
+                to={`/s/${sid}/ordini/${o.id}/pdf`}
+                aria-label={`Anteprima PDF — ${o.supplier_name}`}
+              >
+                <FileText size={20} strokeWidth={2.25} aria-hidden="true" />
+                Anteprima PDF
+              </Link>
+            )}
           </div>
         </div>
       </SwipeRow>

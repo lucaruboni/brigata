@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 /**
  * Sheet accessibile: bottom sheet con maniglia (trascinabile verso il basso) su telefono,
  * finestra centrata su schermi larghi. Focus intrappolato, Esc per chiudere, scroll del fondo bloccato.
+ * È montato in un portal su `document.body`: un antenato con `position: sticky`, `transform` o
+ * `z-index` (barre d'azione, card con swipe) non può confinarlo né farlo finire sotto la tab bar.
  */
 export function Sheet({
   title,
@@ -107,7 +110,7 @@ export function Sheet({
     }
   };
 
-  return (
+  return createPortal(
     <div
       className="dialog-backdrop"
       style={closing ? { opacity: 0, transition: "opacity 200ms ease" } : undefined}
@@ -143,6 +146,7 @@ export function Sheet({
         <div className="dialog-body">{children}</div>
         {footer && <div className="dialog-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

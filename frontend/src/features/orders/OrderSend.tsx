@@ -171,11 +171,14 @@ export function useShare() {
     fallbackName: string,
     meta: { title: string; text: string },
     notFoundMessage?: string,
+    preloaded?: File,
   ): Promise<ShareOutcome | null> => {
     setBusy(true);
     setError(null);
     try {
-      const file = await fetchPdf(url, fallbackName, { notFoundMessage });
+      // con il file già scaricato (pagina di anteprima) la condivisione parte subito,
+      // dentro il gesto dell'utente: Safari rifiuta share() dopo un'attesa di rete
+      const file = preloaded ?? (await fetchPdf(url, fallbackName, { notFoundMessage }));
       const outcome = await shareOrDownload(file, meta);
       if (outcome !== "cancelled") haptic("success");
       if (outcome === "shared") toast.show("PDF condiviso");
@@ -200,6 +203,7 @@ export function SendPdfButton({
   size = "lg",
   variant = "primary",
   block,
+  file,
 }: {
   sid: number;
   order: Order;
@@ -207,6 +211,8 @@ export function SendPdfButton({
   size?: "lg" | "md" | "sm";
   variant?: "primary" | "secondary" | "ghost";
   block?: boolean;
+  /** PDF già scaricato (anteprima): evita un secondo download. */
+  file?: File;
 }) {
   const { canWrite } = useStructure();
   const share = useShare();
@@ -218,6 +224,8 @@ export function SendPdfButton({
       api.pdfUrl(sid, order.id),
       `ordine-${order.id}.pdf`,
       shareMeta(order),
+      undefined,
+      file,
     );
     if (outcome && outcome !== "cancelled" && order.status === "confermato" && canWrite)
       setAsk(true);
@@ -416,36 +424,6 @@ export function OrderPrimaryAction({
   if (order.status === "annullato") return null;
   if (order.status === "bozza") return <ConfirmAndSendButton sid={sid} order={order} size={size} />;
   return <SendPdfButton sid={sid} order={order} size={size} />;
-}
-
-/** PDF della bozza (marcato BOZZA), come azione secondaria. */
-export function DraftPdfButton({ sid, order }: { sid: number; order: Order }) {
-  const share = useShare();
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="sm"
-        icon={FileText}
-        busy={share.busy}
-        onClick={() =>
-          void share.run(
-            api.pdfUrl(sid, order.id),
-            `ordine-${order.id}-bozza.pdf`,
-            shareMeta(order),
-          )
-        }
-        aria-label={`PDF della bozza — ${order.supplier_name}`}
-      >
-        PDF bozza
-      </Button>
-      {share.error && (
-        <p className="field-error send-error" role="alert">
-          {share.error}
-        </p>
-      )}
-    </>
-  );
 }
 
 /** Massimo di ordini per un PDF unico (limite del server). */

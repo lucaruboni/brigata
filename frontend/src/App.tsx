@@ -17,6 +17,7 @@ const CyclesPage = lz(() => import("./features/cycles/CyclesPage"), "CyclesPage"
 const CycleDetailPage = lz(() => import("./features/cycles/CycleDetailPage"), "CycleDetailPage");
 const OrdersPage = lz(() => import("./features/orders/OrdersPage"), "OrdersPage");
 const OrderDetailPage = lz(() => import("./features/orders/OrderDetailPage"), "OrderDetailPage");
+const OrderPdfPage = lz(() => import("./features/orders/OrderPdfPage"), "OrderPdfPage");
 const RecipesPage = lz(() => import("./features/recipes/RecipesPage"), "RecipesPage");
 const RecipeDetailPage = lz(
   () => import("./features/recipes/RecipeDetailPage"),
@@ -63,6 +64,7 @@ export function App() {
               <Route path="cicli/:id" element={<CycleDetailPage />} />
               <Route path="ordini" element={<OrdersPage />} />
               <Route path="ordini/:id" element={<OrderDetailPage />} />
+              <Route path="ordini/:id/pdf" element={<OrderPdfPage />} />
               <Route path="ricette" element={<RecipesPage />} />
               <Route path="ricette/nuova" element={<RecipeDetailPage />} />
               <Route path="ricette/:id" element={<RecipeDetailPage />} />

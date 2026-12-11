@@ -59,3 +59,47 @@ test("PDF cumulativo: «Tutti i PDF del periodo» scarica un solo PDF", async ({
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.pdf$/);
 });
+
+test("anteprima PDF: pagina dedicata con il PDF disegnato, scarica e invio dopo la conferma", async ({ page }) => {
+  const api = new Api(page);
+  const { sid } = await api.registerAndCreateStructure("Hotel Anteprima");
+  const world = await seedFilettoWorld(api, sid, { days: 5, covers: 40 });
+  const gen = await api.post(`/api/s/${sid}/plan/generate-orders/`, { date_from: world.date, date_to: world.date });
+  const orderId = gen.orders[0].id as number;
+
+  await page.goto(`/s/${sid}/ordini`);
+  const card = page.locator(".order-group", { has: page.getByRole("heading", { name: world.supplier.name }) });
+  await card.getByRole("link", { name: /Anteprima PDF/ }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/s/${sid}/ordini/${orderId}/pdf$`));
+  await expect(page.getByText("È una bozza")).toBeVisible();
+
+  // il PDF vero è disegnato sul canvas (non è un foglio bianco)
+  const sheet = page.locator("canvas.pdf-page").first();
+  await expect(sheet).toBeVisible();
+  await expect
+    .poll(() =>
+      sheet.evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        let dark = 0;
+        for (let i = 0; i < d.length; i += 16) if (d[i] < 128) dark++;
+        return dark;
+      }),
+    )
+    .toBeGreaterThan(200);
+
+  const actions = page.locator(".pdf-actions");
+  const download = page.waitForEvent("download");
+  await actions.getByRole("button", { name: "Scarica", exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+
+  // dalla bozza: conferma, l'anteprima si aggiorna (niente più BOZZA) e il PDF si può inviare
+  await actions.getByRole("button", { name: /Conferma e invia/ }).click();
+  await page.getByRole("dialog", { name: "Confermare e inviare?" }).getByRole("button", { name: "Conferma", exact: true }).click();
+  await page.getByRole("dialog", { name: "Ordine confermato" }).getByRole("button", { name: "Chiudi" }).last().click();
+  await expect(page.getByText("È una bozza")).toHaveCount(0);
+  const sent = page.waitForEvent("download");
+  await actions.getByRole("button", { name: /Invia al fornitore/ }).click();
+  await sent;
+  await expect(page.getByRole("dialog", { name: "Hai inviato l'ordine?" })).toBeVisible();
+  expect((await api.get(`/api/s/${sid}/orders/${orderId}/`)).status).toBe("confermato");
+});
