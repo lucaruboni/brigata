@@ -7,8 +7,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 ### Aggiunto
 - PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
   l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
-- Catalogo comune ampliato da 245 a 1018 ingredienti; cartella `dataset/ingredienti/` con validatore ed
-  export JSON, preparata per la pubblicazione come dataset aperto (licenza da decidere).
+- Catalogo comune ampliato da 245 a 1018 ingredienti, pubblicato anche come dataset aperto CC0 1.0 in
+  <https://github.com/lucaruboni/brigata-ingredienti> (validatore ed export JSON, verifica in CI).
+- Foglio unico fornitori/prodotti: modello CSV per Excel con i fornitori della struttura, foglio PDF da stampare
+  con i soli campi obbligatori (niente prezzi), import di più fornitori in un file (colonna `fornitore`, fornitori
+  nuovi creati), anteprima automatica raggruppata per fornitore. Nel wizard è la scelta consigliata.
 - Interfaccia ridisegnata in bianco e nero, a schermo intero, con navigazione a stack e gesti di swipe.
 
 ### Corretto

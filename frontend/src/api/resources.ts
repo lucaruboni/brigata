@@ -75,16 +75,19 @@ export const products = {
   update: (sid: number, id: number, b: Partial<T.Product>) =>
     api.patch<T.Product>(S(sid, `products/${id}/`), b),
   remove: (sid: number, id: number) => api.delete(S(sid, `products/${id}/`)),
-  importCsv: (sid: number, file: File, supplier: number, dryRun: boolean) => {
+  /** `supplier` facoltativo: senza, ogni riga indica il fornitore nella colonna «fornitore». */
+  importCsv: (sid: number, file: File, supplier: number | null, dryRun: boolean) => {
     const f = new FormData();
     f.append("file", file);
-    f.append("supplier", String(supplier));
+    if (supplier != null) f.append("supplier", String(supplier));
     return api.upload<T.CsvImportResult>(
       S(sid, "products/import-csv/"),
       f,
       dryRun ? { dry_run: 1 } : undefined,
     );
   },
+  /** Modello da compilare: CSV per Excel (con i fornitori) o foglio PDF da stampare. */
+  templateUrl: (sid: number, tipo: "csv" | "pdf") => S(sid, `products/modello/?tipo=${tipo}`),
 };
 
 export const recipes = {

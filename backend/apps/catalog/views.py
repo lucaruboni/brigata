@@ -4,7 +4,9 @@ from typing import Any
 
 from django.db import transaction
 from django.db.models import Prefetch, QuerySet
-from drf_spectacular.utils import extend_schema, inline_serializer
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import permissions, serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -15,9 +17,10 @@ from rest_framework.views import APIView
 
 from apps.core.api import BaseViewSet, parse_bool
 from apps.core.params import is_id
+from apps.core.renderers import FILE_RENDERERS
 from apps.core.text import normalize
 
-from . import csv_import
+from . import csv_import, template_sheet
 from .models import CatalogEntry, Ingredient, Product, Supplier, SupplierCategory
 from .serializers import (
     IngredientSerializer,
@@ -190,9 +193,32 @@ class ProductViewSet(BaseViewSet):
             )
 
     @extend_schema(
+        operation_id="products_template",
+        parameters=[
+            OpenApiParameter("tipo", OpenApiTypes.STR, enum=["csv", "pdf"], description="csv (predefinito) oppure pdf")
+        ],
+        responses={(200, "text/csv"): OpenApiTypes.BINARY, (200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    @action(detail=False, methods=["get"], url_path="modello", renderer_classes=FILE_RENDERERS)
+    def template(self, request: Request, sid: int) -> HttpResponse:
+        """Modello da compilare: CSV con i fornitori della struttura, oppure foglio PDF da stampare."""
+        kind = request.query_params.get("tipo", "csv")
+        if kind == "pdf":
+            response = HttpResponse(template_sheet.template_pdf(self.structure), content_type="application/pdf")
+            response["Content-Disposition"] = 'inline; filename="brigata-foglio-prodotti.pdf"'
+        elif kind == "csv":
+            response = HttpResponse(template_sheet.template_csv(self.structure), content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = 'attachment; filename="brigata-modello-prodotti.csv"'
+        else:
+            raise ValidationError({"tipo": ["Valori ammessi: csv, pdf."]})
+        response["Cache-Control"] = "no-store"
+        return response
+
+    @extend_schema(
         request={
             "multipart/form-data": inline_serializer(
-                "CsvImportIn", {"file": serializers.FileField(), "supplier": serializers.IntegerField()}
+                "CsvImportIn",
+                {"file": serializers.FileField(), "supplier": serializers.IntegerField(required=False)},
             )
         },
         responses=inline_serializer(
@@ -201,6 +227,7 @@ class ProductViewSet(BaseViewSet):
                 "dry_run": serializers.BooleanField(),
                 "created": serializers.IntegerField(),
                 "ingredients_created": serializers.IntegerField(),
+                "suppliers_created": serializers.IntegerField(),
                 "errors": serializers.ListField(child=serializers.DictField()),
                 "rows": serializers.ListField(child=serializers.DictField()),
             },
@@ -213,31 +240,41 @@ class ProductViewSet(BaseViewSet):
             raise ValidationError({"file": ["Seleziona un file CSV."]})
         if upload.size is not None and upload.size > csv_import.MAX_BYTES:
             raise ValidationError({"file": ["Il file è troppo grande (massimo 2 MB)."]})
+        # fornitore facoltativo: senza, ogni riga lo indica nella colonna «fornitore»
         supplier_raw = request.data.get("supplier")  # type: ignore[union-attr]
-        supplier = (
-            Supplier.objects.filter(structure=self.structure, pk=supplier_raw).first()  # type: ignore[misc]
-            if is_id(supplier_raw)
-            else None
-        )
-        if supplier is None:
-            raise ValidationError({"supplier": ["Fornitore non valido."]})
+        supplier = None
+        if supplier_raw not in (None, ""):
+            supplier = (
+                Supplier.objects.filter(structure=self.structure, pk=supplier_raw).first()  # type: ignore[misc]
+                if is_id(supplier_raw)
+                else None
+            )
+            if supplier is None:
+                raise ValidationError({"supplier": ["Fornitore non valido."]})
         dry_run = bool(parse_bool(request.query_params.get("dry_run")) or parse_bool(request.data.get("dry_run")))  # type: ignore[union-attr]
         try:
             result = csv_import.import_products(self.structure, supplier, upload.read(), dry_run=dry_run)
         except csv_import.CsvFormatError as exc:
             raise ValidationError({"file": [str(exc)]}) from exc
         if not dry_run and result.created:
+            target = supplier or self.structure
+            where = f" per {supplier.name}" if supplier else ""
             self.audit(
                 "import",
-                supplier,
-                f"Importati {result.created} prodotti da CSV per {supplier.name}",
-                {"created": result.created, "ingredients_created": result.ingredients_created},
+                target,
+                f"Importati {result.created} prodotti da CSV{where}",
+                {
+                    "created": result.created,
+                    "ingredients_created": result.ingredients_created,
+                    "suppliers_created": result.suppliers_created,
+                },
             )
         return Response(
             {
                 "dry_run": dry_run,
                 "created": result.created,
                 "ingredients_created": result.ingredients_created,
+                "suppliers_created": result.suppliers_created,
                 "errors": result.errors,
                 "rows": result.rows,
             }

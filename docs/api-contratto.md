@@ -75,10 +75,22 @@ Eliminazione: se ha prodotti/ordini → 400 con messaggio; suggerire `active=fal
 `{id, ingredient: id|null, supplier: id, name, code, purchase_unit_label, pack_size, pack_unit: "g"|"kg"|"ml"|"l"|"pz", usable_pack_size|null, order_multiple, price|null, price_basis: "unita"|"kg"|"l"|"pz", price_date|null, yield_percent|null, notes, active, row_version, display_name (ro), supplier_name (ro), ingredient_name (ro)}`.
 Filtri: `?supplier=`, `?ingredient=`, `?q=`. Se è il primo prodotto attivo di un ingrediente senza preferito, diventa preferito.
 
-### `products/import-csv/` (POST multipart `file`, `supplier`)
-Colonne: `ingrediente;categoria;nome_commerciale;codice;unita_acquisto;contenuto;unita;multiplo;prezzo;base_prezzo;note`
-(separatore `;` o `,`, UTF-8). `?dry_run=1` restituisce anteprima. Risposta:
-`{created: n, ingredients_created: n, errors: [{row, message}], rows: [...]}`. Righe con errori non vengono importate; nessuna riga importata se `dry_run`.
+### `products/import-csv/` (POST multipart `file`, `supplier` facoltativo)
+Colonne: `fornitore;ingrediente;nome_commerciale;contenuto;unita;unita_acquisto;multiplo;codice;categoria;prezzo;base_prezzo;note`
+(ordine libero; intestazioni confrontate senza maiuscole, accenti né spazi, quindi `unità acquisto` = `unita_acquisto`;
+separatore `;` o `,`, UTF-8 con o senza BOM). Obbligatorie: `contenuto`, `unita` e almeno uno tra `ingrediente` e
+`nome_commerciale`. Il fornitore di ogni riga è la colonna `fornitore` se compilata (confronto per nome normalizzato
+tra i fornitori della struttura; se non esiste viene **creato**, massimo 50 nuovi per file), altrimenti `supplier`;
+senza nessuno dei due la riga è un errore. Le righe con il solo `fornitore` compilato (righe vuote del modello) sono
+ignorate. `?dry_run=1` restituisce l'anteprima senza salvare nulla. Risposta:
+`{created: n, ingredients_created: n, suppliers_created: n, errors: [{row, message}], rows: [{row, supplier, supplier_new, ingredient, ingredient_new, status, ...}]}`.
+Righe con errori non vengono importate.
+
+### `products/modello/` (GET, `?tipo=csv|pdf`)
+Modello da compilare. `csv` (predefinito): UTF-8 con BOM, separatore `;`, intestazioni dell'import e 8 righe vuote
+per ogni fornitore attivo della struttura (allegato `brigata-modello-prodotti.csv`). `pdf`: foglio A4 orizzontale da
+stampare, una sezione per fornitore (o tre sezioni vuote), con le sole colonne utili per iniziare e le obbligatorie
+segnate; niente prezzi. Tipo sconosciuto → 400.
 
 ### Catalogo comune (sola lettura) — `GET /api/catalog/?q=pomod`
 `[{code, name, category, synonyms, default_unit}]` (max 20, ordinati per pertinenza).

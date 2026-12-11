@@ -129,11 +129,24 @@ export interface CatalogEntry {
   synonyms: string[];
   default_unit: string;
 }
+export interface CsvImportRow {
+  row: number;
+  status: "ok" | "errore";
+  supplier?: string;
+  supplier_new?: boolean;
+  ingredient?: string;
+  ingredient_new?: boolean;
+  product_name?: string;
+  pack_size?: string;
+  pack_unit?: string;
+  message?: string;
+}
 export interface CsvImportResult {
   created: number;
   ingredients_created: number;
+  suppliers_created: number;
   errors: { row: number; message: string }[];
-  rows: unknown[];
+  rows: CsvImportRow[];
 }
 
 export interface RecipeLine {

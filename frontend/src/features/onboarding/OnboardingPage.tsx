@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronLeft, ListChecks, Store, X, Zap } from "lucide-react";
+import { Check, ChevronLeft, ListChecks, Printer, Store, X, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { catalog, cycles, ingredients, structures } from "../../api/resources";
@@ -680,10 +680,10 @@ function Step3({ sid, next, back, quick }: StepProps) {
 }
 
 // ---------- Passo 4: ingredienti e prodotti ----------
-function Step4({ sid, next, back, quick }: StepProps) {
+function Step4({ sid, next, back }: StepProps) {
   const suppliers = useSuppliers(sid);
   const [supplierId, setSupplierId] = useState<number | null>(null);
-  const [mode, setMode] = useState<"catalogo" | "manuale" | "csv">("catalogo");
+  const [mode, setMode] = useState<"foglio" | "catalogo" | "manuale">("foglio");
   const [q, setQ] = useState("");
   const dq = useDebounced(q.trim(), 250);
   const qc = useQueryClient();
@@ -717,16 +717,33 @@ function Step4({ sid, next, back, quick }: StepProps) {
       title="Ingredienti e prodotti"
       intro={
         <>
-          L'<strong>ingrediente</strong> è la materia prima generica delle ricette (es. «Panna»). Il{" "}
-          <strong>prodotto acquistabile</strong> è l'articolo del fornitore con confezione e prezzo
-          (es. «Panna UHT 1 l»): il calcolo lo usa per sapere quante confezioni ordinare.
+          Cosa compri e da chi: l'<strong>ingrediente</strong> (es. «Panna») e la{" "}
+          <strong>confezione</strong> che ordini (es. «Panna UHT 1 l»), così Brigata calcola quante
+          confezioni servono.
         </>
       }
     >
       <QueryState query={suppliers}>
-        {!suppliers.data?.length ? (
+        <div className="tabs tabs-equal" role="tablist" aria-label="Come aggiungere">
+          {(["foglio", "catalogo", "manuale"] as const).map((m) => (
+            <button
+              key={m}
+              role="tab"
+              type="button"
+              aria-selected={mode === m}
+              className={mode === m ? "tab active" : "tab"}
+              onClick={() => setMode(m)}
+            >
+              {m === "foglio" ? "Foglio" : m === "catalogo" ? "Catalogo" : "A mano"}
+            </button>
+          ))}
+        </div>
+        {mode === "foglio" ? (
+          <SheetPitch sid={sid} />
+        ) : !suppliers.data?.length ? (
           <Banner tone="warn">
-            Prima aggiungi un fornitore (passo 3). Puoi anche saltare questo passo.
+            Serve almeno un fornitore: aggiungilo al passo 3, oppure usa il foglio, che crea i
+            fornitori da solo.
           </Banner>
         ) : (
           <>
@@ -741,28 +758,6 @@ function Step4({ sid, next, back, quick }: StepProps) {
                 </option>
               ))}
             </SelectField>
-            <div className="tabs" role="tablist" aria-label="Come aggiungere">
-              {(
-                ["catalogo", "manuale", ...(quick ? [] : ["csv"])] as (
-                  "catalogo" | "manuale" | "csv"
-                )[]
-              ).map((m) => (
-                <button
-                  key={m}
-                  role="tab"
-                  type="button"
-                  aria-selected={mode === m}
-                  className={mode === m ? "tab active" : "tab"}
-                  onClick={() => setMode(m)}
-                >
-                  {m === "catalogo"
-                    ? "Cerca nel catalogo"
-                    : m === "manuale"
-                      ? "Inserisci a mano"
-                      : "Importa da CSV"}
-                </button>
-              ))}
-            </div>
             {mode === "catalogo" && (
               <div className="stack">
                 <TextField
@@ -806,7 +801,6 @@ function Step4({ sid, next, back, quick }: StepProps) {
                 />
               </div>
             )}
-            {mode === "csv" && sid2 && <CsvImport sid={sid} supplierId={sid2} />}
             <h3>Prodotti di questo fornitore ({prods.data?.length ?? 0})</h3>
             <ul className="plain-list">
               {(prods.data ?? []).map((p) => (
@@ -821,6 +815,48 @@ function Step4({ sid, next, back, quick }: StepProps) {
       </QueryState>
       <Nav step={4} back={back} onNext={() => void next()} />
     </StepFrame>
+  );
+}
+
+/** Il foglio unico è il modo consigliato: pochi campi obbligatori, si compila in Excel o a penna. */
+function SheetPitch({ sid }: { sid: number }) {
+  return (
+    <div className="stack">
+      <div className="sheet-pitch">
+        <h3>
+          Un solo foglio per tutti i fornitori <span className="tag">consigliato</span>
+        </h3>
+        <ul className="sheet-benefits">
+          <li>
+            <Zap size={22} aria-hidden="true" />
+            <span>
+              <strong>Più veloce che a mano.</strong> Copia le righe dal listino del fornitore nel
+              modello Excel: decine di prodotti in una volta.
+            </span>
+          </li>
+          <li>
+            <Printer size={22} aria-hidden="true" />
+            <span>
+              <strong>Anche a penna.</strong> Stampa il foglio e compilalo in magazzino, poi riporta
+              le righe nel modello.
+            </span>
+          </li>
+          <li>
+            <ListChecks size={22} aria-hidden="true" />
+            <span>
+              <strong>Niente sorprese.</strong> Prima di salvare vedi l'anteprima e le righe da
+              correggere.
+            </span>
+          </li>
+        </ul>
+        <p className="sheet-required">
+          Per ogni riga bastano <strong>fornitore</strong>, <strong>ingrediente</strong>,{" "}
+          <strong>contenuto</strong> e <strong>unità</strong>. Il prezzo puoi aggiungerlo più
+          avanti.
+        </p>
+      </div>
+      <CsvImport sid={sid} />
+    </div>
   );
 }
 

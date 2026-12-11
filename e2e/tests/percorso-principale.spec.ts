@@ -62,7 +62,7 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
 
   // passo 4: ingredienti e prodotti inseriti a mano
   await expect(page.getByRole("heading", { name: "Ingredienti e prodotti", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Inserisci a mano" }).click();
+  await page.getByRole("tab", { name: "A mano" }).click();
   await addProduct(page, { ingredient: "Filetto di manzo", name: "Filetto di manzo 1 kg", size: "1", unit: "kg", price: "24" });
   await addProduct(page, { ingredient: "Pepe verde in salamoia", name: "Pepe verde barattolo 500 g", size: "500", unit: "g", price: "6" });
   await addProduct(page, { ingredient: "Panna da cucina", name: "Panna UHT 1 l", size: "1", unit: "l", price: "3,20" });

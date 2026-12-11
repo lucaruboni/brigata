@@ -12,13 +12,13 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serial
 from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.renderers import BaseRenderer, JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.api import BaseViewSet, ChildViewSet
 from apps.core.idempotency import run_idempotent
 from apps.core.params import is_id, parse_iso_date
+from apps.core.renderers import PDF_RENDERERS
 from apps.core.tenancy import READ_ROLES, bump_row_version, check_row_version
 
 from . import exports, pdf
@@ -43,22 +43,6 @@ LINES_QS = (
     .annotate(received=Coalesce(Sum("receipt_lines__packs_received"), Value(Decimal("0")), output_field=DecimalField()))
     .order_by("sort", "id")
 )
-
-
-class PdfRenderer(BaseRenderer):
-    """Permette ai client di chiedere `Accept: application/pdf` alle azioni PDF (altrimenti DRF risponde 406)."""
-
-    media_type = "application/pdf"
-    format = "pdf"
-    charset = None
-    render_style = "binary"
-
-    def render(self, data: Any, accepted_media_type: str | None = None, renderer_context: Any = None) -> bytes:
-        return data if isinstance(data, bytes) else b""
-
-
-# Gli errori (400/404) restano in JSON; il PDF vero è restituito come HttpResponse.
-PDF_RENDERERS = [PdfRenderer, JSONRenderer]
 
 
 class StockCountViewSet(BaseViewSet):

@@ -159,7 +159,7 @@ function SupplierDetail({
           <h2>Prodotti di {supplier.name}</h2>
           <div className="row">
             <Button size="sm" disabled={!canWrite} onClick={() => setCsv(!csv)}>
-              Importa CSV
+              Importa dal foglio
             </Button>
             <Button
               size="sm"
