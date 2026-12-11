@@ -95,7 +95,7 @@ describe("fabbisogno: avvisi", () => {
       </ul>,
     );
     expect(screen.getByText("Senza fornitore o confezione")).toBeInTheDocument();
-    expect(screen.getByText(/da acquistare: non calcolabile/)).toBeInTheDocument();
+    expect(screen.getByText(/non calcolabile/)).toBeInTheDocument();
     expect(container.querySelector(".need-bad")).not.toBeNull();
     expect(container.textContent).not.toMatch(/€ 0/);
   });
@@ -138,7 +138,9 @@ describe("fabbisogno: avvisi", () => {
         <NeedItem item={base} />
       </ul>,
     );
-    await userEvent.click(screen.getByRole("button", { name: /Perché questa quantità\?/ }));
+    // la riga è un'intestazione espandibile: il tocco apre la spiegazione
+    await userEvent.click(screen.getByRole("button", { name: /Panna/ }));
+    expect(screen.getByText("Perché questa quantità?")).toBeInTheDocument();
     expect(screen.getByText("Risotto")).toBeInTheDocument();
     expect(screen.getByText(/44/)).toBeInTheDocument();
     expect(screen.getByText(/Scorta:/)).toBeInTheDocument();

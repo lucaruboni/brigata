@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { plan as planApi } from "../../api/resources";
@@ -14,7 +14,8 @@ import { useIdempotentAction } from "../../lib/idempotency";
 import { errorMessage } from "../../api/client";
 import { NeedItem } from "./NeedItem";
 import { WarningList } from "./WarningList";
-import { pick, plural } from "../../lib/plural";
+import { plural } from "../../lib/plural";
+import { SEVERE_WARNINGS } from "../../lib/labels";
 
 export type PlanQuery = {
   data?: PlanResult;
@@ -56,14 +57,14 @@ export function PeriodSelect({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="tabs period-tabs" role="radiogroup" aria-label="Periodo">
+    <div className="pl-seg period-tabs" role="radiogroup" aria-label="Periodo">
       {PERIODS.map((p) => (
         <button
           key={p.value}
           type="button"
           role="radio"
           aria-checked={value === p.value}
-          className={value === p.value ? "tab active" : "tab"}
+          className={value === p.value ? "pl-seg-btn active" : "pl-seg-btn"}
           onClick={() => onChange(p.value)}
         >
           {p.label}
@@ -73,7 +74,36 @@ export function PeriodSelect({
   );
 }
 
-/** Pannello Fabbisogni: totali, filtri, elenco per fornitore con spiegazioni. */
+/** Avvisi del calcolo: sempre aperti se gravi o pochi, altrimenti dietro una riga con il conteggio. */
+function PlanWarnings({ warnings }: { warnings: PlanResult["warnings"] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  if (!warnings || warnings.length === 0) return null;
+  const severe = warnings.some((w) => typeof w !== "string" && SEVERE_WARNINGS.has(w.code));
+  if (severe || warnings.length <= 3) return <WarningList warnings={warnings} />;
+  return (
+    <div className="pl-warn-fold">
+      <button
+        type="button"
+        className="pl-disc"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <AlertTriangle size={16} aria-hidden="true" />
+        <span className="pl-disc-main">{plural(warnings.length, "avviso", "avvisi")}</span>
+        <ChevronRight className="pl-disc-chev" size={18} aria-hidden="true" />
+      </button>
+      {open && (
+        <div id={id}>
+          <WarningList warnings={warnings} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Pannello Fabbisogni: sintesi, filtri e tabella degli ingredienti raggruppati per fornitore. */
 export function NeedsPanel({
   query,
   periodo,
@@ -105,8 +135,14 @@ export function NeedsPanel({
   const t = plan ? totalsOf(plan) : null;
 
   return (
-    <section aria-label="Fabbisogni" className="needs">
-      <h2 className="panel-title">Fabbisogni</h2>
+    <section aria-label="Fabbisogni" className="needs pl-pane">
+      <header className="pl-pane-head">
+        <h2 className="pl-h">Fabbisogni</h2>
+        <span className="pl-range">
+          {formatDateShort(from)} → {formatDateShort(to)}
+          {query.isFetching && !query.isLoading ? " · aggiornamento…" : ""}
+        </span>
+      </header>
       <PeriodSelect value={periodo} onChange={onPeriodo} />
       {suppliers.length > 1 && (
         <ChipFilter
@@ -119,45 +155,45 @@ export function NeedsPanel({
           ]}
         />
       )}
-      <p className="muted needs-range">
-        {formatDateShort(from)} → {formatDateShort(to)}
-        {query.isFetching && !query.isLoading ? " · aggiornamento…" : ""}
-      </p>
       {query.isLoading && <Spinner label="Calcolo dei fabbisogni…" />}
       {query.isError && <ErrorBox error={query.error} onRetry={() => void query.refetch()} />}
       {plan && t && (
         <>
-          <div className="totals card-lite" aria-label="Totali">
-            <div>
-              <span className="muted">Costo stimato</span>
-              <strong className="big">{formatMoney(t.cost)}</strong>
+          <div className="pl-stats" role="group" aria-label="Totali">
+            <div className="pl-stat">
+              <span className="pl-stat-k">Costo stimato</span>
+              <strong className="pl-stat-v">{formatMoney(t.cost)}</strong>
               {!t.complete && (
                 <Badge tone="warn" title="Alcuni prodotti non hanno il prezzo">
                   parziale
                 </Badge>
               )}
             </div>
-            <div>
-              <span className="muted">Ingredienti</span>
-              <strong className="big">{plan.items.length}</strong>
+            <div className="pl-stat">
+              <span className="pl-stat-k">Ingredienti</span>
+              <strong className="pl-stat-v">{plan.items.length}</strong>
             </div>
             {t.notOrderable > 0 && (
-              <div>
-                <span className="muted">Non ordinabili</span>
-                <strong className="big need-bad-text">{t.notOrderable}</strong>
+              <div
+                className="pl-stat"
+                title="Senza fornitore o confezione, o con unità incompatibili"
+              >
+                <span className="pl-stat-k">Non ordinabili</span>
+                <strong className="pl-stat-v need-bad-text">{t.notOrderable}</strong>
               </div>
             )}
           </div>
-          {t.notOrderable > 0 && (
-            <Banner tone="warn">
-              {plural(t.notOrderable, "ingrediente", "ingredienti")}{" "}
-              {pick(t.notOrderable, "non è ordinabile", "non sono ordinabili")}: senza fornitore o
-              confezione, o con unità incompatibili.
-            </Banner>
-          )}
-          <WarningList warnings={plan.warnings} />
+          <PlanWarnings warnings={plan.warnings} />
           {plan.items.length === 0 && (
-            <p className="muted">Nessun fabbisogno nel periodo: aggiungi piatti ai servizi.</p>
+            <p className="pl-empty">Nessun fabbisogno nel periodo: aggiungi piatti ai servizi.</p>
+          )}
+          {names.length > 0 && (
+            <div className="need-cols" aria-hidden="true">
+              <span>Ingrediente</span>
+              <span>Da acquistare</span>
+              <span>Confezioni</span>
+              <span>Costo</span>
+            </div>
           )}
           {names.map((n) => (
             <NeedGroup
@@ -174,8 +210,8 @@ export function NeedsPanel({
 }
 
 /**
- * Gruppo di ingredienti di un fornitore: una scheda con nome, numero di prodotti e costo; le righe
- * di dettaglio sono un livello secondario (aperte da subito solo se sono poche).
+ * Gruppo di ingredienti di un fornitore: riga di intestazione (nome, prodotti, costo) che apre
+ * o chiude le righe; aperto da subito solo se sono poche o se contiene voci da sistemare.
  */
 function NeedGroup({
   name,
@@ -190,25 +226,28 @@ function NeedGroup({
   const id = useId();
   const cost = sumDecimals(items.map((i) => i.estimated_cost));
   const known = items.some((i) => i.estimated_cost !== null);
+  const bad = name.startsWith("Senza");
   return (
-    <section className="need-group need-card" aria-label={name}>
-      <button
-        type="button"
-        className="need-card-head"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
-        <span className="need-card-main">
-          <h3>{name}</h3>
-          <span className="muted">
+    <section className={`need-group need-card ${bad ? "need-group-bad" : ""}`} aria-label={name}>
+      <h3 className="ng-h">
+        <button
+          type="button"
+          className="need-card-head"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+        >
+          <ChevronRight className="need-card-chevron" size={18} aria-hidden="true" />
+          <span className="ng-name">{name}</span>
+          <span className="ng-meta">
             {plural(items.length, "prodotto", "prodotti")}
             {known ? ` · ${formatMoney(String(cost.total))}` : ""}
-            {known && !cost.complete ? " (parziale)" : ""}
+            {known && !cost.complete ? (
+              <abbr title="Parziale: per alcuni prodotti manca il prezzo">+</abbr>
+            ) : null}
           </span>
-        </span>
-        <ChevronRight className="need-card-chevron" size={20} aria-hidden="true" />
-      </button>
+        </button>
+      </h3>
       {open && (
         <ul id={id} className="need-list">
           {items.map((it) => (
@@ -220,7 +259,7 @@ function NeedGroup({
   );
 }
 
-/** Una consegna di un fornitore: data in evidenza, una riga di sintesi, un'azione principale. */
+/** Una consegna di un fornitore: data, sintesi e stato a sinistra, un'azione principale a destra. */
 function DeliveryRow({
   sid,
   supplierId,
@@ -251,27 +290,31 @@ function DeliveryRow({
   };
   return (
     <li className="delivery">
-      <div className="delivery-head">
+      <div className="dl-main">
         <span className="delivery-date">Consegna {formatDateShort(d.delivery_date)}</span>
-        {order ? (
-          <StatusBadge status={order.status} />
-        ) : d.deadline_passed ? (
-          <Badge tone="err">Termine superato</Badge>
-        ) : (
-          <Badge>entro {formatDateShort(d.send_date)}</Badge>
-        )}
+        <span className="delivery-sub">
+          {order ? (
+            <StatusBadge status={order.status} />
+          ) : d.deadline_passed ? (
+            <Badge tone="err">Termine superato</Badge>
+          ) : (
+            <Badge>entro {formatDateShort(d.send_date)}</Badge>
+          )}
+          <span>
+            {plural(d.lines, "prodotto", "prodotti")}
+            {d.estimated_cost !== null && d.cost_complete
+              ? ` · ${formatMoney(d.estimated_cost)}`
+              : ""}
+          </span>
+        </span>
       </div>
-      <p className="delivery-sub">
-        {plural(d.lines, "prodotto", "prodotti")}
-        {d.estimated_cost !== null && d.cost_complete ? ` · ${formatMoney(d.estimated_cost)}` : ""}
-      </p>
       <div className="delivery-action">
         {order ? (
-          <OrderPrimaryAction sid={sid} order={order} />
+          <OrderPrimaryAction sid={sid} order={order} size="sm" />
         ) : (
           <Button
             variant="primary"
-            size="lg"
+            size="sm"
             busy={create.busy}
             disabled={!canWrite}
             onClick={() => void make()}
@@ -280,12 +323,12 @@ function DeliveryRow({
             Crea ordine
           </Button>
         )}
-        {create.error != null && (
-          <p className="field-error" role="alert">
-            {errorMessage(create.error)}
-          </p>
-        )}
       </div>
+      {create.error != null && (
+        <p className="field-error dl-error" role="alert">
+          {errorMessage(create.error)}
+        </p>
+      )}
     </li>
   );
 }
@@ -350,16 +393,42 @@ export function SupplierSummary({
   };
 
   return (
-    <section aria-label="Riepilogo per fornitore" className="supplier-summary">
-      <h2 className="panel-title">Per fornitore</h2>
+    <section aria-label="Riepilogo per fornitore" className="supplier-summary pl-pane">
+      <header className="pl-pane-head">
+        <h2 className="pl-h">Per fornitore</h2>
+      </header>
+      <div className="pl-primary">
+        <Button
+          variant={inPeriod.length === 0 ? "primary" : "secondary"}
+          size="lg"
+          block
+          busy={gen.busy}
+          disabled={!canWrite || !plan || plan.suppliers.length === 0}
+          onClick={() => void generate()}
+        >
+          Genera bozze d'ordine
+        </Button>
+        <p className="pl-note">
+          {canWrite
+            ? "Crea o aggiorna le bozze. Non invia nulla ai fornitori."
+            : "Solo chef e amministratori possono generare gli ordini."}
+        </p>
+      </div>
+      {gen.error != null && (
+        <Banner tone="err">
+          {errorMessage(gen.error)}{" "}
+          {gen.currentKey() ? "Puoi riprovare: l'ordine non verrà duplicato." : ""}
+        </Banner>
+      )}
+      {msg && !gen.error && <Banner tone="err">{msg}</Banner>}
       {query.isLoading && <Spinner />}
       {plan && plan.suppliers.length === 0 && (
-        <p className="muted">Nessuna consegna da ordinare nel periodo.</p>
+        <p className="pl-empty">Nessuna consegna da ordinare nel periodo.</p>
       )}
       {plan?.suppliers.map((s) => (
-        <div key={s.supplier_id} className="card-lite">
-          <h3>{s.supplier_name}</h3>
-          <ul className="plain-list">
+        <div key={s.supplier_id} className="pl-sup">
+          <h3 className="pl-sechead">{s.supplier_name}</h3>
+          <ul className="pl-group pl-deliveries">
             {s.deliveries.map((d) => (
               <DeliveryRow
                 key={d.delivery_date}
@@ -375,32 +444,11 @@ export function SupplierSummary({
           </ul>
         </div>
       ))}
-      {gen.error != null && (
-        <Banner tone="err">
-          {errorMessage(gen.error)}{" "}
-          {gen.currentKey() ? "Puoi riprovare: l'ordine non verrà duplicato." : ""}
-        </Banner>
-      )}
-      {msg && !gen.error && <Banner tone="err">{msg}</Banner>}
-      <div className="stack">
-        <Button
-          variant={inPeriod.length === 0 ? "primary" : "secondary"}
-          busy={gen.busy}
-          disabled={!canWrite || !plan || plan.suppliers.length === 0}
-          onClick={() => void generate()}
-        >
-          Genera bozze d'ordine
-        </Button>
-        {!canWrite && (
-          <p className="field-hint">Solo chef e amministratori possono generare gli ordini.</p>
-        )}
-        <p className="field-hint">
-          Crea o aggiorna le <strong>bozze</strong> per fornitore e data di consegna. Non invia
-          nulla ai fornitori.
-        </p>
-        {inPeriod.length > 1 && <BatchPdfButton sid={sid} orders={inPeriod} />}
-        <Link to={`/s/${sid}/ordini`}>Vai agli ordini</Link>
-      </div>
+      {inPeriod.length > 1 && <BatchPdfButton sid={sid} orders={inPeriod} size="md" />}
+      <Link className="pl-link-row" to={`/s/${sid}/ordini`}>
+        <span>Vai agli ordini</span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </Link>
     </section>
   );
 }

@@ -13,6 +13,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   con i soli campi obbligatori (niente prezzi), import di più fornitori in un file (colonna `fornitore`, fornitori
   nuovi creati), anteprima automatica raggruppata per fornitore. Nel wizard è la scelta consigliata.
 - Interfaccia ridisegnata in bianco e nero, a schermo intero, con navigazione a stack e gesti di swipe.
+- Pianifica ridisegnata con liste e tabelle compatte al posto delle card (ispirata alle Human Interface Guidelines
+  Apple): controllo segmentato Menu/Fabbisogni/Ordini, striscia settimanale, righe piatto con editor in linea,
+  fabbisogni in tabella con intestazioni di colonna, su desktop colonne a scorrimento indipendente.
 
 ### Corretto
 - I dialoghi sono montati in un portal sopra ogni contenitore: nel wizard la finestra «Nuovo ingrediente» non

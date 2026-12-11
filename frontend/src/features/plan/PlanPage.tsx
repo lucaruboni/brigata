@@ -119,12 +119,12 @@ export function PlanPage() {
         )}
       </div>
       <nav className="plan-switch" aria-label="Sezioni di Pianifica">
-        <div className="tabs">
+        <div className="pl-seg">
           {VIEWS.map((v) => (
             <button
               key={v.id}
               type="button"
-              className={v.id === view ? "tab active" : "tab"}
+              className={v.id === view ? "pl-seg-btn active" : "pl-seg-btn"}
               aria-current={v.id === view ? "page" : undefined}
               onClick={() => update({ vista: v.id })}
             >
@@ -141,15 +141,15 @@ export function PlanPage() {
             services={servicesQ.data ?? []}
             cycle={activeCycle}
           />
-          <section aria-label="Menu del giorno">
-            <div className="tabs" role="tablist" aria-label="Servizio">
+          <section aria-label="Menu del giorno" className="pl-menu-day">
+            <div className="pl-seg pl-seg-svc" role="tablist" aria-label="Servizio">
               {available.map((t) => (
                 <button
                   key={t}
                   role="tab"
                   type="button"
                   aria-selected={t === serviceType}
-                  className={t === serviceType ? "tab active" : "tab"}
+                  className={t === serviceType ? "pl-seg-btn active" : "pl-seg-btn"}
                   onClick={() => update({ servizio: t })}
                 >
                   {SERVICE_LABEL[t]}

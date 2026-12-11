@@ -1,5 +1,7 @@
+import { useId, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import type { PlanItem } from "../../api/types";
-import { Badge, Collapsible } from "../../components/ui";
+import { Badge } from "../../components/ui";
 import { formatDateShort, formatDateTime } from "../../lib/dates";
 import {
   formatMoney,
@@ -10,80 +12,114 @@ import {
 } from "../../lib/decimal";
 import { SERVICE_LABEL } from "../../lib/labels";
 import { pluralWord } from "../../lib/plural";
-import { WarningList } from "./WarningList";
+import { WarningBadges, WarningList } from "./WarningList";
 
 const hasCode = (item: PlanItem, code: string) => item.warnings?.some((w) => w.code === code);
 
-/** Riga di fabbisogno per ingrediente, con evidenza dei problemi e spiegazione espandibile. */
+/**
+ * Riga di fabbisogno per ingrediente: nome e prodotto a sinistra, quantità da acquistare,
+ * confezioni e costo allineati a destra (cifre tabulari). Toccando la riga si apre la spiegazione.
+ */
 export function NeedItem({ item }: { item: PlanItem }) {
+  const [open, setOpen] = useState(false);
+  const detailId = useId();
   const noProduct = hasCode(item, "no_product") || !item.product;
   const incompatible = hasCode(item, "incompatible_units");
   const notOrderable = !item.orderable || noProduct || incompatible;
   const stockUnknown = hasCode(item, "stock_unknown") || item.stock?.known === false;
   const priceMissing = !notOrderable && item.estimated_cost === null;
+  const others = item.warnings.filter(
+    (w) => !["stock_unknown", "no_product", "incompatible_units", "price_missing"].includes(w.code),
+  );
+  const hasFlags =
+    others.length > 0 ||
+    noProduct ||
+    incompatible ||
+    stockUnknown ||
+    priceMissing ||
+    (!notOrderable && item.excess !== null && Number(item.excess) > 0);
 
   return (
-    <li className={`need-item ${notOrderable ? "need-bad" : ""}`}>
-      <div className="need-head">
-        <strong className="need-name">{item.ingredient_name}</strong>
-        <span className="need-main">
-          {notOrderable ? (
-            <span>
-              Fabbisogno <strong>{formatQuantity(item.gross, item.unit)}</strong> · da acquistare:
+    <li className={`need-item ${notOrderable ? "need-bad" : ""} ${open ? "is-open" : ""}`}>
+      <button
+        type="button"
+        className="need-row-head"
+        aria-expanded={open}
+        aria-controls={detailId}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="nr-id">
+          <span className="nr-name">{item.ingredient_name}</span>
+          {item.product && <span className="nr-prod">{item.product.display_name}</span>}
+        </span>
+        {notOrderable ? (
+          <>
+            <span className="nr-qty nr-qty-bad">
+              <span className="sr-only">Da acquistare: </span>
               non calcolabile
             </span>
-          ) : (
-            <span>
-              Da acquistare <strong>{formatQuantity(item.to_buy, item.unit)}</strong>
-              {item.packs !== null && (
-                <>
-                  {" "}
-                  = <strong>{formatNumber(item.packs)}</strong>{" "}
-                  {pluralWord(Number(item.packs), "confezione", "confezioni")}
-                </>
-              )}
+            <span className="nr-sub">
+              <span className="nr-packs">Fabbisogno {formatQuantity(item.gross, item.unit)}</span>
             </span>
-          )}
-        </span>
-      </div>
-      <div className="need-meta">
-        {item.product ? (
-          <span>
-            {item.product.display_name} · <em>{item.product.supplier_name}</em>
-          </span>
+          </>
         ) : (
-          <Badge tone="err">Senza fornitore o confezione</Badge>
+          <>
+            <span className="nr-qty">
+              <span className="sr-only">Da acquistare </span>
+              {formatQuantity(item.to_buy, item.unit)}
+            </span>
+            <span className="nr-sub">
+              <span className="nr-packs">
+                {item.packs !== null && (
+                  <>
+                    <span className="sr-only"> = </span>
+                    {formatNumber(item.packs)}{" "}
+                    {pluralWord(Number(item.packs), "confezione", "confezioni")}
+                  </>
+                )}
+              </span>
+              <span className={`nr-cost ${priceMissing ? "nr-cost-missing" : ""}`}>
+                {priceMissing ? (
+                  `costo ${NOT_AVAILABLE}`
+                ) : (
+                  <>
+                    <span className="sr-only">Costo stimato </span>
+                    {formatMoney(item.estimated_cost)}
+                  </>
+                )}
+              </span>
+            </span>
+          </>
         )}
-        {incompatible && <Badge tone="err">Unità non convertibili: non ordinabile</Badge>}
-        {stockUnknown && (
-          <Badge tone="warn" title="Nessun conteggio di scorta: si parte da 0">
-            Scorta sconosciuta
-          </Badge>
-        )}
-        {!notOrderable && item.excess !== null && Number(item.excess) > 0 && (
-          <Badge>Eccedenza {formatQuantity(item.excess, item.unit)}</Badge>
-        )}
-        {!notOrderable &&
-          (priceMissing ? (
-            <Badge tone="warn" title="Manca il prezzo del prodotto: il costo non è calcolabile">
-              Prezzo mancante · costo {NOT_AVAILABLE}
+        <ChevronRight className="nr-chev" size={18} aria-hidden="true" />
+      </button>
+      {hasFlags && (
+        <div className="nr-flags">
+          {noProduct && <Badge tone="err">Senza fornitore o confezione</Badge>}
+          {incompatible && <Badge tone="err">Unità non convertibili: non ordinabile</Badge>}
+          {stockUnknown && (
+            <Badge tone="warn" title="Nessun conteggio di scorta: si parte da 0">
+              Scorta sconosciuta
             </Badge>
-          ) : (
-            <span className="need-cost">Costo stimato {formatMoney(item.estimated_cost)}</span>
-          ))}
-      </div>
-      <WarningList
-        warnings={item.warnings.filter(
-          (w) =>
-            !["stock_unknown", "no_product", "incompatible_units", "price_missing"].includes(
-              w.code,
-            ),
-        )}
-        inline
-      />
-      <Collapsible summary="Perché questa quantità?">
-        <WhyPanel item={item} />
-      </Collapsible>
+          )}
+          {!notOrderable && item.excess !== null && Number(item.excess) > 0 && (
+            <Badge>Eccedenza {formatQuantity(item.excess, item.unit)}</Badge>
+          )}
+          {priceMissing && (
+            <Badge tone="warn" title="Manca il prezzo del prodotto: il costo non è calcolabile">
+              Prezzo mancante
+            </Badge>
+          )}
+          <WarningBadges warnings={others} />
+        </div>
+      )}
+      {open && (
+        <div id={detailId} className="nr-why">
+          <WarningList warnings={others} inline />
+          <h4 className="nr-why-title">Perché questa quantità?</h4>
+          <WhyPanel item={item} />
+        </div>
+      )}
     </li>
   );
 }

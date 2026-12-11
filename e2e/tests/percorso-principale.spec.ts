@@ -140,7 +140,9 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   await expect(needs.getByLabel("Totali")).not.toContainText("parziale");
 
   // "Perché questa quantità?": piatto, porzioni di base -> pianificate, quantità per porzione, resa
-  await need("Panna da cucina").getByText("Perché questa quantità?").click();
+  // la riga di fabbisogno è espandibile: il tocco apre «Perché questa quantità?»
+  await need("Panna da cucina").locator("button.need-row-head").click();
+  await expect(need("Panna da cucina").getByText("Perché questa quantità?")).toBeVisible();
   const why = need("Panna da cucina");
   await expect(why).toContainText("Filetto al pepe verde");
   await expect(why).toContainText("40 → 44");

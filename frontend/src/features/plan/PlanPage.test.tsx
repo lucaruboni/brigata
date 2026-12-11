@@ -87,7 +87,10 @@ describe("Pianifica (con risposte reali del backend)", () => {
     // fabbisogni
     const needs = await screen.findByRole("region", { name: "Fabbisogni" });
     await within(needs).findAllByText(/Costo stimato/);
-    expect(within(needs).getAllByText("Perché questa quantità?").length).toBeGreaterThan(0);
+    // ogni riga è espandibile: toccandola si apre «Perché questa quantità?»
+    const row = within(needs).getByText("Riso Carnaroli").closest("li")!;
+    await userEvent.click(within(row).getByRole("button", { name: /Riso Carnaroli/ }));
+    expect(within(row).getByText("Perché questa quantità?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Genera bozze d'ordine" })).toBeEnabled();
   });
 

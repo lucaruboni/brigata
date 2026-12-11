@@ -21,27 +21,18 @@ h3 {
 
 /* numeri, quantità ed etichette tecniche in mono */
 .stat-value,
-.totals .big,
-.day-num,
 .so-sub,
-.delivery-sub,
-.need-cost,
 .line-packs,
-.big,
-.service-settings .grid-3 > .field:first-child input {
+.big {
   font-family: var(--mono);
   font-feature-settings: "zero";
   letter-spacing: -0.02em;
 }
 .eyebrow,
 .stat-label,
-.totals .muted,
 .facts dt,
 .badge,
 .wizard-step-state,
-.day-wd,
-.day-count,
-.day-cycle,
 .save-status,
 .conn-pill,
 .demo-badge,
@@ -103,19 +94,14 @@ a {
 }
 .card,
 .supplier-card,
-.totals,
-.need-card-head,
-.supplier-summary .card-lite,
-.list,
-.need-list {
+.list {
   box-shadow: 0 0 0 1px var(--rule);
   border-radius: var(--r-md);
 }
 .card-lite {
   box-shadow: 0 0 0 1px var(--sep);
 }
-.list > li + li,
-.need-item + .need-item {
+.list > li + li {
   border-top: 1px solid var(--sep);
 }
 .table th {
@@ -126,20 +112,13 @@ a {
 }
 
 /* selezione: nero pieno con testo bianco (inverso in scuro) */
-.day.selected,
 .pill.on,
 .tab.active {
   background: var(--primary-bg);
   color: var(--primary-fg);
   box-shadow: none;
 }
-.day.selected .day-wd,
-.day.selected .day-cycle,
-.day.selected .day-num,
-.day.selected .day-count,
-.day.selected .day-count.has {
-  color: var(--primary-fg);
-}
+
 .pill {
   border-radius: var(--r-chip);
   box-shadow: 0 0 0 1px var(--rule) inset;
@@ -205,7 +184,6 @@ button,
 .tab,
 .pill,
 .nav-item,
-.day,
 .list-item,
 summary {
   -webkit-user-select: none;
@@ -214,8 +192,7 @@ summary {
   touch-action: manipulation;
 }
 .list-item:active,
-.supplier-order-main:active,
-.need-card-head:active {
+.supplier-order-main:active {
   background: var(--fill);
 }
 @media (max-width: 839.98px) {

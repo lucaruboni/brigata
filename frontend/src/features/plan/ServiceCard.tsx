@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Copy, CopyPlus, Ellipsis, Repeat } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { ChevronRight, Copy, CopyPlus, Ellipsis, Repeat, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { services as api } from "../../api/resources";
 import type {
@@ -14,6 +14,7 @@ import type {
   PlanningMode,
 } from "../../api/types";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import { SwipeRow } from "../../components/Swipe";
 import {
   Badge,
   Banner,
@@ -29,6 +30,7 @@ import {
 } from "../../components/ui";
 import { useDirtyFlag, useSave, type SaveResult } from "../../hooks/save";
 import { formatDateLong } from "../../lib/dates";
+import { plural } from "../../lib/plural";
 import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
 import {
   COURSES,
@@ -91,24 +93,41 @@ export function ServiceCard(p: Props) {
     );
   };
 
-  const title = `${SERVICE_LABEL[serviceType]} — ${formatDateLong(date)}`;
+  const label = SERVICE_LABEL[serviceType];
+  const title = `${label} — ${formatDateLong(date)}`;
+  const heading = (
+    <h2 className="pl-svc-title" aria-label={title}>
+      {label}
+      <span className="pl-svc-date">{formatDateLong(date)}</span>
+    </h2>
+  );
   if (!service) {
     return (
-      <section className="card stack" aria-label={title}>
-        <h2>{title}</h2>
-        <p className="muted">Per questo servizio non c'è ancora nulla.</p>
-        <FormError error={error} />
-        <div className="row">
-          <Button variant="primary" busy={busy} disabled={!canWrite} onClick={() => void create()}>
-            Crea il servizio
-          </Button>
-          <Button disabled={!canWrite} onClick={() => setDialog("apply")}>
-            Applica il ciclo…
-          </Button>
+      <section className="pl-service" aria-label={title}>
+        <header className="pl-svc-head">
+          <div>{heading}</div>
+        </header>
+        <div className="pl-group pl-empty-card">
+          <p className="pl-empty">Per questo servizio non c'è ancora nulla.</p>
+          <FormError error={error} />
+          <div className="pl-actions">
+            <Button
+              variant="primary"
+              size="lg"
+              busy={busy}
+              disabled={!canWrite}
+              onClick={() => void create()}
+            >
+              Crea il servizio
+            </Button>
+            <Button size="lg" disabled={!canWrite} onClick={() => setDialog("apply")}>
+              Applica il ciclo…
+            </Button>
+          </div>
+          {!canWrite && (
+            <p className="pl-note">Solo chef e amministratori possono creare servizi.</p>
+          )}
         </div>
-        {!canWrite && (
-          <p className="field-hint">Solo chef e amministratori possono creare servizi.</p>
-        )}
         {dialog === "apply" && (
           <ApplyCycleDialog
             sid={sid}
@@ -133,20 +152,22 @@ export function ServiceCard(p: Props) {
   const participants = p.planService?.participants;
 
   return (
-    <section className="card stack service-card" aria-label={title}>
-      <div className="service-head">
+    <section className="pl-service" aria-label={title}>
+      <header className="pl-svc-head">
         <div>
-          <h2>{title}</h2>
-          <div className="row" style={{ marginTop: 8 }}>
-            {service.cycle_day ? (
-              <Badge tone="info">Giorno {service.cycle_day} del ciclo</Badge>
-            ) : null}
-            {service.is_exception ? (
-              <Badge tone="warn" title="Modificato rispetto al ciclo">
-                Modificato a mano
-              </Badge>
-            ) : null}
-          </div>
+          {heading}
+          {(service.cycle_day || service.is_exception) && (
+            <div className="pl-badges">
+              {service.cycle_day ? (
+                <Badge tone="info">Giorno {service.cycle_day} del ciclo</Badge>
+              ) : null}
+              {service.is_exception ? (
+                <Badge tone="warn" title="Modificato rispetto al ciclo">
+                  Modificato a mano
+                </Badge>
+              ) : null}
+            </div>
+          )}
         </div>
         <IconButton
           icon={Ellipsis}
@@ -155,7 +176,7 @@ export function ServiceCard(p: Props) {
           disabled={!canWrite}
           onClick={() => setDialog("actions")}
         />
-      </div>
+      </header>
 
       <ServiceSettings
         key={`${service.id}-${service.row_version}`}
@@ -166,7 +187,9 @@ export function ServiceCard(p: Props) {
       />
       <WarningList warnings={p.planService?.warnings} />
 
-      {byCourse.length === 0 && <p className="muted">Nessun piatto: aggiungine uno qui sotto.</p>}
+      {byCourse.length === 0 && (
+        <p className="pl-empty">Nessun piatto: aggiungine uno qui sotto.</p>
+      )}
       {byCourse.map(({ course, dishes }) => (
         <CourseSection
           key={course}
@@ -283,17 +306,26 @@ function ServiceSettings({
     );
   };
   const conflict = error instanceof ApiError && error.kind === "conflict";
+  const [more, setMore] = useState(false);
+  const moreId = useId();
+  const hiddenError =
+    fieldError(error, "planning_mode") !== undefined ||
+    fieldError(error, "margin_percent") !== undefined;
+  const moreOpen = more || hiddenError;
+  const marginText =
+    f.margin.trim() === "" ? `${formatNumber(service.effective_margin_percent)}%` : `${f.margin}%`;
 
   return (
     <form
-      className="stack card-lite service-settings"
+      className="pl-set"
       aria-label="Impostazioni del servizio"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <div className="grid-3">
+      <h3 className="pl-sechead">Coperti e calcolo</h3>
+      <div className="pl-group">
         <DecimalField
           integer
           label="Coperti"
@@ -301,45 +333,63 @@ function ServiceSettings({
           onChange={(v) => set("covers", v)}
           error={fieldError(error, "covers")}
         />
-        <SelectField
-          label="Modalità"
-          value={f.mode}
-          onChange={(e) => set("mode", e.target.value as PlanningMode)}
-          error={fieldError(error, "planning_mode")}
-          hint={MODE_HELP[f.mode]}
-        >
-          {(Object.keys(MODE_LABEL) as PlanningMode[]).map((m) => (
-            <option key={m} value={m}>
-              {MODE_LABEL[m]}
-            </option>
-          ))}
-        </SelectField>
-        <DecimalField
-          label="Margine prudenziale"
-          unit="%"
-          value={f.margin}
-          onChange={(v) => set("margin", v)}
-          error={fieldError(error, "margin_percent")}
-          placeholder={decimalToInput(service.effective_margin_percent)}
-          hint={
-            f.margin.trim() === ""
-              ? `Vuoto = predefinito (${formatNumber(service.effective_margin_percent)}%)`
-              : undefined
-          }
+        <CheckField
+          label="Coperti confermati"
+          checked={f.confirmed}
+          onChange={(v) => set("confirmed", v)}
         />
+        <button
+          type="button"
+          className="pl-disc"
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          onClick={() => setMore(!moreOpen)}
+        >
+          <span className="pl-disc-main">Calcolo e note</span>
+          <span className="pl-disc-val">
+            {MODE_LABEL[f.mode]} · margine {marginText}
+          </span>
+          <ChevronRight className="pl-disc-chev" size={18} aria-hidden="true" />
+        </button>
+        {moreOpen && (
+          <div id={moreId} className="pl-more">
+            <SelectField
+              label="Modalità"
+              value={f.mode}
+              onChange={(e) => set("mode", e.target.value as PlanningMode)}
+              error={fieldError(error, "planning_mode")}
+            >
+              {(Object.keys(MODE_LABEL) as PlanningMode[]).map((m) => (
+                <option key={m} value={m}>
+                  {MODE_LABEL[m]}
+                </option>
+              ))}
+            </SelectField>
+            <p className="pl-note pl-mode-help">{MODE_HELP[f.mode]}</p>
+            <DecimalField
+              label="Margine prudenziale"
+              unit="%"
+              value={f.margin}
+              onChange={(v) => set("margin", v)}
+              error={fieldError(error, "margin_percent")}
+              placeholder={decimalToInput(service.effective_margin_percent)}
+            />
+            <TextAreaField
+              className="pl-notes"
+              label="Note del servizio"
+              value={f.notes}
+              disabled={!canWrite}
+              onChange={(e) => set("notes", e.target.value)}
+            />
+          </div>
+        )}
+        <div className="pl-foot">
+          {dirty ? <span className="pl-dirty">Modifiche non salvate</span> : <span />}
+          <Button type="submit" variant="primary" busy={busy} disabled={!dirty}>
+            Salva servizio
+          </Button>
+        </div>
       </div>
-      <CheckField
-        label="Coperti confermati"
-        hint="Spunta quando il numero dei coperti è definitivo."
-        checked={f.confirmed}
-        onChange={(v) => set("confirmed", v)}
-      />
-      <TextAreaField
-        label="Note del servizio"
-        value={f.notes}
-        disabled={!canWrite}
-        onChange={(e) => set("notes", e.target.value)}
-      />
       {error != null && !conflict && (
         <FormError
           error={error}
@@ -354,12 +404,6 @@ function ServiceSettings({
           </Button>
         </Banner>
       )}
-      <div className="row">
-        <Button type="submit" variant="primary" busy={busy} disabled={!dirty}>
-          Salva servizio
-        </Button>
-        {dirty && <span className="muted">Modifiche non salvate</span>}
-      </div>
     </form>
   );
 }
@@ -422,14 +466,19 @@ function CourseSection({
   };
 
   return (
-    <div className="course" role="group" aria-label={COURSE_LABEL[course]}>
-      <div className="row between">
-        <h3>{COURSE_LABEL[course]}</h3>
-        <div className="row">
+    <section className="pl-course" role="group" aria-label={COURSE_LABEL[course]}>
+      <div className="pl-sechead-row">
+        <h3 className="pl-sechead">{COURSE_LABEL[course]}</h3>
+        {participants !== undefined && participants !== null && (
+          <span className="pl-part-count" title="Ospiti che prendono questa portata">
+            {participants} partecipanti
+          </span>
+        )}
+        <div className="pl-part-edit">
           <DecimalField
             label="Partecipazione"
             unit="%"
-            className="inline-field"
+            className="pl-part"
             value={part}
             onChange={setPart}
             disabled={!canWrite}
@@ -440,9 +489,6 @@ function CourseSection({
               Salva %
             </Button>
           )}
-          {participants !== undefined && participants !== null && (
-            <Badge title="Ospiti che prendono questa portata">{participants} partecipanti</Badge>
-          )}
         </div>
       </div>
       {error != null && <FormError error={error} known={["participation_percent"]} />}
@@ -451,7 +497,7 @@ function CourseSection({
           Le percentuali delle alternative sommano a {formatNumber(shareSum)}% invece di 100%.
         </Banner>
       )}
-      <ul className="dishes">
+      <ul className="pl-group pl-dishes">
         {dishes.map((d) => (
           <DishRow
             key={d.id}
@@ -465,12 +511,19 @@ function CourseSection({
           />
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
 // ---------- Piatto ----------
-function PortionInfo({ plan, mode }: { plan: PlanDish | undefined; mode: PlanningMode }) {
+const STATUS_TEXT: Record<string, string> = {
+  confermato: "✔ Confermato",
+  stimato: "≈ Stimato",
+  misto: "Misto",
+};
+
+/** Stato delle porzioni del piatto: un badge piccolo. */
+function PortionStatus({ plan }: { plan: PlanDish | undefined }) {
   if (!plan) return null;
   const status = plan.status;
   const tone =
@@ -482,33 +535,20 @@ function PortionInfo({ plan, mode }: { plan: PlanDish | undefined; mode: Plannin
           ? "info"
           : "neutral";
   return (
-    <div className="portions" aria-label="Porzioni">
-      <Badge tone={tone} dashed={status === "stimato"}>
-        {status === "confermato"
-          ? "✔ Confermato"
-          : status === "stimato"
-            ? "≈ Stimato"
-            : status === "misto"
-              ? "Misto"
-              : "Quantità mancante"}
-      </Badge>
-      {plan.confirmed_portions != null &&
-        (plan.confirmed_portions > 0 || status === "confermato") && (
-          <span className="p-confirmed" title="Porzioni confermate">
-            confermate <strong>{plan.confirmed_portions}</strong>
-          </span>
-        )}
-      {plan.estimated_portions != null && (plan.estimated_portions > 0 || status === "stimato") && (
-        <span className="p-estimated" title="Porzioni stimate con le percentuali">
-          stimate <em>≈{plan.estimated_portions}</em>
-        </span>
-      )}
-      <span title={mode === "confermato" ? "Porzioni di partenza" : "Confermate più stimate"}>
-        base {plan.base_portions ?? "—"}
-      </span>
-      <span title="Con il margine prudenziale">
-        pianificate <strong>{plan.planned_portions ?? "—"}</strong>
-      </span>
+    <Badge tone={tone} dashed={status === "stimato"}>
+      {STATUS_TEXT[status] ?? "Quantità mancante"}
+    </Badge>
+  );
+}
+
+/** Porzioni a destra della riga: pianificate in evidenza, base sotto (cifre tabulari). */
+function PortionNumbers({ plan }: { plan: PlanDish | undefined }) {
+  return (
+    <div className="pd-portions" aria-label="Porzioni">
+      <span className="pd-cap">pianificate</span> <strong>{plan?.planned_portions ?? "—"}</strong>{" "}
+      <small title="Porzioni di partenza, prima del margine prudenziale">
+        base {plan?.base_portions ?? "—"}
+      </small>
     </div>
   );
 }
@@ -531,7 +571,7 @@ function DishRow({
   onChanged: () => void;
 }) {
   const { save } = useSave();
-  const [serving, setServing] = useState(dish.serving);
+  const [serving_, setServing] = useState(dish.serving);
   const [share, setShare] = useState(decimalToInput(dish.share_percent));
   const [conf, setConf] = useState(
     dish.confirmed_portions === null ? "" : String(dish.confirmed_portions),
@@ -553,7 +593,7 @@ function DishRow({
   const sameNum = (x: string | null, y: string | null) =>
     (x === null && y === null) || (x !== null && y !== null && Number(x) === Number(y));
   const changed =
-    serving !== dish.serving ||
+    serving_ !== dish.serving ||
     !sameNum(shareNum, dish.share_percent) ||
     (confNum ?? null) !== dish.confirmed_portions;
   useDirtyFlag(`dish-${dish.id}`, changed);
@@ -566,7 +606,7 @@ function DishRow({
     setBusy(true);
     setError(null);
     const body: Partial<ServiceDish> = {
-      serving,
+      serving: serving_,
       share_percent: shareNum,
       confirmed_portions: confNum,
     };
@@ -627,88 +667,157 @@ function DishRow({
     }
   };
 
+  const [open, setOpen] = useState(false);
+  const editId = useId();
+  const warns = plan?.warnings ?? [];
+  const serving =
+    dish.serving === "alternativa"
+      ? `Alternativa${dish.share_percent !== null ? ` ${formatNumber(dish.share_percent)}%` : ""}`
+      : "Per tutti";
+
   return (
-    <li className="dish" onKeyDown={onKey}>
-      <div className="row between">
-        <div>
-          <strong className="dish-name">{dish.recipe_name}</strong>{" "}
-          <small className="muted">v{dish.recipe_version_number}</small>
-          {newVersion && (
-            <>
-              {" "}
-              <Badge tone="info" title="La ricetta è stata aggiornata dopo l'inserimento nel menu">
-                Nuova versione disponibile (v{dish.latest_version_number})
-              </Badge>{" "}
-              {canWrite && (
+    <li className={`pl-dish ${open ? "is-open" : ""}`} onKeyDown={onKey}>
+      <SwipeRow
+        className="pl-swipe"
+        left={
+          canWrite
+            ? {
+                label: "Rimuovi",
+                tone: "danger",
+                icon: <Trash2 size={20} aria-hidden="true" />,
+                onTrigger: () => setConfirmDel(true),
+              }
+            : undefined
+        }
+      >
+        <div className="pl-dish-row">
+          <button
+            type="button"
+            className="pl-dish-head"
+            aria-expanded={open}
+            aria-controls={editId}
+            onClick={() => setOpen(!open)}
+          >
+            <span className="pd-main">
+              <span className="pd-name dish-name">
+                {dish.recipe_name} <small>v{dish.recipe_version_number}</small>
+              </span>
+              <span className="pd-meta">
+                <PortionStatus plan={plan} />
+                <span className="pd-serving">{serving}</span>
+                {newVersion && (
+                  <Badge
+                    tone="info"
+                    title="La ricetta è stata aggiornata dopo l'inserimento nel menu"
+                  >
+                    Nuova versione
+                  </Badge>
+                )}
+                {warns.length > 0 && (
+                  <Badge tone="warn" title="Apri la riga per leggere gli avvisi">
+                    {plural(warns.length, "avviso", "avvisi")}
+                  </Badge>
+                )}
+              </span>
+            </span>
+            <ChevronRight className="pd-chev" size={18} aria-hidden="true" />
+          </button>
+          <PortionNumbers plan={plan} />
+        </div>
+      </SwipeRow>
+      {open && (
+        <div id={editId} className="pl-dish-edit">
+          <div className="pl-edit-rows">
+            <SelectField
+              label="Servizio del piatto"
+              value={serving_}
+              disabled={!canWrite}
+              onChange={(e) => setServing(e.target.value as "alternativa" | "tutti")}
+              onBlur={() => void commit()}
+            >
+              <option value="tutti">Servito a tutti</option>
+              <option value="alternativa">Alternativa (scelta)</option>
+            </SelectField>
+            {serving_ === "alternativa" && (
+              <DecimalField
+                label="% stimata"
+                unit="%"
+                value={share}
+                onChange={setShare}
+                onBlur={() => void commit()}
+              />
+            )}
+            <DecimalField
+              integer
+              label="Porzioni confermate"
+              value={conf}
+              onChange={setConf}
+              onBlur={() => void commit()}
+            />
+          </div>
+          {plan && (
+            <p className="pd-detail">
+              {plan.confirmed_portions != null && (
+                <span>
+                  confermate <strong>{plan.confirmed_portions}</strong>
+                </span>
+              )}
+              {plan.estimated_portions != null && (
+                <span>
+                  stimate <strong>≈{plan.estimated_portions}</strong>
+                </span>
+              )}
+              <span>
+                con margine <strong>{plan.planned_portions ?? "—"}</strong>
+              </span>
+            </p>
+          )}
+          {changed && !busy && (
+            <div className="pl-actions">
+              <Button size="sm" variant="primary" onClick={() => void commit()}>
+                Salva piatto
+              </Button>
+              <span className="pl-dirty">Modifiche non salvate</span>
+            </div>
+          )}
+          {canWrite && (
+            <div className="pl-actions">
+              {newVersion && (
                 <Button size="sm" onClick={() => void updateVersion()} busy={busy}>
-                  Usa la nuova
+                  Usa la nuova (v{dish.latest_version_number})
                 </Button>
               )}
-            </>
+              <Button size="sm" onClick={() => setReplacing(true)} disabled={busy}>
+                Sostituisci
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => setConfirmDel(true)}
+                disabled={busy}
+                aria-label={`Rimuovi ${dish.recipe_name}`}
+              >
+                Rimuovi
+              </Button>
+            </div>
           )}
-        </div>
-        {canWrite && (
-          <div className="row">
-            <Button size="sm" onClick={() => setReplacing(true)} disabled={busy}>
-              Sostituisci
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={() => setConfirmDel(true)}
-              disabled={busy}
-              aria-label={`Rimuovi ${dish.recipe_name}`}
-            >
-              Rimuovi
-            </Button>
-          </div>
-        )}
-      </div>
-      <PortionInfo plan={plan} mode={service.planning_mode} />
-      <div className="dish-edit grid-3">
-        <SelectField
-          label="Servizio del piatto"
-          value={serving}
-          disabled={!canWrite}
-          onChange={(e) => setServing(e.target.value as "alternativa" | "tutti")}
-          onBlur={() => void commit()}
-        >
-          <option value="tutti">Servito a tutti</option>
-          <option value="alternativa">Alternativa (scelta)</option>
-        </SelectField>
-        {serving === "alternativa" && (
-          <DecimalField
-            label="% stimata"
-            unit="%"
-            value={share}
-            onChange={setShare}
-            onBlur={() => void commit()}
-          />
-        )}
-        <DecimalField
-          integer
-          label="Porzioni confermate"
-          value={conf}
-          onChange={setConf}
-          onBlur={() => void commit()}
-        />
-      </div>
-      {changed && !busy && (
-        <div className="row">
-          <Button size="sm" variant="primary" onClick={() => void commit()}>
-            Salva piatto
-          </Button>
-          <span className="muted">Modifiche non salvate</span>
+          {error != null && (
+            <Banner tone="err" role="alert">
+              {error instanceof Error && !(error instanceof ApiError)
+                ? error.message
+                : errorMessage(error)}
+            </Banner>
+          )}
+          <WarningList warnings={warns} inline />
         </div>
       )}
-      {error != null && (
+      {error != null && !open && (
         <Banner tone="err" role="alert">
           {error instanceof Error && !(error instanceof ApiError)
             ? error.message
             : errorMessage(error)}
         </Banner>
       )}
-      <WarningList warnings={plan?.warnings} inline />
       {confirmDel && (
         <ConfirmDialog
           title="Rimuovere il piatto?"
@@ -776,9 +885,9 @@ function AddDish({
     );
   };
   return (
-    <div className="add-dish card-lite" role="group" aria-label="Aggiungi un piatto">
-      <h3>Aggiungi un piatto</h3>
-      <div className="grid-2">
+    <section className="pl-add" role="group" aria-label="Aggiungi un piatto">
+      <h3 className="pl-sechead">Aggiungi un piatto</h3>
+      <div className="pl-group pl-add-rows">
         <SelectField
           label="Portata"
           value={course}
@@ -790,10 +899,12 @@ function AddDish({
             </option>
           ))}
         </SelectField>
-        <RecipePicker sid={sid} recipes={recipes} course={course} onPick={(r) => void add(r)} />
+        <div className="pl-picker">
+          <RecipePicker sid={sid} recipes={recipes} course={course} onPick={(r) => void add(r)} />
+        </div>
       </div>
-      {busy && <p className="muted">Aggiunta in corso…</p>}
+      {busy && <p className="pl-note">Aggiunta in corso…</p>}
       {error != null && <FormError error={error} />}
-    </div>
+    </section>
   );
 }
