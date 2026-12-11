@@ -12,6 +12,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, IconButton } from "../../components/ui";
 import { cycleDayFor } from "../../lib/cycles";
 import type { MenuCycle, Service } from "../../api/types";
+import { plural } from "../../lib/plural";
 
 /** Elenco dei giorni della settimana con indicazione del giorno del ciclo. */
 export function DayList({
@@ -83,13 +84,13 @@ export function DayList({
                 className={`day ${selected ? "selected" : ""} ${d === today ? "today" : ""}`}
                 aria-current={selected ? "date" : undefined}
                 onClick={() => onDate(d)}
-                aria-label={`${formatDateLong(d)}${cd ? `, giorno ${cd} del ciclo` : ""}, ${dishes} piatti`}
+                aria-label={`${formatDateLong(d)}${cd ? `, giorno ${cd} del ciclo` : ""}, ${plural(dishes, "piatto", "piatti")}`}
               >
                 <span className="day-wd">{WEEKDAYS_SHORT[weekdayIndex(d)]}</span>
                 <span className="day-num">{parseISO(d).getDate()}</span>
                 <span className="day-cycle">{cd ? `G${cd}` : ""}</span>
                 <span className={`day-count ${dishes > 0 ? "has" : ""}`}>
-                  {dishes > 0 ? `${dishes} piatti` : "vuoto"}
+                  {dishes > 0 ? plural(dishes, "piatto", "piatti") : "vuoto"}
                 </span>
               </button>
             </li>

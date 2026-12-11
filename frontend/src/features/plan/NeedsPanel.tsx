@@ -14,6 +14,7 @@ import { useIdempotentAction } from "../../lib/idempotency";
 import { errorMessage } from "../../api/client";
 import { NeedItem } from "./NeedItem";
 import { WarningList } from "./WarningList";
+import { pick, plural } from "../../lib/plural";
 
 export type PlanQuery = {
   data?: PlanResult;
@@ -149,8 +150,9 @@ export function NeedsPanel({
           </div>
           {t.notOrderable > 0 && (
             <Banner tone="warn">
-              {t.notOrderable} ingredienti non sono ordinabili (senza fornitore/confezione o con
-              unità incompatibili): evidenziati sotto.
+              {plural(t.notOrderable, "ingrediente", "ingredienti")}{" "}
+              {pick(t.notOrderable, "non è ordinabile", "non sono ordinabili")}: senza fornitore o
+              confezione, o con unità incompatibili.
             </Banner>
           )}
           <WarningList warnings={plan.warnings} />
@@ -200,7 +202,7 @@ function NeedGroup({
         <span className="need-card-main">
           <h3>{name}</h3>
           <span className="muted">
-            {items.length} {items.length === 1 ? "prodotto" : "prodotti"}
+            {plural(items.length, "prodotto", "prodotti")}
             {known ? ` · ${formatMoney(String(cost.total))}` : ""}
             {known && !cost.complete ? " (parziale)" : ""}
           </span>
@@ -260,7 +262,7 @@ function DeliveryRow({
         )}
       </div>
       <p className="delivery-sub">
-        {d.lines} {d.lines === 1 ? "prodotto" : "prodotti"}
+        {plural(d.lines, "prodotto", "prodotti")}
         {d.estimated_cost !== null && d.cost_complete ? ` · ${formatMoney(d.estimated_cost)}` : ""}
       </p>
       <div className="delivery-action">
@@ -311,7 +313,17 @@ export function SupplierSummary({
     planApi.generateOrders(sid, { date_from: from, date_to: to, supplier: supplierId }, key),
   );
   const plan = query.data;
-  const existing = useOrders(sid, { supplier: supplierId });
+  // solo gli ordini con consegna nell'intervallo delle consegne visibili (non tutto lo storico)
+  const deliveryDates = (plan?.suppliers ?? []).flatMap((x) =>
+    x.deliveries.map((d) => d.delivery_date),
+  );
+  const dFrom = deliveryDates.length ? deliveryDates.reduce((a, b) => (a < b ? a : b)) : undefined;
+  const dTo = deliveryDates.length ? deliveryDates.reduce((a, b) => (a > b ? a : b)) : undefined;
+  const existing = useOrders(
+    sid,
+    { supplier: supplierId, date_from: dFrom, date_to: dTo },
+    dFrom !== undefined,
+  );
   const orderFor = (supplier: number, delivery: string) =>
     (existing.data ?? []).find(
       (o) => o.supplier === supplier && o.delivery_date === delivery && o.status !== "annullato",

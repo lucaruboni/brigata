@@ -1,0 +1,429 @@
+/* ==========================================================================
+   Stile bianco e nero: righe nette, divisioni visibili, raggi minimi, nessuna ombra decorativa.
+   Gerarchia data da spessori, dimensioni e peso tipografico, non dal colore. Il colore resta solo
+   per il significato (errore, avviso, successo), sempre con icona o testo.
+   Questo file viene dopo gli altri: porta lo stile su tutti i componenti.
+   ========================================================================== */
+h1,
+h2,
+h3 {
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.page-title {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.page-header {
+  padding-bottom: var(--s3);
+  border-bottom: 3px solid var(--rule);
+}
+
+/* numeri, quantità ed etichette tecniche in mono */
+.stat-value,
+.totals .big,
+.day-num,
+.so-sub,
+.delivery-sub,
+.need-cost,
+.line-packs,
+.big,
+.service-settings .grid-3 > .field:first-child input {
+  font-family: var(--mono);
+  font-feature-settings: "zero";
+  letter-spacing: -0.02em;
+}
+.eyebrow,
+.stat-label,
+.totals .muted,
+.facts dt,
+.badge,
+.wizard-step-state,
+.day-wd,
+.day-count,
+.day-cycle,
+.save-status,
+.conn-pill,
+.demo-badge,
+.nav-item span {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+.nav-item span {
+  font-size: 0.625rem;
+}
+.badge {
+  border-radius: var(--r-chip);
+  box-shadow: 0 0 0 1px currentColor inset;
+  background: transparent;
+}
+
+/* pulsante primario: nero pieno con testo bianco (inverso in scuro) */
+.btn {
+  border-radius: var(--r-md);
+  min-height: var(--tap-lg);
+  font-weight: 700;
+}
+.btn-sm {
+  min-height: var(--tap);
+}
+.btn-primary {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-bg);
+    filter: brightness(1.25);
+  }
+}
+.btn-secondary {
+  background: var(--surface);
+  color: var(--label);
+  box-shadow: 0 0 0 1px var(--rule) inset;
+}
+.btn-ghost {
+  color: var(--label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a {
+  color: var(--label);
+}
+
+/* righe nere per le strutture, grigio scuro per le righe delle liste */
+.app-header {
+  border-bottom: 1px solid var(--rule);
+}
+.tabbar {
+  border-top: 2px solid var(--rule);
+}
+.card,
+.supplier-card,
+.totals,
+.need-card-head,
+.supplier-summary .card-lite,
+.list,
+.need-list {
+  box-shadow: 0 0 0 1px var(--rule);
+  border-radius: var(--r-md);
+}
+.card-lite {
+  box-shadow: 0 0 0 1px var(--sep);
+}
+.list > li + li,
+.need-item + .need-item {
+  border-top: 1px solid var(--sep);
+}
+.table th {
+  border-bottom: 2px solid var(--rule);
+}
+.table td {
+  border-bottom: 1px solid var(--sep);
+}
+
+/* selezione: nero pieno con testo bianco (inverso in scuro) */
+.day.selected,
+.pill.on,
+.tab.active {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  box-shadow: none;
+}
+.day.selected .day-wd,
+.day.selected .day-cycle,
+.day.selected .day-num,
+.day.selected .day-count,
+.day.selected .day-count.has {
+  color: var(--primary-fg);
+}
+.pill {
+  border-radius: var(--r-chip);
+  box-shadow: 0 0 0 1px var(--rule) inset;
+  background: var(--surface);
+}
+.tabs {
+  box-shadow: 0 0 0 1px var(--rule) inset;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.tab {
+  border-radius: var(--r-sm);
+  font-weight: 650;
+}
+.nav-item.active,
+.nav-item[aria-current="page"] {
+  color: var(--label);
+  font-weight: 700;
+}
+.rail .nav-item.active {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+
+/* banner DEMO: segnaletica a strisce diagonali nere e bianche */
+.demo-strip {
+  background: repeating-linear-gradient(-45deg, #0b0b0b 0 10px, #ffffff 10px 20px);
+  min-height: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+.demo-badge {
+  background: #0b0b0b;
+  color: #ffffff;
+  padding: 2px 10px;
+  border: 1px solid #ffffff;
+  border-radius: var(--r-chip);
+  font-weight: 600;
+}
+
+/* link testuali: sottolineati */
+.link-btn,
+.page-header a:not(.btn),
+.field-hint a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Shell da app nativa ---------- */
+.rail .nav-item span {
+  letter-spacing: 0;
+  font-size: 0.59rem;
+}
+button,
+.btn,
+.tab,
+.pill,
+.nav-item,
+.day,
+.list-item,
+summary {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.list-item:active,
+.supplier-order-main:active,
+.need-card-head:active {
+  background: var(--fill);
+}
+@media (max-width: 839.98px) {
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  html,
+  body {
+    overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+.tabbar .nav-item.active svg,
+.tabbar .nav-item[aria-current="page"] svg {
+  fill: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* ---------- Interruttori stile iOS per le caselle di spunta ---------- */
+.check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--fill-2);
+  position: relative;
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease);
+  order: 2;
+  margin-left: auto;
+}
+.check input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform var(--dur-2) var(--spring);
+}
+.check input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+.check input[type="checkbox"]:checked::after {
+  transform: translateX(20px);
+}
+.check input[type="checkbox"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.check input[type="checkbox"]:disabled {
+  opacity: 0.45;
+}
+
+/* ---------- Navigazione a stack: push da destra, pop da sinistra ---------- */
+.route[data-dir="push"] {
+  animation: route-push var(--dur-3) var(--ease) backwards;
+}
+.route[data-dir="pop"] {
+  animation: route-pop var(--dur-3) var(--ease) backwards;
+}
+@keyframes route-push {
+  from {
+    opacity: 0.4;
+    transform: translateX(min(100vw, 64px));
+  }
+}
+@keyframes route-pop {
+  from {
+    opacity: 0.4;
+    transform: translateX(max(-100vw, -40px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route,
+  .route[data-dir] {
+    animation: none;
+  }
+}
+
+/* ---------- Righe con swipe: lo sfondo rivela l'azione ---------- */
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+}
+.swipe-fg {
+  position: relative;
+  background: var(--surface);
+  touch-action: pan-y;
+}
+.swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s5);
+  font-weight: 750;
+  font-size: 1rem;
+  background: var(--fill-2);
+  color: var(--label);
+  visibility: hidden;
+}
+.swipe-bg-right {
+  justify-content: flex-start;
+}
+.swipe-bg-left {
+  justify-content: flex-end;
+}
+.swipe-row[data-side="right"] .swipe-bg-right,
+.swipe-row[data-side="left"] .swipe-bg-left {
+  visibility: visible;
+}
+.swipe-row[data-armed="true"] .swipe-bg {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+.swipe-row[data-armed="true"] .swipe-bg.swipe-danger {
+  background: var(--err);
+  color: #fff;
+}
+.supplier-order .swipe-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+/* ---------- Form e modifiche a tutto schermo su telefono ---------- */
+@media (max-width: 699.98px) {
+  .dialog.dialog-wide {
+    height: 100dvh;
+    max-height: none;
+    width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .dialog.dialog-wide .dialog-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+  }
+  .dialog.dialog-wide .dialog-head {
+    border-bottom: 2px solid var(--rule);
+  }
+  .dialog.dialog-wide .dialog-foot {
+    border-top: 2px solid var(--rule);
+    padding-bottom: calc(var(--s3) + var(--safe-b));
+  }
+  .dialog.dialog-wide .dialog-foot .btn {
+    min-height: var(--tap-lg);
+  }
+}
+
+/* Impostazioni: righe stile "Impostazioni" con interruttore a destra */
+.service-row {
+  border-top: 1px solid var(--sep);
+  padding: var(--s1) 0;
+}
+.service-row .check {
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  min-height: var(--tap-lg);
+  font-weight: 600;
+}
+.service-row .check span {
+  flex: 1 1 auto;
+}
+.service-row .cell-field {
+  flex: 0 0 7rem;
+}
+
+.filter-check {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+/* Telefono: lo stato di salvataggio resta compatto, così «Riprova» non esce dallo schermo. */
+@media (max-width: 839.98px) {
+  .save-status {
+    font-family: var(--font);
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 650;
+    font-size: 0.75rem;
+    padding: 0 var(--s2);
+  }
+  .app-header-inner {
+    min-width: 0;
+  }
+  .app-header-inner .switcher {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 40%;
+  }
+  .status-cluster {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+}

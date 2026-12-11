@@ -17,7 +17,6 @@ body {
   letter-spacing: -0.011em;
   color: var(--label);
   background: var(--bg);
-  font-feature-settings: "cv11", "ss03";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

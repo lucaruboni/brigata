@@ -8,7 +8,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   CalendarDays,
   Carrot,
@@ -37,6 +37,13 @@ import {
 } from "../hooks/auth";
 import { HeaderProvider, useHeaderState } from "../hooks/header";
 import { usePullToRefresh } from "../hooks/pullToRefresh";
+import {
+  depthOf,
+  lastPathForTab,
+  sectionOf,
+  useEdgeSwipeBack,
+  useStackNavigation,
+} from "../hooks/stackNav";
 import { SaveProvider, useSave } from "../hooks/save";
 import { WIDE_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import { ConnectionBanner, ConnectionPill } from "./ConnectionBanner";
@@ -213,12 +220,26 @@ function Header({ sid, wide }: { sid: number | null; wide: boolean }) {
 }
 
 function NavItems({ items, sid }: { items: NavDef[]; sid: number }) {
+  const navigate = useNavigate();
+  const loc = useLocation();
+  // Come una tab bar nativa: toccando un'altra scheda si torna dove la si era lasciata;
+  // toccando quella attiva si torna alla sua radice (comportamento standard del link).
+  const onTab = (e: MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (sectionOf(loc.pathname) === to) return;
+    const last = lastPathForTab(sid, to);
+    if (last && depthOf(last.split("?")[0]) > 1) {
+      e.preventDefault();
+      navigate(last, { state: { restore: true } });
+    }
+  };
   return (
     <>
       {items.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={`/s/${sid}/${to}`}
+          onClick={(e) => onTab(e, to)}
           className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
         >
           <Icon aria-hidden="true" strokeWidth={2} />
@@ -317,6 +338,8 @@ function Shell() {
   // Il wizard di onboarding è a tutto schermo: niente header né navigazione.
   const fullscreen = /\/benvenuto\/?$/.test(loc.pathname);
   const hasNav = sid !== null && !fullscreen;
+  const dir = useStackNavigation(sid);
+  useEdgeSwipeBack(!wide && depthOf(loc.pathname) > 1);
   return (
     <div className="app" data-nav={hasNav || undefined}>
       <a href="#main" className="skip-link">
@@ -327,7 +350,7 @@ function Shell() {
         {!fullscreen && <Header sid={sid} wide={wide} />}
         {!fullscreen && <ConnectionBanner />}
         <main id="main" className="app-main">
-          <div className="route" key={loc.pathname}>
+          <div className="route" key={loc.pathname} data-dir={dir}>
             <Outlet />
           </div>
         </main>

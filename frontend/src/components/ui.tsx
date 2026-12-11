@@ -341,7 +341,7 @@ export function TextField({
 }: BaseProps & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <Field label={label} error={error} hint={hint} required={required} className={className}>
-      {(p) => <input type="text" {...p} {...rest} />}
+      {(p) => <input type="text" enterKeyHint="next" {...p} {...rest} />}
     </Field>
   );
 }
@@ -402,6 +402,7 @@ export function DecimalField({
           <input
             type="text"
             inputMode={integer ? "numeric" : "decimal"}
+            enterKeyHint="done"
             autoComplete="off"
             value={value}
             disabled={disabled}

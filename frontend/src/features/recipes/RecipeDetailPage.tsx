@@ -18,6 +18,7 @@ import { keys } from "../../hooks/queries";
 import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/decimal";
 import { RecipeForm } from "../shared/RecipeForm";
+import { plural, pluralWord } from "../../lib/plural";
 
 export function RecipeDetailPage() {
   const { sid, canWrite } = useStructure();
@@ -85,7 +86,7 @@ export function RecipeDetailPage() {
                 onSaved={(r, i) => {
                   setBase(undefined);
                   setInfo(
-                    `Salvato: ora la versione corrente è la n. ${r.current_version.number}.${i && i.updated_service_dishes > 0 ? ` Aggiornati ${i.updated_service_dishes} piatti nei servizi futuri.` : ""}`,
+                    `Salvato: ora la versione corrente è la n. ${r.current_version.number}.${i && i.updated_service_dishes > 0 ? ` ${pluralWord(i.updated_service_dishes, "Aggiornato", "Aggiornati")} ${plural(i.updated_service_dishes, "piatto", "piatti")} nei servizi futuri.` : ""}`,
                   );
                   void q.refetch();
                   void versions.refetch();
@@ -112,7 +113,8 @@ export function RecipeDetailPage() {
                           }
                         >
                           <p className="muted">
-                            {formatNumber(v.reference_portions)} porzioni
+                            {formatNumber(v.reference_portions)}{" "}
+                            {pluralWord(Number(v.reference_portions), "porzione", "porzioni")}
                             {v.quantities_approximate ? " · quantità indicative" : ""}
                           </p>
                           <ul>

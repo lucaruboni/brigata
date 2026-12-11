@@ -15,6 +15,7 @@ import { ApplyCycleDialog } from "../plan/ServiceDialogs";
 import { CycleDialog } from "./CycleForm";
 import { CycleGrid } from "./CycleGrid";
 import { KINDS } from "./kinds";
+import { plural } from "../../lib/plural";
 
 export function CycleDetailPage() {
   const { sid, canWrite } = useStructure();
@@ -68,7 +69,8 @@ export function CycleDetailPage() {
                   <Badge tone="err">non attivo</Badge>
                 )}
                 <span className="muted">
-                  {cycle.length_days} giorni · il giorno 1 è il {formatDateShort(cycle.start_date)}
+                  {plural(cycle.length_days, "giorno", "giorni")} · il giorno 1 è il{" "}
+                  {formatDateShort(cycle.start_date)}
                 </span>
               </div>
               {cycle.notes && <p>{cycle.notes}</p>}

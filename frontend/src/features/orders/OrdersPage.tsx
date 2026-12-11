@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { Order, OrderStatus } from "../../api/types";
-import { ChevronRight, ClipboardList, Plus } from "lucide-react";
+import { ChevronRight, ClipboardList, Plus, Send } from "lucide-react";
 import {
   Badge,
   Banner,
@@ -20,6 +20,8 @@ import { useOrders, useSuppliers } from "../../hooks/queries";
 import { formatDateShort } from "../../lib/dates";
 import { formatMoney } from "../../lib/decimal";
 import { ORDER_STATUS_LABEL } from "../../lib/labels";
+import { SwipeRow } from "../../components/Swipe";
+import { plural } from "../../lib/plural";
 import { ManualOrderDialog } from "./ManualOrderDialog";
 import { BatchPdfButton, DraftPdfButton, OrderPrimaryAction } from "./OrderSend";
 
@@ -158,33 +160,7 @@ export function OrdersPage() {
             <h2>{g.name}</h2>
             <ul className="supplier-orders">
               {g.orders.map((o) => (
-                <li key={o.id} className="supplier-order">
-                  <Link to={`/s/${sid}/ordini/${o.id}`} className="supplier-order-main">
-                    <span className="so-delivery">Consegna {formatDateShort(o.delivery_date)}</span>
-                    <span className="so-sub">
-                      Ordine n. {o.id} · {o.lines.length}{" "}
-                      {o.lines.length === 1 ? "prodotto" : "prodotti"}
-                      {o.estimated_total !== null && o.total_complete
-                        ? ` · ${formatMoney(o.estimated_total)}`
-                        : ""}
-                    </span>
-                    <span className="order-badges">
-                      <StatusBadge status={o.status} />
-                      {o.deadline_passed && o.status === "bozza" && (
-                        <Badge tone="err">Termine superato</Badge>
-                      )}
-                      {o.send_date && o.status === "bozza" && !o.deadline_passed && (
-                        <Badge>entro {formatDateShort(o.send_date)}</Badge>
-                      )}
-                      {o.generated ? null : <Badge>manuale</Badge>}
-                    </span>
-                    <ChevronRight className="so-chevron" size={20} aria-hidden="true" />
-                  </Link>
-                  <div className="supplier-order-actions">
-                    <OrderPrimaryAction sid={sid} order={o} />
-                    {o.status === "bozza" && <DraftPdfButton sid={sid} order={o} />}
-                  </div>
-                </li>
+                <OrderRow key={o.id} sid={sid} o={o} />
               ))}
             </ul>
           </section>
@@ -192,5 +168,64 @@ export function OrdersPage() {
       </div>
       {creating && <ManualOrderDialog sid={sid} onClose={() => setCreating(false)} />}
     </div>
+  );
+}
+
+/** Una consegna di un fornitore: tocco per il dettaglio, swipe a destra per inviare, a sinistra per aprire. */
+function OrderRow({ sid, o }: { sid: number; o: Order }) {
+  const navigate = useNavigate();
+  const ref = useRef<HTMLLIElement>(null);
+  const sendable = o.status !== "annullato";
+  return (
+    <li className="supplier-order" ref={ref}>
+      <SwipeRow
+        right={
+          sendable
+            ? {
+                label: o.status === "bozza" ? "Conferma e invia" : "Invia al fornitore",
+                icon: <Send size={22} aria-hidden="true" />,
+                tone: "positive",
+                // stessa azione del pulsante visibile: se serve conferma, il pulsante la chiede
+                onTrigger: () =>
+                  ref.current
+                    ?.querySelector<HTMLButtonElement>(".supplier-order-actions .btn-primary")
+                    ?.click(),
+              }
+            : undefined
+        }
+        left={{
+          label: "Apri",
+          icon: <ChevronRight size={22} aria-hidden="true" />,
+          onTrigger: () => navigate(`/s/${sid}/ordini/${o.id}`),
+        }}
+      >
+        <div className="swipe-content">
+          <Link to={`/s/${sid}/ordini/${o.id}`} className="supplier-order-main">
+            <span className="so-delivery">Consegna {formatDateShort(o.delivery_date)}</span>
+            <span className="so-sub">
+              Ordine n. {o.id} · {plural(o.lines.length, "prodotto", "prodotti")}
+              {o.estimated_total !== null && o.total_complete
+                ? ` · ${formatMoney(o.estimated_total)}`
+                : ""}
+            </span>
+            <span className="order-badges">
+              <StatusBadge status={o.status} />
+              {o.deadline_passed && o.status === "bozza" && (
+                <Badge tone="err">Termine superato</Badge>
+              )}
+              {o.send_date && o.status === "bozza" && !o.deadline_passed && (
+                <Badge>entro {formatDateShort(o.send_date)}</Badge>
+              )}
+              {o.generated ? null : <Badge>manuale</Badge>}
+            </span>
+            <ChevronRight className="so-chevron" size={20} aria-hidden="true" />
+          </Link>
+          <div className="supplier-order-actions">
+            <OrderPrimaryAction sid={sid} order={o} />
+            {o.status === "bozza" && <DraftPdfButton sid={sid} order={o} />}
+          </div>
+        </div>
+      </SwipeRow>
+    </li>
   );
 }

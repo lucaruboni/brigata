@@ -16,6 +16,7 @@ import { useRecipes } from "../../hooks/queries";
 import { formatNumber } from "../../lib/decimal";
 import { COURSES, COURSE_SINGULAR } from "../../lib/labels";
 import type { Course } from "../../api/types";
+import { plural, pluralWord } from "../../lib/plural";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -65,9 +66,15 @@ export function RecipesPage() {
                 key={r.id}
                 to={`/s/${sid}/ricette/${r.id}`}
                 title={r.name}
-                sub={`${COURSE_SINGULAR[r.category]} · versione ${r.current_version?.number ?? "—"} · ${
-                  r.current_version?.lines.length ?? 0
-                } ingredienti · ${formatNumber(r.current_version?.reference_portions)} porzioni`}
+                sub={`${COURSE_SINGULAR[r.category]} · versione ${r.current_version?.number ?? "—"} · ${plural(
+                  r.current_version?.lines.length ?? 0,
+                  "ingrediente",
+                  "ingredienti",
+                )} · ${formatNumber(r.current_version?.reference_portions)} ${pluralWord(
+                  Number(r.current_version?.reference_portions),
+                  "porzione",
+                  "porzioni",
+                )}`}
                 end={
                   <>
                     {r.current_version?.quantities_approximate && (

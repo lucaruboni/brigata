@@ -67,7 +67,7 @@
 .choice-card .choice-icon {
   width: 56px;
   height: 56px;
-  border-radius: 18px;
+  border-radius: var(--r-md);
   display: grid;
   place-items: center;
   background: var(--accent-soft);
@@ -252,7 +252,7 @@
   min-height: 76px;
   padding: var(--s2) 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--shadow-1);
   font: inherit;

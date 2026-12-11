@@ -9,6 +9,7 @@ import {
   NOT_AVAILABLE,
 } from "../../lib/decimal";
 import { SERVICE_LABEL } from "../../lib/labels";
+import { pluralWord } from "../../lib/plural";
 import { WarningList } from "./WarningList";
 
 const hasCode = (item: PlanItem, code: string) => item.warnings?.some((w) => w.code === code);
@@ -38,7 +39,7 @@ export function NeedItem({ item }: { item: PlanItem }) {
                 <>
                   {" "}
                   = <strong>{formatNumber(item.packs)}</strong>{" "}
-                  {Number(item.packs) === 1 ? "confezione" : "confezioni"}
+                  {pluralWord(Number(item.packs), "confezione", "confezioni")}
                 </>
               )}
             </span>

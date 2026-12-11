@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { plan as planApi, services as servicesApi } from "../../api/resources";
@@ -7,6 +7,8 @@ import { Banner, ErrorBox, Spinner } from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
 import { useHeaderTitle } from "../../hooks/header";
+import { WIDE_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
+import { useHorizontalSwipe } from "../../components/Swipe";
 import { keys, useCycles, useRecipes, useSettings, useSuppliers } from "../../hooks/queries";
 import { addDays, isISODate, todayISO, weekStart } from "../../lib/dates";
 import { SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
@@ -85,6 +87,26 @@ export function PlanPage() {
 
   useHeaderTitle("Pianifica");
 
+  // Swipe su telefono (con le stesse azioni sempre disponibili nei pulsanti visibili):
+  // in «Menu» scorre i giorni; in «Fabbisogni» e «Ordini» passa alla vista accanto.
+  const wide = useMediaQuery(WIDE_QUERY);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const viewIdx = VIEWS.findIndex((v) => v.id === view);
+  useHorizontalSwipe(
+    gridRef,
+    {
+      onLeft: () =>
+        view === "menu"
+          ? update({ data: addDays(date, 1) })
+          : viewIdx < VIEWS.length - 1 && update({ vista: VIEWS[viewIdx + 1].id }),
+      onRight: () =>
+        view === "menu"
+          ? update({ data: addDays(date, -1) })
+          : viewIdx > 0 && update({ vista: VIEWS[viewIdx - 1].id }),
+    },
+    !wide,
+  );
+
   return (
     <div className="plan">
       <div className="plan-top">
@@ -111,7 +133,7 @@ export function PlanPage() {
           ))}
         </div>
       </nav>
-      <div className="plan-grid" data-view={view}>
+      <div className="plan-grid" data-view={view} ref={gridRef}>
         <div className="plan-col plan-menu" data-col="menu">
           <DayList
             date={date}

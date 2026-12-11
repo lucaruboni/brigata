@@ -7,6 +7,7 @@ import { useCycles } from "../../hooks/queries";
 import { formatDateShort } from "../../lib/dates";
 import { CycleDialog } from "./CycleForm";
 import { KINDS } from "./kinds";
+import { plural } from "../../lib/plural";
 
 export function CyclesPage() {
   const { sid, canWrite } = useStructure();
@@ -52,8 +53,8 @@ export function CyclesPage() {
                   </span>
                 </div>
                 <p className="muted">
-                  {c.length_days} {c.length_days === 1 ? "giorno" : "giorni"} · parte il{" "}
-                  {formatDateShort(c.start_date)} · {c.dishes.length} piatti inseriti
+                  {plural(c.length_days, "giorno", "giorni")} · parte il{" "}
+                  {formatDateShort(c.start_date)} · {plural(c.dishes.length, "piatto", "piatti")}
                 </p>
               </li>
             ))}

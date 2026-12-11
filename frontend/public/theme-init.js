@@ -5,7 +5,7 @@
     var pref = localStorage.getItem("brigata-theme");
     if (pref === "light" || pref === "dark") {
       document.documentElement.setAttribute("data-theme", pref);
-      var color = pref === "dark" ? "#0b0c0b" : "#f2f2ee";
+      var color = pref === "dark" ? "#000000" : "#ffffff";
       var metas = document.querySelectorAll('meta[name="theme-color"]');
       for (var i = 0; i < metas.length; i++) {
         metas[i].setAttribute("content", color);

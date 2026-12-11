@@ -17,6 +17,7 @@ import { useSave, type SaveResult } from "../../hooks/save";
 import { addDays, formatDateShort } from "../../lib/dates";
 import { SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
 import { RecipeForm } from "../shared/RecipeForm";
+import { plural } from "../../lib/plural";
 
 function useRefreshPlan(sid: number) {
   const qc = useQueryClient();
@@ -129,6 +130,7 @@ export function DuplicateDialog({
   };
   return (
     <Dialog
+      wide
       title="Duplica servizio"
       onClose={onClose}
       footer={
@@ -215,6 +217,7 @@ export function DuplicateDayDialog({
   };
   return (
     <Dialog
+      wide
       title="Duplica giorno"
       onClose={onClose}
       footer={
@@ -311,6 +314,7 @@ export function ApplyCycleDialog({
   };
   return (
     <Dialog
+      wide
       title="Applica il ciclo a un periodo"
       onClose={onClose}
       footer={
@@ -365,7 +369,7 @@ export function ApplyCycleDialog({
           >
             {active.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} ({c.length_days} giorni)
+                {c.name} ({plural(c.length_days, "giorno", "giorni")})
               </option>
             ))}
           </SelectField>

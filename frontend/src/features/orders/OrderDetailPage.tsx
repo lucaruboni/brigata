@@ -164,8 +164,9 @@ export function OrderDetailPage() {
           o={o}
           to={action}
           onClose={() => setAction(null)}
-          onDone={() => {
+          onDone={(updated) => {
             setAction(null);
+            qc.setQueryData(keys.order(sid, id), updated);
             void q.refetch();
             refresh();
           }}

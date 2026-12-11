@@ -29,6 +29,7 @@ export function ManualOrderDialog({ sid, onClose }: { sid: number; onClose: () =
   };
   return (
     <Dialog
+      wide
       title="Nuova bozza manuale"
       onClose={onClose}
       footer={

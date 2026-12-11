@@ -127,6 +127,7 @@ export function QuickIngredientDialog({
 
   return (
     <Dialog
+      wide
       title="Nuovo ingrediente"
       onClose={onClose}
       footer={

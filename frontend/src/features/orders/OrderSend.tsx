@@ -11,7 +11,9 @@ import { useStructure } from "../../hooks/auth";
 import { keys } from "../../hooks/queries";
 import { useSave } from "../../hooks/save";
 import { formatDateShort } from "../../lib/dates";
+import { haptic } from "../../lib/haptics";
 import { fetchPdf, shareOrDownload, type ShareOutcome } from "../../lib/orderPdf";
+import { plural } from "../../lib/plural";
 
 export type TransitionTo = "confermato" | "inviato" | "bozza" | "annullato";
 
@@ -54,7 +56,7 @@ export function TransitionDialog({
   o: Order;
   to: TransitionTo;
   onClose: () => void;
-  onDone: () => void;
+  onDone: (updated: Order) => void;
   onReload: () => void;
 }) {
   const { save } = useSave();
@@ -73,7 +75,7 @@ export function TransitionDialog({
       }),
     );
     setBusy(false);
-    if (r.ok) onDone();
+    if (r.ok) onDone(r.data);
     else setError(r.error);
   };
   const conflict = error instanceof ApiError && error.kind === "conflict";
@@ -128,10 +130,22 @@ export function TransitionDialog({
   );
 }
 
-/** Aggiorna gli elenchi dopo un cambio di stato. */
+/**
+ * Aggiorna gli elenchi dopo un cambio di stato: l'ordine restituito dal server sostituisce subito
+ * quello in cache (la card cambia senza attendere), poi si ricarica per sicurezza.
+ */
 function useRefreshOrders(sid: number) {
   const qc = useQueryClient();
-  return () => {
+  return (updated?: Order) => {
+    if (updated) {
+      qc.setQueriesData<unknown>({ queryKey: keys.ordersAll(sid) }, (old: unknown) =>
+        Array.isArray(old)
+          ? old.map((o: Order) => (o.id === updated.id ? updated : o))
+          : old && typeof old === "object" && (old as Order).id === updated.id
+            ? updated
+            : old,
+      );
+    }
     void qc.invalidateQueries({ queryKey: keys.ordersAll(sid) });
     void qc.invalidateQueries({ queryKey: keys.planAll(sid) });
   };
@@ -163,9 +177,10 @@ export function useShare() {
     try {
       const file = await fetchPdf(url, fallbackName, { notFoundMessage });
       const outcome = await shareOrDownload(file, meta);
-      if (outcome === "shared") toast.show("Condivisione avviata");
+      if (outcome !== "cancelled") haptic("success");
+      if (outcome === "shared") toast.show("PDF condiviso");
       else if (outcome === "downloaded")
-        toast.show("PDF scaricato: allegalo al messaggio per il fornitore");
+        toast.show("PDF scaricato: allegalo alla mail o a WhatsApp");
       return outcome;
     } catch (e) {
       setError(e instanceof ApiError ? errorMessage(e) : "Non è stato possibile preparare il PDF.");
@@ -253,10 +268,10 @@ export function SendPdfButton({
             setMarking(false);
             setAsk(false);
           }}
-          onDone={() => {
+          onDone={(updated) => {
             setMarking(false);
             setAsk(false);
-            refresh();
+            refresh(updated);
           }}
           onReload={() => {
             setMarking(false);
@@ -292,8 +307,9 @@ export function ConfirmAndSendButton({
     setOpen(false);
     setError(null);
     if (confirmed) {
+      const done = confirmed;
       setConfirmed(null);
-      refresh();
+      refresh(done);
       onConfirmed?.();
     }
   };
@@ -304,8 +320,10 @@ export function ConfirmAndSendButton({
       api.transition(sid, order.id, { to: "confermato", row_version: order.row_version }),
     );
     setBusy(false);
-    if (r.ok) setConfirmed(r.data);
-    else setError(r.error);
+    if (r.ok) {
+      haptic("success");
+      setConfirmed(r.data);
+    } else setError(r.error);
   };
   const conflict = error instanceof ApiError && error.kind === "conflict";
   return (
@@ -462,7 +480,7 @@ export function BatchPdfButton({
             "ordini.pdf",
             {
               title: "Ordini ai fornitori",
-              text: `Ordini per ${usable.length} ${usable.length === 1 ? "fornitore" : "fornitori"}.`,
+              text: `Ordini per ${plural(usable.length, "fornitore", "fornitori")}.`,
             },
             "Nessun ordine da esportare.",
           )

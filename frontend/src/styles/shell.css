@@ -91,7 +91,7 @@
 .brand-lg img {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   box-shadow: var(--shadow-1);
 }
 .switcher {
@@ -102,7 +102,7 @@
   min-height: var(--tap);
   max-width: min(62%, 360px);
   padding: 0 var(--s3) 0 var(--s2);
-  border-radius: 24px;
+  border-radius: var(--r-lg);
   color: var(--label);
   font-weight: 650;
   font-size: 1rem;
@@ -124,7 +124,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -221,7 +221,7 @@
   gap: 6px;
   min-height: 32px;
   padding: 0 var(--s3);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   font-size: 0.8125rem;
   font-weight: 650;
   color: var(--label-2);
@@ -253,7 +253,7 @@
   gap: 6px;
   min-height: 32px;
   padding: 0 var(--s2);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   font-size: 0.8125rem;
   font-weight: 650;
 }
@@ -387,7 +387,7 @@
 .rail .nav-item {
   flex: none;
   min-height: 68px;
-  border-radius: 18px;
+  border-radius: var(--r-md);
   font-size: 0.75rem;
   transition:
     background-color var(--dur-2) ease,

@@ -45,9 +45,8 @@ export function IngredientsPage() {
       />
       <ReadOnlyNotice />
       <Banner tone="info">
-        Un <strong>ingrediente</strong> è la materia prima generica usata nelle ricette. I{" "}
-        <strong>prodotti</strong> sono gli articoli dei fornitori collegati: il calcolo usa il
-        prodotto preferito. Le alternative non vengono mai sostituite in automatico.
+        Il calcolo usa il <strong>prodotto preferito</strong>: le alternative non si sostituiscono
+        da sole.
       </Banner>
       <div className="split" data-detail={sel !== null}>
         <section className="card stack split-master">

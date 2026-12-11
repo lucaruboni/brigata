@@ -42,9 +42,7 @@ export function StockPage() {
     <div className="page">
       <PageHeader title="Scorte" />
       <Banner tone="info">
-        Conta quanto ne hai ora: il calcolo lo sottrae dal fabbisogno.{" "}
-        <strong>«Sconosciuta»</strong> significa mai contata (si parte da 0 con un avviso);{" "}
-        <strong>«0»</strong> significa contata e finita. Le due cose sono diverse.
+        <strong>«Sconosciuta»</strong> = mai contata. <strong>«0»</strong> = finita. Sono diverse.
       </Banner>
       <div className="toolbar">
         <SearchField label="Cerca ingrediente" value={q} onChange={setQ} />

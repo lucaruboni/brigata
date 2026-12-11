@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 export type ThemePref = "auto" | "light" | "dark";
 const KEY = "brigata-theme";
-const COLORS = { light: "#f2f2ee", dark: "#0b0c0b" } as const;
+const COLORS = { light: "#ffffff", dark: "#000000" } as const;
 
 const listeners = new Set<() => void>();
 
