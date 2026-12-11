@@ -28,7 +28,7 @@ def load_rows() -> list[dict[str, str]]:
 
 def test_csv_structure():
     rows = load_rows()
-    assert 200 <= len(rows) <= 260
+    assert 900 <= len(rows) <= 1200
     codes = [r["codice"] for r in rows]
     assert len(set(codes)) == len(codes)
     for row in rows:
@@ -56,8 +56,35 @@ def test_no_duplicate_names_or_synonyms():
 
 def test_required_entries_present():
     names = {normalize(r["nome"]) for r in load_rows()}
-    for expected in ["filetto di manzo", "pepe verde in salamoia", "panna da cucina", "senape di digione", "rucola"]:
-        assert expected in names
+    required = [
+        "filetto di manzo",
+        "pepe verde in salamoia",
+        "panna da cucina",
+        "senape di digione",
+        "rucola",
+        # voci aggiunte con la v1.0.0 del dataset
+        "mozzarella fior di latte",
+        "guanciale",
+        "semola di grano duro",
+        "farina 00 per pizza",
+        "radicchio di castelfranco",
+        "porcini",
+        "tartufo nero",
+        "cavolo nero",
+        "ricciola",
+        "polpo surgelato",
+        "pecorino toscano",
+        "prosciutto di parma",
+        "trofie",
+        "olio di sesamo",
+        "pasta fillo",
+        "marsala",
+        "gelatina in fogli",
+        "carta forno",
+        "burro monoporzione",
+    ]
+    for expected in required:
+        assert expected in names, expected
 
 
 @pytest.mark.django_db

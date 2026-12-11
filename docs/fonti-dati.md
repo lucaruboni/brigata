@@ -30,15 +30,21 @@ vincoli che si estendano al resto del progetto.
    utili agli acquisti, licenza chiaramente compatibile con l'AGPL-3.0 e redistribuibile nel repository.
    Le uniche chiaramente permissive (Wikidata, USDA: CC0) non sono adeguate nei contenuti; le più pertinenti
    come struttura (tassonomia Open Food Facts) hanno vincoli share-alike ODbL o licenza non verificata.
-2. **Catalogo originale e limitato** (245 voci) scritto da zero per Brigata: nomi generici senza marchi,
-   sinonimi controllati, categorie e unità decise dal team. Vedi `backend/apps/catalog/data/catalogo_ingredienti.csv`
-   e il comando `python manage.py load_catalog`. I dati sono forniti con la licenza del repository (AGPL-3.0)
-   salvo diversa decisione del coordinatore (domanda aperta: valutare CC0 per favorire il riuso).
+2. **Catalogo originale** scritto da zero per Brigata: nomi generici senza marchi, sinonimi controllati, categorie e
+   unità decise dal team. Alla prima versione erano 245 voci; con la v1.0.0 del dataset (2026-12-11) sono **1018**
+   (ING-0001...ING-1018; le prime 245 invariate per codice e nome), per coprire in modo equilibrato le 11 categorie.
+   Vedi `backend/apps/catalog/data/catalogo_ingredienti.csv` e il comando `python manage.py load_catalog`.
+   I dati sono forniti con la licenza del repository (AGPL-3.0) salvo diversa decisione del coordinatore
+   (domanda aperta: valutare CC0 per favorire il riuso).
 3. **Nessuna conoscenza esterna copiata**: nomi comuni italiani e sinonimi regionali sono lessico comune; non sono
    state copiate liste, ordinamenti o strutture da banche dati protette.
-4. **Evoluzione**: se in futuro si volesse arricchire con Wikidata (CC0) o con la tassonomia OFF, servirebbe prima una
-   verifica legale dei file specifici (per OFF: licenza della tassonomia) e un processo di revisione manuale. Non si
-   deve mai aggiungere automaticamente al catalogo ciò che gli utenti inseriscono nelle proprie strutture.
+4. **Evoluzione**: il catalogo è pubblicabile come dataset aperto a sé (`dataset/ingredienti/`: README, regole di
+   contribuzione, `validate.py`, export `ingredienti.json` generato dal CSV, CHANGELOG). La licenza del dataset
+   resta da decidere (proposta: CC0 1.0). Se in futuro si volesse arricchire con Wikidata (CC0) o con la tassonomia
+   OFF, servirebbe prima una verifica legale dei file specifici (per OFF: licenza della tassonomia) e un processo di
+   revisione manuale. Non si deve mai aggiungere automaticamente al catalogo ciò che gli utenti inseriscono nelle
+   proprie strutture. Il catalogo non contiene né conterrà dati su allergeni o sicurezza alimentare (vincolo di
+   prodotto).
 
 ## Regole interne del catalogo
 
@@ -52,9 +58,10 @@ vincoli che si estendano al resto del progetto.
 
 ## Attribuzioni
 
-- **Catalogo iniziale (`catalogo_ingredienti.csv`)**: contenuto originale del progetto Brigata; nessuna attribuzione
-  a terzi richiesta. Campo `source` = `brigata-originale`.
-- **Fonti esterne**: nessun dato di terzi è incluso nel repository alla data del 2026-12-09.
+- **Catalogo (`catalogo_ingredienti.csv`, 1018 voci alla v1.0.0)**: contenuto originale del progetto Brigata, compilato
+  a mano dal lessico comune italiano; nessuna attribuzione a terzi richiesta. Campo `source` = `brigata-originale`.
+  Wikidata (CC0) **non** è stato consultato né usato per la v1.0.0: nessun dato di terzi è incluso.
+- **Fonti esterne**: nessun dato di terzi è incluso nel repository alla data del 2026-12-11.
 - Se in futuro venissero incluse:
   - Open Food Facts: "Contiene dati di Open Food Facts (<https://openfoodfacts.org>), licenza ODbL 1.0; contenuti DbCL 1.0"
     e redistribuzione dei derivati sotto ODbL.
