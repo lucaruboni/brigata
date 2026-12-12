@@ -25,10 +25,25 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   dello stesso ingrediente presso altri fornitori, resa dell'ingrediente, ultimi codici del fornitore; nel fornitore
   giorni di consegna, anticipo, orario limite e minimo d'ordine più usati; nella ricetta quantità e unità usate per
   quell'ingrediente in altre ricette; nell'ordine manuale le prossime date di consegna del fornitore.
+- Ricettario con **preparazioni di base** (sotto-ricette): una ricetta può contenere un'altra ricetta a peso/volume
+  («400 g di Pasta frolla») o a dosi («1 dose»); il calcolo dei fabbisogni la espande e il «Perché» mostra il percorso
+  (es. «Crostata → Pasta frolla → Burro»). Cicli vietati, massimo 5 livelli. Righe non quantificate («q.b.», «una
+  presa») mostrate nel ricettario ma escluse dagli ordini, con avviso.
+- Procedimento con editor (grassetto, corsivo, sottolineato, elenchi, sottotitoli), salvato come HTML ristretto e
+  sanificato; foto delle ricette (ridimensionate, miniature, servite solo ai membri della struttura).
+- Pagina **Ricettario**: lettura a tutto schermo con indice, swipe tra le ricette e collegamenti alle basi;
+  esportazione in **Word (.docx)** e **PDF**; importazione da Word (sia un Word esportato da Brigata, con anteprima
+  delle differenze, sia un ricettario libero: titoli anche in caselle di testo, righe «Gr 250 di…», gruppi «Per la
+  frolla:» proposti come basi, prima immagine come foto, porzioni dal testo o stimate dal peso) e da **CSV** con
+  modello da scaricare e foglio da stampare.
+- Backup e ripristino includono l'archivio delle foto.
 
 ### Modificato
 - Fabbisogni senza costo stimato (né totale, né per riga o fornitore): al suo posto il numero di ingredienti da
   ordinare. I costi restano negli ordini.
+- Pianifica: Fabbisogni e Ordini uniti in un'unica vista «Da ordinare» (una riga per fornitore con consegna, termine
+  d'ordine e numero di prodotti; aperta mostra ogni consegna con la sua azione e gli ingredienti con le quantità di
+  quella consegna).
 - Pianifica: tolta la striscia dei giorni della settimana; restano «Oggi», frecce giorno prima/dopo e calendario.
 - Ordini e Fornitori nello stesso stile compatto di Pianifica: elenco ordini raggruppato per consegna o per
   fornitore (tabella su desktop, righe compatte su telefono), dettaglio ordine con metadati in una riga e righe in

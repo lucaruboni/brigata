@@ -33,7 +33,11 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      # Foto delle ricette (BRIGATA_MEDIA_ROOT=/data/media): da includere nei backup (scripts/backup.sh).
+      - media:/data/media
     restart: unless-stopped
 
 volumes:
   pgdata:
+  media:

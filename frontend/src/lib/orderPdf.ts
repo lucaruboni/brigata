@@ -33,13 +33,17 @@ function sanitizeFilename(name: string, fallback: string): string {
   return clean || fallback;
 }
 
-/** Scarica il PDF (stessa origine, con i cookie di sessione) e ne fa un `File`. */
-export async function fetchPdf(
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Scarica un documento (stessa origine, con i cookie di sessione) e ne fa un `File`. */
+async function fetchDocument(
   url: string,
   fallbackName: string,
+  kind: "pdf" | "docx",
   opts: { notFoundMessage?: string; fetchFn?: typeof fetch } = {},
 ): Promise<File> {
   const doFetch = opts.fetchFn ?? fetch;
+  const label = kind === "pdf" ? "PDF" : "documento Word";
   let res: Response;
   try {
     // niente header Accept: il backend (DRF) risponde 406 a «Accept: application/pdf»
@@ -68,15 +72,19 @@ export async function fetchPdf(
     throw new ApiError({
       kind: "http",
       status: res.status,
-      detail: detail || "Non è stato possibile preparare il PDF.",
+      detail: detail || `Non è stato possibile preparare il ${label}.`,
     });
   }
-  const type = res.headers.get("content-type") ?? "";
-  if (!type.toLowerCase().includes("application/pdf")) {
+  const type = (res.headers.get("content-type") ?? "").toLowerCase();
+  const expected = kind === "pdf" ? "application/pdf" : "wordprocessingml.document";
+  if (!type.includes(expected)) {
     throw new ApiError({
       kind: "http",
       status: res.status,
-      detail: "Il server non ha restituito un PDF: riprova tra poco.",
+      detail:
+        kind === "pdf"
+          ? "Il server non ha restituito un PDF: riprova tra poco."
+          : "Il server non ha restituito un documento Word: riprova tra poco.",
     });
   }
   let blob: Blob;
@@ -86,10 +94,32 @@ export async function fetchPdf(
     throw new ApiError({ kind: "network", status: 0, detail: "" });
   }
   if (blob.size === 0) {
-    throw new ApiError({ kind: "http", status: res.status, detail: "Il PDF risulta vuoto." });
+    throw new ApiError({
+      kind: "http",
+      status: res.status,
+      detail: kind === "pdf" ? "Il PDF risulta vuoto." : "Il documento risulta vuoto.",
+    });
   }
   const filename = filenameFromDisposition(res.headers.get("content-disposition"), fallbackName);
-  return new File([blob], filename, { type: "application/pdf" });
+  return new File([blob], filename, { type: kind === "pdf" ? "application/pdf" : DOCX_MIME });
+}
+
+/** Scarica il PDF (stessa origine, con i cookie di sessione) e ne fa un `File`. */
+export function fetchPdf(
+  url: string,
+  fallbackName: string,
+  opts: { notFoundMessage?: string; fetchFn?: typeof fetch } = {},
+): Promise<File> {
+  return fetchDocument(url, fallbackName, "pdf", opts);
+}
+
+/** Scarica un documento Word (.docx) allo stesso modo. */
+export function fetchDocx(
+  url: string,
+  fallbackName: string,
+  opts: { notFoundMessage?: string; fetchFn?: typeof fetch } = {},
+): Promise<File> {
+  return fetchDocument(url, fallbackName, "docx", opts);
 }
 
 /** Parti dell'ambiente del browser usate per condividere/scaricare (sostituibili nei test). */

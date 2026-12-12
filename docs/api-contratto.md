@@ -98,14 +98,153 @@ segnate; niente prezzi. Tipo sconosciuto → 400.
 
 ## Ricette — `/api/s/{sid}/recipes/`
 
-`Recipe`: `{id, name, category: "antipasto"|"primo"|"secondo"|"contorno"|"dessert"|"altro", active, row_version, current_version: RecipeVersion}`
-`RecipeVersion`: `{id, number, reference_portions, quantities_approximate, prep_notes, created_at, lines: [{id, ingredient, ingredient_name, quantity, unit, basis: "netto"|"lordo", note, sort}]}`
+Lettura: tutti i membri della struttura. Scrittura (creare, modificare, nuove versioni, foto, importazioni): amministratore
+e chef; l'operatore riceve 403. Chi non è membro della struttura riceve 404 (anche per foto ed esportazioni).
+Le preparazioni di base (pasta frolla, fondo bruno…) sono ricette normali con `is_base: true`, richiamabili da altre ricette.
 
-- `POST recipes/` `{name, category, reference_portions, quantities_approximate, prep_notes, lines: [...]}` → crea ricetta + versione 1.
-- `PATCH recipes/{id}/` campi `name, category, active` (non crea versioni).
-- `POST recipes/{id}/versions/` `{reference_portions, quantities_approximate, prep_notes, lines, apply_to_future: bool}` → crea versione N+1 (immutabile), diventa corrente. Se `apply_to_future`, i `ServiceDish` con data ≥ oggi che usano la ricetta passano alla nuova versione; i servizi passati e gli ordini confermati non cambiano. Risposta: `{recipe, updated_service_dishes: n}`.
-- `GET recipes/{id}/versions/` elenco versioni.
-- Una riga di ricetta con ingrediente di un'altra struttura → 400.
+### Oggetti
+
+`Recipe`:
+```json
+{"id": 12, "name": "Crostata alla confettura", "category": "dessert", "is_base": false, "active": true,
+ "row_version": 3, "photo_url": "/api/s/1/recipes/12/photo/?v=1767000000", "photo_updated_at": "2026-12-12T10:00:00Z",
+ "used_in": [{"id": 20, "name": "Torta della nonna"}], "current_version": {"...": "RecipeVersion"}}
+```
+- `category`: `antipasto|primo|secondo|contorno|dessert|altro`.
+- `photo_url`: `null` senza foto; altrimenti un percorso **relativo** protetto dalla sessione (non esiste alcun URL pubblico
+  `/media/`). Il parametro `v` cambia a ogni sostituzione e permette la cache del browser.
+- `used_in`: ricette (attive) la cui **versione corrente** usa questa come preparazione di base; `[]` per le altre.
+
+`RecipeVersion` (immutabile):
+```json
+{"id": 31, "number": 2, "reference_portions": "8.00", "quantities_approximate": false,
+ "procedure": "<p>Stendere la <strong>frolla</strong>.</p><ol><li>Cuocere</li></ol>",
+ "yield_quantity": "1000.0000", "yield_unit": "g",
+ "yield_computed": {"quantity": "750", "unit": "g"}, "yield_is_computed": false,
+ "created_at": "2026-12-12T10:00:00Z", "lines": [RecipeLine]}
+```
+- `procedure`: HTML ripulito dal server (vedi sotto). `prep_notes` non è più restituito.
+- `yield_quantity` / `yield_unit`: resa **dichiarata** di una dose (`g|kg|ml|l|pz`), sempre insieme o entrambi `null`.
+- `yield_computed`: `{quantity, unit}` oppure `null`. Se la resa non è dichiarata è la somma delle righe quando tutte
+  sono pesi (in g) o tutte volumi (in ml); `null` se ci sono pezzi, dosi o righe non quantificate. Se la resa è dichiarata
+  coincide con essa. `yield_is_computed` è `true` solo quando `yield_quantity` è `null` e `yield_computed` è calcolata
+  (l'interfaccia la mostra come «stimata»).
+
+`RecipeLine`:
+```json
+{"id": 77, "ingredient": 5, "ingredient_name": "Burro", "sub_recipe": null, "sub_recipe_name": null,
+ "quantity": "250.0000", "quantity_note": "", "unit": "g", "basis": "netto", "note": "", "sort": 0}
+{"id": 78, "ingredient": null, "ingredient_name": null, "sub_recipe": 12, "sub_recipe_name": "Pasta frolla",
+ "quantity": "400.0000", "quantity_note": "", "unit": "g", "basis": "netto", "note": "", "sort": 1}
+{"id": 79, "ingredient": 9, "ingredient_name": "Sale", "sub_recipe": null, "sub_recipe_name": null,
+ "quantity": null, "quantity_note": "un pizzico", "unit": "g", "basis": "netto", "note": "", "sort": 2}
+```
+- Una riga ha **o** `ingredient` **o** `sub_recipe` (mai entrambi, mai nessuno), vincolo anche nel database.
+- `unit`: `g|kg|ml|l|pz`, più `dose` **solo** per le righe con `sub_recipe` (1 dose = la ricetta di base com'è scritta,
+  con la sua resa). Per una base si può indicare anche una quantità in g/kg/ml/l: si divide per la resa della base.
+- `quantity: null` = riga **non quantificata**: richiede `quantity_note` (≤ 60 caratteri, es. «q.b.», «un pizzico»).
+  Non entra nei calcoli e il piano segnala `quantity_not_specified`.
+- `sub_recipe` di un'altra struttura → 400 (come `ingredient`).
+
+### Endpoint
+
+- `GET recipes/` elenco. Filtri: `?is_base=true|false`, `?q=testo` (nome, senza maiuscole/accenti), `?active=`, `?category=`.
+  Ogni elemento è una `Recipe` completa (compresa `current_version`).
+- `POST recipes/` `{name, category, is_base?, reference_portions, quantities_approximate?, procedure?, yield_quantity?, yield_unit?, lines: [...]}`
+  → 201, crea ricetta + versione 1. `prep_notes` è accettato solo in scrittura come alias **deprecato** di `procedure`
+  (testo semplice: diventa paragrafi).
+- `PATCH recipes/{id}/` campi `name, category, active, is_base` (non crea versioni). `PUT recipes/{id}/` → 405.
+- `POST recipes/{id}/versions/` `{reference_portions, quantities_approximate, procedure, yield_quantity, yield_unit, lines, apply_to_future}`
+  → versione N+1, diventa corrente. Se `apply_to_future`, i `ServiceDish` con data ≥ oggi passano alla nuova versione.
+  Risposta `{recipe, updated_service_dishes: n}`. `GET recipes/{id}/versions/` elenco versioni.
+- `DELETE recipes/{id}/` → 400 `{detail}` (testo italiano) se la ricetta è usata in cicli/servizi **o come base** da altre ricette (si disattiva invece).
+
+### Cicli e profondità delle basi
+Una ricetta non può contenere sé stessa, direttamente o attraverso altre basi, e la catena di basi ha al massimo
+**5 livelli**. In caso contrario → 400 con il percorso, per esempio:
+`{"lines": ["Una ricetta non può contenere sé stessa: Crostata → Pasta frolla → Crostata."]}` oppure
+`{"lines": ["Troppi livelli di preparazioni di base (massimo 5): A → B → C → D → E → F."]}`.
+Tutte le altre ricette della struttura sono considerate con la loro versione corrente.
+
+### `procedure` (HTML limitato)
+Solo i tag `p, br, strong, em, u, ul, ol, li, h3`, **senza attributi**; `b→strong`, `i→em`, `h1–h6→h3`, `div→p`;
+script, stili, link e immagini vengono rimossi dal server (`nh3`). Massimo 50 000 caratteri (il resto è troncato).
+Testo semplice senza tag → un paragrafo per riga vuota.
+
+### Foto — `recipes/{id}/photo/`
+- `PUT` multipart `file` (JPEG, PNG o WebP, ≤ 10 MB, limite di pixel configurabile): il server decodifica, ruota secondo
+  EXIF, **rimuove tutti i metadati**, ridimensiona il lato lungo a 1600 px (mai ingrandisce) e salva JPEG q82, più una
+  miniatura (lato lungo 320 px). Risposta: la `Recipe` aggiornata. Sostituire una foto cancella i vecchi file.
+  Errori 400 `{file: [...]}`: nessun file, formato non supportato, > 10 MB, troppi pixel, file non valido.
+- `GET` → `image/jpeg` (`Cache-Control: private, max-age=86400`); `?size=thumb` → miniatura (~320 px, creata al caricamento,
+  oppure al volo e conservata). `?size=` diverso da `thumb` → 400. Senza foto → 404.
+- `DELETE` → 204 (rimuove entrambi i file). Eliminare la ricetta rimuove i file.
+- Permessi: lettura a tutti i membri, `PUT`/`DELETE` a admin e chef. Le foto non sono mai pubbliche.
+
+### Esportazione — `GET recipes/ricettario/`
+`?formato=pdf|docx` (predefinito `pdf`) `[&ids=1,2,3][&categoria=dessert][&basi=1]` → allegato
+`ricettario-<struttura>.pdf|.docx` (`Cache-Control: no-store`). Senza filtri: tutte le ricette attive in ordine alfabetico.
+`basi=1` solo le preparazioni di base; gli `ids` di altre strutture sono ignorati. Parametri non validi → 400.
+Contenuto: copertina, indice, **una ricetta per pagina** con categoria, porzioni (con «indicative» se `quantities_approximate`), resa della dose, foto,
+righe (le basi con «vedi pag. N» nel PDF e «vedi «Nome»» con collegamento nel DOCX), procedimento formattato e «Usata in: …».
+Il PDF è deterministico (`invariant=1`), in bianco e nero. Il DOCX usa Titolo 1 per ogni ricetta, con un segnalibro
+`brigata_r<ID>` che permette la **reimportazione senza ambiguità**.
+
+### Importazione da Word — `POST recipes/import-docx/`
+Multipart `file` (.docx, ≤ 80 MB), `overrides` (JSON, facoltativo), `?dry_run=1` (o campo `dry_run`).
+Due modalità riconosciute automaticamente (`mode` nella risposta: `brigata|libero|misto`):
+- **Brigata**: documento esportato da Brigata (segnalibri `brigata_r<ID>`): aggiorna le ricette per id con una **nuova
+  versione** e mostra le differenze; ciò che non è cambiato resta `unchanged`. Un id che non appartiene alla struttura
+  è un errore della ricetta (mai sovrascrive altre strutture).
+- **Libero**: ricettario scritto a mano. Regole deterministiche (nessuna IA): titoli anche in caselle di testo/WordArt,
+  righe «Gr 250 di farina», «N° 3 uova», «Kg 1», «Lt 0,5», «½ bustina (8 gr circa)», «q.b.»/«un pizzico» (non
+  quantificate), gruppi «Per la crema:» (proposti come **preparazioni di base** nuove o collegate a una base esistente con
+  lo stesso nome), procedimento con formattazione, prima immagine = foto. Porzioni dal testo («Per 4 persone»); se
+  assenti **stima** `max(1, round(grammi totali / 100))`, segnalata (`portions_source: "estimated"`,
+  `quantities_approximate: true`, «stimate dal peso»). Le righe non riconosciute vanno in «Da sistemare» nel procedimento.
+- Ingredienti: abbinati prima alla struttura (nome, sinonimi, radice), poi al catalogo comune, altrimenti nuovi.
+- Limiti: 300 MB decompressi, 2000 parti, percorsi assoluti/`..` rifiutati, XML senza entità esterne (`defusedxml`),
+  ≤ 400 ricette per file. File non valido → 400 `{file: [...]}`.
+
+`overrides`: `{"<key>": {"title"?: str, "portions"?: n, "is_base"?: bool, "skip"?: bool}}` con le `key` dell'anteprima.
+Saltare una base proposta riporta le sue righe nella ricetta madre.
+
+Risposta (anteprima e conferma hanno la stessa forma; con `dry_run` non si scrive nulla):
+```json
+{"dry_run": true, "mode": "libero", "created": 3, "updated": 0, "unchanged": 0, "bases_created": 1,
+ "ingredients_created": 8, "skipped_sections": 0, "errors": [{"recipe": "…", "message": "…"}],
+ "recipes": [{"key": "r1", "title": "Torta di prova", "action": "create|update|unchanged|skip|error",
+   "recipe_id": null, "is_base": false, "proposed_for": null, "portions": "8", "portions_source": "text|estimated|base|document|csv|default",
+   "portions_note": "", "quantities_approximate": false, "photo": true,
+   "lines": [{"text": "Gr 250 di farina", "status": "ok|new_ingredient|catalog|not_quantified|sub_recipe|unparsed",
+              "ingredient": "Farina", "match": "ok|catalog|new_ingredient", "quantity": "250", "unit": "g",
+              "quantity_note": "", "note": "", "sub_recipe": null, "message": ""}],
+   "procedure_preview": "…", "warnings": [],
+   "diff": null | {"lines_added": ["…"], "lines_removed": ["…"],
+                   "lines_changed": [{"ingredient": "Farina", "before": "250 g Farina", "after": "300 g Farina"}],
+                   "procedure_changed": true, "portions": {"from": "8", "to": "10"} | null, "yield_changed": false}}]}
+```
+`created` conta anche le basi create (`bases_created` è il sottoinsieme). Con la conferma ogni ricetta è salvata in una
+transazione propria; le ricette con errori non bloccano le altre. La foto è impostata solo se la ricetta non ne ha già una.
+La conferma registra un evento di audit.
+
+### Importazione da CSV — `POST recipes/import-csv/`
+Multipart `file` (≤ 2 MB; UTF-8 o Windows-1252; separatore `;`, `,` o tab), `overrides`, `?dry_run=1`. Colonne:
+`ricetta;categoria;porzioni;base;resa;unita_resa;riga;quantita;unita;netto_lordo;nota;procedimento` (obbligatorie `ricetta`, `riga`).
+Una riga per ingrediente; la prima riga di ogni ricetta porta categoria, porzioni, base, resa e procedimento. Una `riga`
+che coincide con una ricetta del file (o già esistente) è una preparazione di base. Stessa risposta di `import-docx/` (senza `mode`).
+Gli errori di riga sono nell'elenco `errors`; le ricette valide vengono comunque importate.
+
+### Modello — `GET recipes/modello/?tipo=csv|pdf`
+`csv` (predefinito): UTF-8 con BOM, `;`, intestazioni dell'import e un esempio fittizio (pasta frolla come base e crostata
+che ne usa 400 g). `pdf`: scheda A4 da stampare con istruzioni ed esempio. Tipo sconosciuto → 400.
+
+### Piano: ricette con basi
+`GET plan/` espande le basi (fino a 5 livelli) nelle quantità degli ingredienti. Ogni `sources[]` mantiene i campi storici
+(`recipe_name` è il piatto) e aggiunge `recipe_id`, `via: [{recipe_id, recipe_name, quantity, unit, factor}]` (vuoto per
+le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `base_line_quantity`. Nuovi avvisi nel piano
+(`warnings: [{code, message}]`): `subrecipe_yield_missing`, `quantity_not_specified`, `subrecipe_invalid`
+(vedi `docs/calcolo-fabbisogni.md`).
 
 ## Menu ciclici — `/api/s/{sid}/cycles/`
 

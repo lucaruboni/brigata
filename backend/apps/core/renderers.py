@@ -31,5 +31,28 @@ class CsvRenderer(BaseRenderer):
         return data if isinstance(data, bytes) else b""
 
 
+class DocxRenderer(BaseRenderer):
+    media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    format = "docx"
+    charset = None
+    render_style = "binary"
+
+    def render(self, data: Any, accepted_media_type: str | None = None, renderer_context: Any = None) -> bytes:
+        return data if isinstance(data, bytes) else b""
+
+
+class ImageRenderer(BaseRenderer):
+    media_type = "image/*"
+    format = "jpg"
+    charset = None
+    render_style = "binary"
+
+    def render(self, data: Any, accepted_media_type: str | None = None, renderer_context: Any = None) -> bytes:
+        return data if isinstance(data, bytes) else b""
+
+
 PDF_RENDERERS = [PdfRenderer, JSONRenderer]
+# Le risposte JSON (anche gli errori) restano prime: i client che non indicano un tipo ricevono JSON.
+IMAGE_RENDERERS = [JSONRenderer, ImageRenderer]
+RICETTARIO_RENDERERS = [PdfRenderer, DocxRenderer, JSONRenderer]
 FILE_RENDERERS = [PdfRenderer, CsvRenderer, JSONRenderer]

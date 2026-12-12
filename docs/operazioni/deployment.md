@@ -52,14 +52,16 @@ curl http://127.0.0.1:8000/healthz
 4. Record DNS A/AAAA del dominio verso il server.
 5. Avvio: `docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app up -d --build`.
    Caddy ottiene e rinnova i certificati HTTPS da solo (`docker/Caddyfile`), applica la Content Security
-   Policy e limita le richieste a 5 MB. All'avvio il container esegue le migrazioni e `createcachetable`
+   Policy e limita le richieste a 5 MB (85 MB solo per l'importazione di un ricettario Word e per le foto delle
+   ricette). Le foto stanno nel volume Docker `media` (`/data/media`, variabile `BRIGATA_MEDIA_ROOT`). All'avvio il container esegue le migrazioni e `createcachetable`
    (la cache su database condivide tra i worker i limiti di frequenza su accesso e membri).
    Con `DJANGO_DEBUG=0` l'app rifiuta di partire con una `DJANGO_SECRET_KEY` corta o d'esempio.
 6. Primo amministratore: registrati dall'app; l'admin Django (`/<DJANGO_ADMIN_URL>`) richiede
    `docker compose exec app python manage.py createsuperuser`.
 7. Backup giornaliero (cron dell'utente di deploy):
    `0 3 * * * cd $DEPLOY_PATH && scripts/backup.sh && rclone copy backups remoto:brigata-backups`
-   (lo strumento di copia fuori dal server è a scelta). Test di ripristino mensile: `scripts/verify-restore.sh`.
+   (lo strumento di copia fuori dal server è a scelta). Il backup comprende anche le foto delle ricette
+   (`brigata-<data>-media.tar.gz`, vedi `backup-ripristino.md`). Test di ripristino mensile: `scripts/verify-restore.sh`.
 
 Per lo **staging** sulla stessa macchina usa un secondo checkout, un `.env` separato, il progetto compose
 `-p brigata-staging`, una porta e un sottodominio diversi. **Non usare mai dati reali in staging**: usa

@@ -10,7 +10,7 @@
       "number": 1,
       "reference_portions": "1.00",
       "quantities_approximate": true,
-      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "procedure": "<p>Ricetta di esempio: quantità indicative.</p>",
       "created_at": "2026-12-09T17:26:06.875241+01:00",
       "lines": [
         {
@@ -67,7 +67,7 @@
       "number": 1,
       "reference_portions": "10.00",
       "quantities_approximate": true,
-      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "procedure": "<p>Ricetta di esempio: quantità indicative.</p>",
       "created_at": "2026-12-09T17:26:06.893078+01:00",
       "lines": [
         {
@@ -134,7 +134,7 @@
       "number": 1,
       "reference_portions": "10.00",
       "quantities_approximate": true,
-      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "procedure": "<p>Ricetta di esempio: quantità indicative.</p>",
       "created_at": "2026-12-09T17:26:06.886476+01:00",
       "lines": [
         {
@@ -201,7 +201,7 @@
       "number": 1,
       "reference_portions": "10.00",
       "quantities_approximate": true,
-      "prep_notes": "Ricetta di esempio: quantità indicative.",
+      "procedure": "<p>Ricetta di esempio: quantità indicative.</p>",
       "created_at": "2026-12-09T17:26:06.899301+01:00",
       "lines": [
         {

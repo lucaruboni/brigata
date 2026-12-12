@@ -121,6 +121,12 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
+# Foto delle ricette: file in MEDIA_ROOT (volume dedicato in produzione, da includere nei backup).
+# Non c'è MEDIA_URL né un percorso /media/ pubblico: le foto si leggono solo dall'API, per i membri.
+MEDIA_ROOT = Path(os.environ.get("BRIGATA_MEDIA_ROOT", BASE_DIR / "media"))
+# Limite di pixel decodificati da Pillow (protezione da immagini «bomba»); 40 Mpx coprono le foto dei telefoni.
+BRIGATA_MAX_IMAGE_PIXELS = int(os.environ.get("BRIGATA_MAX_IMAGE_PIXELS", "40000000"))
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Sicurezza -------------------------------------------------------------
@@ -198,6 +204,7 @@ SPECTACULAR_SETTINGS = {
         "ServiceTypeEnum": "apps.core.models.ServiceType",
         "CourseEnum": "apps.core.models.Course",
         "UnitEnum": "apps.core.units.Unit",
+        "RecipeLineUnitEnum": "apps.recipes.models.LINE_UNIT_CHOICES",
         "PlanningModeEnum": "apps.core.models.PlanningMode",
     },
 }

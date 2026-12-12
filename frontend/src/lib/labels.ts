@@ -83,6 +83,9 @@ export const WARNING_LABEL: Record<string, string> = {
   service_in_past: "Servizio già passato: nessun ordine",
   price_missing: "Prezzo mancante: costo non calcolabile",
   approximate_quantities: "Quantità indicative nella ricetta",
+  subrecipe_yield_missing: "Resa della base mancante: riga non calcolata",
+  subrecipe_invalid: "Preparazione di base non valida: riga non calcolata",
+  quantity_not_specified: "Quantità non specificata (q.b.)",
 };
 
 /** Avvisi gravi (bloccanti per l'ordine) rispetto a quelli informativi. */

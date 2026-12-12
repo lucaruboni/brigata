@@ -260,4 +260,74 @@ export const api = {
   delete: <T = void>(path: string) => request<T>(path, { method: "DELETE" }),
   upload: <T>(path: string, form: FormData, params?: RequestOptions["params"]) =>
     request<T>(path, { method: "POST", form, params }),
+  /** Come `upload`, ma con avanzamento dell'invio (XMLHttpRequest: `fetch` non lo espone). */
+  uploadProgress: <T>(
+    path: string,
+    form: FormData,
+    opts: {
+      method?: "POST" | "PUT";
+      params?: RequestOptions["params"];
+      onProgress?: (fraction: number) => void;
+      signal?: AbortSignal;
+    } = {},
+  ) => uploadWithProgress<T>(path, form, opts),
 };
+
+/** Invio di un file con avanzamento. Stessi errori e stessa sessione/CSRF delle altre richieste. */
+async function uploadWithProgress<T>(
+  path: string,
+  form: FormData,
+  opts: {
+    method?: "POST" | "PUT";
+    params?: RequestOptions["params"];
+    onProgress?: (fraction: number) => void;
+    signal?: AbortSignal;
+  },
+): Promise<T> {
+  let token = getCookie("csrftoken");
+  if (!token) {
+    await ensureCsrf(true);
+    token = getCookie("csrftoken");
+  }
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(opts.method ?? "POST", buildUrl(path, opts.params));
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    if (token) xhr.setRequestHeader("X-CSRFToken", token);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) opts.onProgress?.(Math.min(1, e.loaded / e.total));
+    };
+    xhr.onerror = () => {
+      connection.reportNetworkError();
+      reject(new ApiError({ kind: "network", status: 0, detail: NETWORK_MESSAGE }));
+    };
+    xhr.onabort = () => reject(new DOMException("Annullato", "AbortError"));
+    xhr.onload = () => {
+      connection.reportRequestOk();
+      const ct = xhr.getResponseHeader("content-type") ?? "";
+      let body: unknown;
+      try {
+        body = ct.includes("json") ? JSON.parse(xhr.responseText) : xhr.responseText;
+      } catch {
+        body = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve((xhr.status === 204 ? undefined : body) as T);
+        return;
+      }
+      const err = toApiError(xhr.status, body);
+      if (err.kind === "unauthorized" || err.kind === "forbidden")
+        authListeners.forEach((l) => l());
+      reject(err);
+    };
+    if (opts.signal) {
+      if (opts.signal.aborted) {
+        reject(new DOMException("Annullato", "AbortError"));
+        return;
+      }
+      opts.signal.addEventListener("abort", () => xhr.abort(), { once: true });
+    }
+    xhr.send(form);
+  });
+}

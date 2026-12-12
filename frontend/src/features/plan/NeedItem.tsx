@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import type { PlanItem } from "../../api/types";
+import type { PlanItem, PlanSource } from "../../api/types";
 import { Badge } from "../../components/ui";
 import { formatDateShort, formatDateTime } from "../../lib/dates";
 import { formatNumber, formatPercent, formatQuantity } from "../../lib/decimal";
@@ -101,6 +101,27 @@ export function NeedItem({ item }: { item: PlanItem }) {
   );
 }
 
+/** Percorso attraverso le preparazioni di base: «Crostata → Pasta frolla → Burro». Vuoto per le righe dirette. */
+export function viaPath(source: PlanSource, ingredient: string): string {
+  if (source.path) return source.path;
+  const via = (source.via ?? []).map((v) => v.recipe_name).filter(Boolean);
+  return via.length ? [source.recipe_name, ...via, ingredient].join(" → ") : "";
+}
+
+function ViaPath({ source, ingredient }: { source: PlanSource; ingredient: string }) {
+  const path = viaPath(source, ingredient);
+  if (!path) return null;
+  const steps = (source.via ?? []).filter((v) => v.quantity && v.factor);
+  return (
+    <span className="why-via">
+      <span className="sr-only">Percorso: </span>
+      {path}
+      {steps.length > 0 &&
+        ` (${steps.map((v) => `${formatNumber(v.quantity)} ${v.unit ?? ""} × ${formatNumber(v.factor)}`.replace("  ", " ")).join("; ")})`}
+    </span>
+  );
+}
+
 function WhyPanel({ item }: { item: PlanItem }) {
   const supplies = item.supplies ?? [];
   return (
@@ -127,6 +148,7 @@ function WhyPanel({ item }: { item: PlanItem }) {
               <tr key={`${s.dish_id}-${i}`}>
                 <td>
                   {s.recipe_name} <small className="muted">v{s.recipe_version}</small>
+                  <ViaPath source={s} ingredient={item.ingredient_name} />
                 </td>
                 <td>
                   {formatDateShort(s.date)} · {SERVICE_LABEL[s.service_type] ?? s.service_type}

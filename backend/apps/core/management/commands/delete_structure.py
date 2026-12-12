@@ -11,7 +11,7 @@ from apps.catalog.models import Product, Supplier
 from apps.core.models import Structure
 from apps.menus.models import MenuCycle, Service
 from apps.procurement.models import Order
-from apps.recipes.models import Recipe
+from apps.recipes.models import Recipe, RecipeLine
 
 
 class Command(BaseCommand):
@@ -35,6 +35,8 @@ class Command(BaseCommand):
             Order.objects.filter(structure=structure).delete()
             Service.objects.filter(structure=structure).delete()
             MenuCycle.objects.filter(structure=structure).delete()
+            # Le righe che usano una ricetta come base sono PROTECT: vanno tolte prima delle ricette.
+            RecipeLine.objects.filter(version__recipe__structure=structure, sub_recipe__isnull=False).delete()
             Recipe.objects.filter(structure=structure).update(current_version=None)
             Recipe.objects.filter(structure=structure).delete()
             structure.ingredients.update(preferred_product=None)

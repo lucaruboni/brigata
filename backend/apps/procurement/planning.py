@@ -20,7 +20,7 @@ from apps.catalog.models import Ingredient, Product, Supplier
 from apps.core.models import SERVICE_HOUR, Structure
 from apps.core.units import DISPLAY_UNIT, Dimension, Equivalences, from_base
 from apps.menus.models import Service, ServiceDish
-from apps.recipes.models import RecipeLine
+from apps.recipes.models import Recipe, RecipeLine
 
 from .engine import (
     DishIn,
@@ -33,11 +33,13 @@ from .engine import (
     ServiceIn,
     ServiceNeedIn,
     StockIn,
+    SubRecipeIn,
     SupplierIn,
     SupplyIn,
     compute_plan,
     compute_service_portions,
 )
+from .engine.expansion import MAX_DEPTH
 from .engine.requirements import ItemResult, Slot, Source
 from .models import ARRIVAL_STATUSES, Order, OrderLine, OrderStatus, ReceiptLine, StockCount
 
@@ -97,6 +99,41 @@ def _select_product(ingredient: Ingredient) -> tuple[Product | None, str]:
     )
 
 
+def _line_in(ln: RecipeLine) -> RecipeLineIn:
+    return RecipeLineIn(
+        ln.ingredient_id, ln.quantity, ln.unit, ln.basis, sub_recipe_id=ln.sub_recipe_id, quantity_note=ln.quantity_note
+    )
+
+
+def _load_sub_recipes(structure: Structure, root_lines: list[RecipeLineIn]) -> dict[int, SubRecipeIn]:
+    """Versioni correnti delle preparazioni di base usate (anche indirettamente) dalle ricette dei servizi."""
+    library: dict[int, SubRecipeIn] = {}
+    pending = {ln.sub_recipe_id for ln in root_lines if ln.sub_recipe_id is not None}
+    for _level in range(MAX_DEPTH + 1):
+        pending -= library.keys()
+        if not pending:
+            break
+        recipes = Recipe.objects.filter(structure=structure, id__in=pending).prefetch_related(
+            Prefetch("current_version__lines", queryset=RecipeLine.objects.order_by("sort", "id"))
+        )
+        pending = set()
+        for recipe in recipes.select_related("current_version"):
+            version = recipe.current_version
+            if version is None:
+                continue
+            lines = [_line_in(ln) for ln in version.lines.all()]
+            library[recipe.id] = SubRecipeIn(
+                recipe_id=recipe.id,
+                name=recipe.name,
+                lines=lines,
+                version_number=version.number,
+                yield_quantity=version.yield_quantity,
+                yield_unit=version.yield_unit,
+            )
+            pending.update(ln.sub_recipe_id for ln in lines if ln.sub_recipe_id is not None)
+    return library
+
+
 def _product_in(p: Product) -> ProductIn:
     return ProductIn(
         product_id=p.id,
@@ -151,13 +188,13 @@ def build_plan_input(
         .order_by("date", "service_type")
     )
     services: list[ServiceNeedIn] = []
-    ingredient_ids: set[int] = set()
+    all_lines: list[RecipeLineIn] = []
     for svc in services_qs:
         recipes: dict[int, DishRecipeIn] = {}
         for d in svc.dishes.all():
             v = d.recipe_version
-            lines = [RecipeLineIn(ln.ingredient_id, ln.quantity, ln.unit, ln.basis) for ln in v.lines.all()]
-            ingredient_ids.update(ln.ingredient_id for ln in lines)
+            lines = [_line_in(ln) for ln in v.lines.all()]
+            all_lines.extend(lines)
             recipes[d.id] = DishRecipeIn(
                 dish_id=d.id,
                 recipe_id=d.recipe_id,
@@ -170,6 +207,13 @@ def build_plan_input(
             )
         at = datetime.combine(svc.date, time(SERVICE_HOUR.get(svc.service_type, 12)), tzinfo=tz)  # type: ignore[call-overload]
         services.append(ServiceNeedIn(_service_in(svc, structure), svc.date, svc.service_type, at, recipes))
+
+    sub_recipes = _load_sub_recipes(structure, all_lines)
+    ingredient_ids = {
+        ln.ingredient_id
+        for ln in [*all_lines, *(ln for sub in sub_recipes.values() for ln in sub.lines)]
+        if ln.ingredient_id is not None
+    }
 
     ingredients: dict[int, IngredientIn] = {}
     ing_qs = (
@@ -245,6 +289,7 @@ def build_plan_input(
         stock=stock,
         supplies=supplies,
         supplier_filter=supplier_id,
+        sub_recipes=sub_recipes,
     )
 
 
@@ -272,7 +317,7 @@ def _num(value: Decimal) -> str:
     return f"{value.normalize():f}" if value == value.to_integral_value() else f"{value.quantize(Q3).normalize():f}"
 
 
-def _source_json(s: Source, dim: Dimension | None) -> dict[str, Any]:
+def _source_json(s: Source, dim: Dimension | None, ingredient_name: str = "") -> dict[str, Any]:
     line_display = DISPLAY_UNIT[s.line_dimension]
     return {
         "service_id": s.service_id,
@@ -296,6 +341,19 @@ def _source_json(s: Source, dim: Dimension | None) -> dict[str, Any]:
         "in_window": s.in_window,
         "orderable_need": s.orderable_need,
         "approximate": s.approximate,
+        # Percorso attraverso le preparazioni di base: «Crostata → Pasta frolla → Burro»; vuoto per le righe dirette.
+        "via": [
+            {
+                "recipe_id": step.recipe_id,
+                "recipe_name": step.recipe_name,
+                "quantity": _num(step.quantity),
+                "unit": step.unit,
+                "factor": f"{step.factor.quantize(Decimal('0.0001')).normalize():f}",
+            }
+            for step in s.via
+        ],
+        "path": " → ".join([s.recipe_name, *(step.recipe_name for step in s.via), ingredient_name]) if s.via else None,
+        "base_line_quantity": None if not s.via or s.own_quantity is None else _num(s.own_quantity),
     }
 
 
@@ -383,7 +441,7 @@ def _item_json(item: ItemResult) -> dict[str, Any]:
         "excess": _q(item.excess, dim) if item.orderable else None,
         "estimated_cost": _money(item.cost) if item.orderable else None,
         "orderable": item.orderable,
-        "sources": [_source_json(src, dim) for src in item.sources if src.in_window],
+        "sources": [_source_json(src, dim, item.ingredient_name) for src in item.sources if src.in_window],
         "warnings": warnings,
     }
 
@@ -540,7 +598,7 @@ def _line_detail(item: ItemResult, slot: Slot) -> dict[str, Any]:
         "yield_percent": _num(item.yield_percent),
         "stock_known": item.stock_known,
         "slot": _slot_json(slot, item),
-        "sources": [_source_json(s, dim) for s in srcs],
+        "sources": [_source_json(s, dim, item.ingredient_name) for s in srcs],
         "recipe_versions": sorted({f"{s.recipe_name} v{s.recipe_version}" for s in srcs}),
     }
 

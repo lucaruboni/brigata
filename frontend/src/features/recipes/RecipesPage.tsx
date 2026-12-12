@@ -1,15 +1,7 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ChefHat, Plus } from "lucide-react";
-import {
-  Badge,
-  ChipFilter,
-  EmptyState,
-  ListItem,
-  PageHeader,
-  QueryState,
-  SearchField,
-} from "../../components/ui";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { BookOpen, ChefHat, ChevronRight, Plus } from "lucide-react";
+import { Badge, EmptyState, PageHeader, QueryState, SearchField } from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
 import { useRecipes } from "../../hooks/queries";
@@ -17,74 +9,116 @@ import { formatNumber } from "../../lib/decimal";
 import { COURSES, COURSE_SINGULAR } from "../../lib/labels";
 import type { Course } from "../../api/types";
 import { plural, pluralWord } from "../../lib/plural";
-
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+import { RecipeImage } from "./photo";
+import { filterRecipes, parseView } from "./list";
+import { ViewSwitch } from "./ViewSwitch";
 
 export function RecipesPage() {
   const { sid, canWrite } = useStructure();
   const recipes = useRecipes(sid);
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState<"" | Course>("");
-  const list = (recipes.data ?? []).filter(
-    (r) => (!q.trim() || norm(r.name).includes(norm(q.trim()))) && (!cat || r.category === cat),
+  const [sp, setSp] = useSearchParams();
+  const view = parseView(sp.get("vista"));
+  const q = sp.get("q") ?? "";
+  const cat = (sp.get("categoria") ?? "") as "" | Course;
+  const setParam = (k: string, v: string) => {
+    const n = new URLSearchParams(sp);
+    if (v) n.set(k, v);
+    else n.delete(k);
+    setSp(n, { replace: true });
+  };
+  const all = useMemo(() => recipes.data ?? [], [recipes.data]);
+  const counts = useMemo(
+    () => ({
+      piatti: all.filter((r) => !r.is_base).length,
+      basi: all.filter((r) => r.is_base).length,
+      tutte: all.length,
+    }),
+    [all],
   );
+  const list = filterRecipes(all, view, q).filter((r) => !cat || r.category === cat);
   return (
-    <div className="page">
+    <div className="page cx rec">
       <PageHeader
         title="Ricette"
         actions={
-          canWrite ? (
-            <Link className="btn btn-primary" to={`/s/${sid}/ricette/nuova`}>
-              <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
-              Nuova ricetta
+          <>
+            <Link className="btn btn-secondary" to={`/s/${sid}/ricette/ricettario`}>
+              <BookOpen size={20} strokeWidth={2.25} aria-hidden="true" />
+              Ricettario
             </Link>
-          ) : undefined
+            {canWrite ? (
+              <Link className="btn btn-primary" to={`/s/${sid}/ricette/nuova`}>
+                <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
+                Nuova ricetta
+              </Link>
+            ) : null}
+          </>
         }
       />
       <ReadOnlyNotice />
-      <div className="toolbar">
-        <SearchField label="Cerca ricetta" value={q} onChange={setQ} />
-        <ChipFilter
-          label="Categoria"
-          value={cat}
-          onChange={setCat}
-          options={[
-            { value: "", label: "Tutte" },
-            ...COURSES.map((c) => ({ value: c, label: COURSE_SINGULAR[c] })),
-          ]}
+      <div className="rec-bar">
+        <ViewSwitch
+          value={view}
+          onChange={(v) => setParam("vista", v === "piatti" ? "" : v)}
+          counts={counts}
         />
+        <SearchField label="Cerca ricetta" value={q} onChange={(v) => setParam("q", v)} />
+        {view !== "basi" && (
+          <label className="rec-cat">
+            <span className="sr-only">Categoria</span>
+            <select
+              value={cat}
+              aria-label="Categoria"
+              onChange={(e) => setParam("categoria", e.target.value)}
+            >
+              <option value="">Tutte le categorie</option>
+              {COURSES.map((c) => (
+                <option key={c} value={c}>
+                  {COURSE_SINGULAR[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <QueryState query={recipes}>
         {list.length === 0 ? (
           <EmptyState title="Nessuna ricetta trovata" icon={ChefHat}>
-            <p>Prova con un altro nome o categoria.</p>
+            <p>
+              {view === "basi" && counts.basi === 0
+                ? "Le preparazioni di base (pasta frolla, creme…) si creano da «Nuova ricetta» con l'opzione «Preparazione di base»."
+                : "Prova con un altro nome o categoria."}
+            </p>
           </EmptyState>
         ) : (
-          <ul className="list">
+          <ul className="cx-group cx-list">
             {list.map((r) => (
-              <ListItem
-                key={r.id}
-                to={`/s/${sid}/ricette/${r.id}`}
-                title={r.name}
-                sub={`${COURSE_SINGULAR[r.category]} · versione ${r.current_version?.number ?? "—"} · ${plural(
-                  r.current_version?.lines.length ?? 0,
-                  "ingrediente",
-                  "ingredienti",
-                )} · ${formatNumber(r.current_version?.reference_portions)} ${pluralWord(
-                  Number(r.current_version?.reference_portions),
-                  "porzione",
-                  "porzioni",
-                )}`}
-                end={
-                  <>
-                    {r.current_version?.quantities_approximate && (
-                      <Badge tone="warn">quantità indicative</Badge>
-                    )}
-                    {!r.active && <Badge tone="err">non attiva</Badge>}
-                  </>
-                }
-                chevron
-              />
+              <li key={r.id} className="cx-row">
+                <Link to={`/s/${sid}/ricette/${r.id}`} className="rec-item">
+                  <RecipeImage recipe={r} size={48} className="rec-thumb" thumb />
+                  <span className="rec-id">
+                    <span className="rec-name">
+                      {r.name}
+                      {r.is_base && <span className="tag">Base</span>}
+                      {!r.active && <Badge tone="err">non attiva</Badge>}
+                    </span>
+                    <span className="rec-sub">
+                      {COURSE_SINGULAR[r.category]} ·{" "}
+                      {plural(r.current_version?.lines.length ?? 0, "riga", "righe")} ·{" "}
+                      {formatNumber(r.current_version?.reference_portions)}{" "}
+                      {pluralWord(
+                        Number(r.current_version?.reference_portions),
+                        "porzione",
+                        "porzioni",
+                      )}
+                      {r.is_base &&
+                        ` · usata in ${plural(r.used_in?.length ?? 0, "ricetta", "ricette")}`}
+                      {r.current_version?.quantities_approximate && " · quantità indicative"}
+                    </span>
+                  </span>
+                  <ChevronRight className="rec-chev" size={18} aria-hidden="true" />
+                </Link>
+              </li>
             ))}
           </ul>
         )}

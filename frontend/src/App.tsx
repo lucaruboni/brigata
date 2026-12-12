@@ -24,6 +24,9 @@ const RecipeDetailPage = lz(
   () => import("./features/recipes/RecipeDetailPage"),
   "RecipeDetailPage",
 );
+const RicettarioPage = lz(() => import("./features/recipes/RicettarioPage"), "RicettarioPage");
+const ImportWordPage = lz(() => import("./features/recipes/RecipeImportPage"), "ImportWordPage");
+const ImportCsvPage = lz(() => import("./features/recipes/RecipeImportPage"), "ImportCsvPage");
 const SuppliersPage = lz(() => import("./features/suppliers/SuppliersPage"), "SuppliersPage");
 const IngredientsPage = lz(
   () => import("./features/ingredients/IngredientsPage"),
@@ -68,6 +71,9 @@ export function App() {
               <Route path="ordini/:id" element={<OrderDetailPage />} />
               <Route path="ordini/:id/pdf" element={<OrderPdfPage />} />
               <Route path="ricette" element={<RecipesPage />} />
+              <Route path="ricette/ricettario" element={<RicettarioPage />} />
+              <Route path="ricette/importa-word" element={<ImportWordPage />} />
+              <Route path="ricette/importa-csv" element={<ImportCsvPage />} />
               <Route path="ricette/nuova" element={<RecipeDetailPage />} />
               <Route path="ricette/:id" element={<RecipeDetailPage />} />
               <Route path="fornitori" element={<SuppliersPage />} />

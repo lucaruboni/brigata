@@ -25,6 +25,7 @@ from apps.core.units import (
     to_base,
 )
 
+from .expansion import Expansion, RecipeLineIn, SubRecipeIn, ViaStep, expand_recipe
 from .portions import HUNDRED, Notice, ServiceIn, ServicePortions, compute_service_portions
 
 ZERO = Decimal("0")
@@ -33,14 +34,6 @@ WEEKDAYS_IT = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sab
 
 
 # --------------------------------------------------------------------------- input
-
-
-@dataclass(frozen=True)
-class RecipeLineIn:
-    ingredient_id: int
-    quantity: Decimal
-    unit: str
-    basis: str = "netto"  # netto | lordo
 
 
 @dataclass(frozen=True)
@@ -131,6 +124,8 @@ class PlanInput:
     stock: Mapping[int, StockIn] = field(default_factory=dict)
     supplies: Sequence[SupplyIn] = ()
     supplier_filter: int | None = None
+    # Versioni correnti delle preparazioni di base usate dalle ricette (vedi expansion.py).
+    sub_recipes: Mapping[int, SubRecipeIn] = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------------- output
@@ -160,6 +155,8 @@ class Source:
     orderable_need: bool
     gross_plan: Decimal | None = None  # nella dimensione del prodotto (unità base)
     approximate: bool = False
+    via: tuple[ViaStep, ...] = ()  # percorso attraverso le preparazioni di base (vuoto = riga diretta)
+    own_quantity: Decimal | None = None  # quantità scritta nella riga della base, prima dei fattori
 
 
 @dataclass
@@ -328,8 +325,11 @@ def compute_plan(plan: PlanInput) -> PlanResult:
     for sn in plan.services:
         portions[sn.service.service_id] = compute_service_portions(sn.service)
 
-    # 2. Fabbisogni per ingrediente (fonti).
+    # 2. Fabbisogni per ingrediente (fonti). Le sotto-ricette sono espanse prima del calcolo.
     sources_by_ing: dict[int, list[Source]] = defaultdict(list)
+    ingredient_names = {iid: ing.name for iid, ing in plan.ingredients.items()}
+    expansions: dict[int, Expansion] = {}
+    seen_notices: set[tuple[int, str, str]] = set()
     for sn in sorted(plan.services, key=lambda s: s.at):
         sp = portions[sn.service.service_id].by_dish()
         in_window = plan.date_from <= sn.date <= plan.date_to
@@ -341,11 +341,25 @@ def compute_plan(plan: PlanInput) -> PlanResult:
             if dp.planned == 0 and dp.base == 0:
                 continue
             ref = Decimal(recipe.reference_portions)
-            for line in recipe.lines:
+            expansion = expansions.get(recipe.recipe_version_id)
+            if expansion is None:
+                expansion = expansions[recipe.recipe_version_id] = expand_recipe(
+                    recipe.recipe_id, recipe.recipe_name, recipe.lines, plan.sub_recipes, ingredient_names
+                )
+            if in_window:
+                for notice in expansion.notices:
+                    key = (sn.service.service_id, notice.code, notice.message)
+                    if key in seen_notices:
+                        continue
+                    seen_notices.add(key)
+                    global_warnings.append(
+                        Notice(notice.code, f"{notice.message} Servizio del {sn.date:%d/%m/%Y} ({sn.service_type}).")
+                    )
+            for line in expansion.lines:
                 ingredient = plan.ingredients.get(line.ingredient_id)
                 if ingredient is None:
                     continue
-                per_portion = Decimal(line.quantity) / ref
+                per_portion = line.quantity / ref
                 yld = _effective_yield(ingredient)
                 net_before = per_portion * dp.base
                 net = per_portion * dp.planned
@@ -376,6 +390,8 @@ def compute_plan(plan: PlanInput) -> PlanResult:
                         in_window=in_window,
                         orderable_need=in_window and sn.date >= today,
                         approximate=recipe.approximate,
+                        via=line.via,
+                        own_quantity=line.own_quantity,
                     )
                 )
 

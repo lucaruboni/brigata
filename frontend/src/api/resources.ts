@@ -91,12 +91,21 @@ export const products = {
 };
 
 export const recipes = {
-  list: (sid: number) => api.get<T.Recipe[]>(S(sid, "recipes/")),
+  list: (sid: number, p?: { is_base?: boolean; q?: string }) =>
+    api.get<T.Recipe[]>(S(sid, "recipes/"), {
+      is_base: p?.is_base === undefined ? undefined : p.is_base ? 1 : 0,
+      q: p?.q,
+    }),
   get: (sid: number, id: number) => api.get<T.Recipe>(S(sid, `recipes/${id}/`)),
-  create: (sid: number, b: { name: string; category: T.Course } & T.RecipeVersionInput) =>
-    api.post<T.Recipe>(S(sid, "recipes/"), b),
-  update: (sid: number, id: number, b: Partial<Pick<T.Recipe, "name" | "category" | "active">>) =>
-    api.patch<T.Recipe>(S(sid, `recipes/${id}/`), b),
+  create: (
+    sid: number,
+    b: { name: string; category: T.Course; is_base?: boolean } & T.RecipeVersionInput,
+  ) => api.post<T.Recipe>(S(sid, "recipes/"), b),
+  update: (
+    sid: number,
+    id: number,
+    b: Partial<Pick<T.Recipe, "name" | "category" | "active" | "is_base">>,
+  ) => api.patch<T.Recipe>(S(sid, `recipes/${id}/`), b),
   versions: (sid: number, id: number) =>
     api.get<T.RecipeVersion[]>(S(sid, `recipes/${id}/versions/`)),
   newVersion: (sid: number, id: number, b: T.RecipeVersionInput) =>
@@ -104,6 +113,48 @@ export const recipes = {
       S(sid, `recipes/${id}/versions/`),
       b,
     ),
+  /** Foto: l'immagine si legge con `<img src>` (stessa origine, cookie di sessione). */
+  photoUrl: (sid: number, id: number) => S(sid, `recipes/${id}/photo/`),
+  uploadPhoto: (sid: number, id: number, file: File, onProgress?: (fraction: number) => void) => {
+    const f = new FormData();
+    f.append("file", file);
+    return api.uploadProgress<T.Recipe>(S(sid, `recipes/${id}/photo/`), f, {
+      method: "PUT",
+      onProgress,
+    });
+  },
+  removePhoto: (sid: number, id: number) => api.delete(S(sid, `recipes/${id}/photo/`)),
+  /** Ricettario intero o una selezione (`ids`): Word o PDF. */
+  exportUrl: (sid: number, formato: "pdf" | "docx", ids?: number[]) =>
+    buildUrl(S(sid, "recipes/ricettario/"), {
+      formato,
+      ids: ids?.length ? ids.join(",") : undefined,
+    }),
+  /** Modello CSV (Excel) o foglio PDF da stampare. */
+  templateUrl: (sid: number, tipo: "csv" | "pdf") => S(sid, `recipes/modello/?tipo=${tipo}`),
+  /** Anteprima (`dryRun`) o conferma dell'importazione; `overrides` = modifiche fatte nell'anteprima. */
+  importFile: (
+    sid: number,
+    kind: "docx" | "csv",
+    file: File,
+    opts: {
+      dryRun: boolean;
+      overrides?: Record<string, T.RecipeImportOverride>;
+      onProgress?: (fraction: number) => void;
+      signal?: AbortSignal;
+    },
+  ) => {
+    const f = new FormData();
+    f.append("file", file);
+    if (!opts.dryRun && opts.overrides && Object.keys(opts.overrides).length > 0)
+      f.append("overrides", JSON.stringify(opts.overrides));
+    return api.uploadProgress<T.RecipeImportResult>(S(sid, `recipes/import-${kind}/`), f, {
+      method: "POST",
+      params: opts.dryRun ? { dry_run: 1 } : undefined,
+      onProgress: opts.onProgress,
+      signal: opts.signal,
+    });
+  },
 };
 
 export const cycles = {

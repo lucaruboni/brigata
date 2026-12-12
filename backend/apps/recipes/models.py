@@ -11,6 +11,8 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 from apps.catalog.models import Ingredient
 from apps.core.models import Course, Structure
@@ -23,6 +25,18 @@ class QuantityBasis(models.TextChoices):
     LORDO = "lordo", "Lordo (già riferito al prodotto acquistato: resa non applicata)"
 
 
+DOSE = "dose"
+LINE_UNIT_CHOICES = [*Unit.choices, (DOSE, "dose")]
+PROCEDURE_MAX_CHARS = 50_000
+
+
+def photo_upload_to(instance: Recipe, filename: str) -> str:
+    """Percorso nel MEDIA_ROOT: una cartella per struttura, nome casuale (mai il nome inviato dal client)."""
+    import secrets
+
+    return f"recipes/{instance.structure_id}/{instance.pk}-{secrets.token_hex(6)}.jpg"
+
+
 class Recipe(models.Model):
     structure = models.ForeignKey(Structure, on_delete=models.CASCADE, related_name="recipes")
     name = models.CharField(max_length=200)
@@ -31,6 +45,10 @@ class Recipe(models.Model):
     current_version = models.ForeignKey(
         "recipes.RecipeVersion", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # «Preparazione di base»: una sotto-ricetta (pasta frolla, crema pasticcera…) usabile nelle altre ricette.
+    is_base = models.BooleanField(default=False)
+    photo = models.FileField(upload_to=photo_upload_to, null=True, blank=True)
+    photo_updated_at = models.DateTimeField(null=True, blank=True)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -58,7 +76,18 @@ class RecipeVersion(models.Model):
         validators=[MinValueValidator(Decimal("0.01"))],
     )
     quantities_approximate = models.BooleanField("quantità indicative", default=True)
-    prep_notes = models.TextField(blank=True)
+    # Resa della dose (quanto pesa/misura una dose pronta): serve quando la ricetta è usata a peso/volume.
+    yield_quantity = models.DecimalField(
+        "resa della dose",
+        max_digits=12,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0.0001"))],
+    )
+    yield_unit = models.CharField(max_length=4, choices=Unit.choices, null=True, blank=True)
+    # HTML ristretto (p, br, strong, em, u, ul, ol, li, h3), sempre sanificato lato server.
+    procedure = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
 
@@ -71,13 +100,50 @@ class RecipeVersion(models.Model):
 
 
 class RecipeLine(models.Model):
+    """Riga di ricetta: un ingrediente oppure una sotto-ricetta (preparazione di base).
+
+    Quantità nulla = riga non quantificata («q.b.», «una presa»): si mostra ma non entra nel calcolo.
+    """
+
     version = models.ForeignKey(RecipeVersion, on_delete=models.CASCADE, related_name="lines")
-    ingredient = models.ForeignKey(Ingredient, on_delete=models.PROTECT, related_name="recipe_lines")
-    quantity = models.DecimalField(max_digits=12, decimal_places=4, validators=[MinValueValidator(Decimal("0"))])
-    unit = models.CharField(max_length=4, choices=Unit.choices)
+    ingredient = models.ForeignKey(
+        Ingredient, null=True, blank=True, on_delete=models.PROTECT, related_name="recipe_lines"
+    )
+    sub_recipe = models.ForeignKey(
+        Recipe, null=True, blank=True, on_delete=models.PROTECT, related_name="used_in_lines"
+    )
+    quantity = models.DecimalField(
+        max_digits=12, decimal_places=4, null=True, blank=True, validators=[MinValueValidator(Decimal("0"))]
+    )
+    quantity_note = models.CharField(max_length=60, blank=True)
+    unit = models.CharField(max_length=4, choices=LINE_UNIT_CHOICES)
     basis = models.CharField(max_length=6, choices=QuantityBasis.choices, default=QuantityBasis.NETTO)
     note = models.CharField(max_length=200, blank=True)
     sort = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["sort", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(ingredient__isnull=False, sub_recipe__isnull=True))
+                | models.Q(ingredient__isnull=True, sub_recipe__isnull=False),
+                name="recipeline_ingredient_xor_subrecipe",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__isnull=False) | ~models.Q(quantity_note=""),
+                name="recipeline_null_quantity_needs_note",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(unit="dose") | models.Q(sub_recipe__isnull=False),
+                name="recipeline_dose_only_for_subrecipe",
+            ),
+        ]
+
+
+@receiver(post_delete, sender=Recipe)
+def delete_recipe_photo(sender: type[Recipe], instance: Recipe, **kwargs: object) -> None:
+    """Rimuove il file della foto quando la ricetta viene eliminata (anche in cascata)."""
+    if instance.photo:
+        from .photos import delete_photo_files
+
+        delete_photo_files(str(instance.photo.name), instance.photo.storage)

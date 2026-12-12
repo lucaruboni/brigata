@@ -146,3 +146,52 @@ describe("fabbisogno: avvisi", () => {
     expect(screen.getByText(/Confezioni ed eccedenza/)).toBeInTheDocument();
   });
 });
+
+describe("fabbisogno: preparazioni di base", () => {
+  const withVia: PlanItem = {
+    ...base,
+    ingredient_name: "Burro",
+    sources: [
+      {
+        ...base.sources[0],
+        recipe_name: "Crostata ricotta e papavero",
+        via: [
+          { recipe_id: 9, recipe_name: "Pasta frolla", quantity: "1", unit: "dose", factor: "0.5" },
+        ],
+      },
+    ],
+    warnings: [
+      { code: "subrecipe_yield_missing", message: "" },
+      { code: "quantity_not_specified", message: "" },
+    ],
+  };
+  it("nella spiegazione «Perché» mostra il percorso attraverso la base", async () => {
+    render(
+      <ul>
+        <NeedItem item={withVia} />
+      </ul>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Burro/ }));
+    expect(
+      screen.getByText("Crostata ricotta e papavero → Pasta frolla → Burro", { exact: false }),
+    ).toHaveTextContent("(1 dose × 0,5)");
+  });
+  it("senza percorso non aggiunge nulla", async () => {
+    render(
+      <ul>
+        <NeedItem item={base} />
+      </ul>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Panna/ }));
+    expect(document.querySelector(".why-via")).toBeNull();
+  });
+  it("i nuovi avvisi hanno un testo italiano", () => {
+    render(
+      <ul>
+        <NeedItem item={withVia} />
+      </ul>,
+    );
+    expect(screen.getByText("Resa della base mancante: riga non calcolata")).toBeInTheDocument();
+    expect(screen.getByText("Quantità non specificata (q.b.)")).toBeInTheDocument();
+  });
+});

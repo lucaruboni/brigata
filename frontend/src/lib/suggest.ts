@@ -1,7 +1,17 @@
 // Suggerimenti contestuali («indizi») dei moduli: puro calcolo sui dati che l'app ha già,
 // deterministico e senza richieste in più. Ordine: frequenza, poi recenza, poi alfabetico.
 // Nessun accesso a React o alla rete: tutto testabile (vedi suggest.test.ts).
-import type { Dec, Ingredient, PriceBasis, Product, Recipe, Supplier, Unit } from "../api/types";
+import type {
+  Dec,
+  Ingredient,
+  LineUnit,
+  PriceBasis,
+  Product,
+  Recipe,
+  RecipeLine,
+  Supplier,
+  Unit,
+} from "../api/types";
 import { addDays, formatDateShort, weekdayIndex, WEEKDAYS_SHORT } from "./dates";
 import { decimalToInput, formatNumber } from "./decimal";
 import { plural } from "./plural";
@@ -433,22 +443,21 @@ export function nextDeliveryDates(
 
 export interface Qty {
   quantity: string;
-  unit: Unit;
+  unit: LineUnit;
 }
 
-/** Quantità + unità già usate per un ingrediente nelle altre ricette (per riga di ricetta). */
-export function recipeLineSuggestions(
+function lineQuantitySuggestions(
   recipes: Recipe[],
-  ingredientId: number | null,
+  matches: (l: RecipeLine) => boolean,
+  prefix: string,
   excludeRecipeId?: number,
 ): Suggestion<Qty>[] {
-  if (ingredientId === null) return [];
   const occ: Occurrence<Qty & { recipe: string }>[] = [];
   for (const r of recipes) {
     if (!r.active || r.id === excludeRecipeId) continue;
     const ref = Number((r.current_version.reference_portions as Dec) || 0);
     for (const l of r.current_version.lines) {
-      if (l.ingredient !== ingredientId) continue;
+      if (!matches(l) || l.quantity === null) continue;
       const q: Qty = { quantity: decimalToInput(l.quantity), unit: l.unit };
       occ.push({
         key: `${Number(l.quantity)}|${l.unit}`,
@@ -458,9 +467,39 @@ export function recipeLineSuggestions(
       });
     }
   }
-  return rank(occ, "line", (n, l) =>
+  return rank(occ, prefix, (n, l) =>
     n > 1 ? plural(n, "ricetta", "ricette") : l.value.recipe,
   ).map((s) => ({ ...s, value: { quantity: s.value.quantity, unit: s.value.unit } }));
+}
+
+/** Quantità + unità già usate per un ingrediente nelle altre ricette (per riga di ricetta). */
+export function recipeLineSuggestions(
+  recipes: Recipe[],
+  ingredientId: number | null,
+  excludeRecipeId?: number,
+): Suggestion<Qty>[] {
+  if (ingredientId === null) return [];
+  return lineQuantitySuggestions(
+    recipes,
+    (l) => l.ingredient === ingredientId,
+    "line",
+    excludeRecipeId,
+  );
+}
+
+/** Come sopra, per una preparazione di base usata come sotto-ricetta («1 dose», «400 g»…). */
+export function subRecipeLineSuggestions(
+  recipes: Recipe[],
+  subRecipeId: number | null,
+  excludeRecipeId?: number,
+): Suggestion<Qty>[] {
+  if (subRecipeId === null) return [];
+  return lineQuantitySuggestions(
+    recipes,
+    (l) => l.sub_recipe === subRecipeId,
+    "sub",
+    excludeRecipeId,
+  );
 }
 
 // ---------------------------------------------------------------- ingrediente

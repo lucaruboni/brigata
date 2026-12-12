@@ -274,7 +274,7 @@ describe("ricette e ingredienti", () => {
       number: 1,
       reference_portions: "10",
       quantities_approximate: false,
-      prep_notes: "",
+      procedure: "",
       created_at: "",
       lines: lines.map(([ingredient, quantity, unit]) => ({
         ingredient,

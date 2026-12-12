@@ -49,6 +49,24 @@ Per ogni riga di ricetta (versione collegata al piatto del servizio):
   Esempio (caso B): 4,4 kg netti con resa 80% → 5,5 kg lordi.
 - Margine, resa e confezioni sono tre concetti distinti: non esiste un campo "scarto".
 
+## 2-bis. Sotto-ricette (preparazioni di base) e righe non quantificate
+
+Specifica completa in `ricettario.md`. Prima del calcolo ogni ricetta è **espansa** (funzione pura):
+
+- una riga che rimanda a una sotto-ricetta usa la **versione corrente** della base;
+- `fattore = quantità` se l'unità è `dose`; altrimenti `fattore = quantità convertita / resa della dose`
+  (resa dichiarata sulla versione della base, oppure somma delle sue righe se tutte massa o tutte volume);
+- ogni riga della base entra nella ricetta madre con `quantità × fattore` (netto/lordo della riga della base),
+  poi si applicano normalmente le regole del §2; l'espansione è ricorsiva (max 5 livelli, cicli vietati al salvataggio);
+- resa mancante o non convertibile → avviso `subrecipe_yield_missing`, la riga non contribuisce;
+- righe con quantità non indicata («q.b.», «una presa») non contribuiscono → avviso informativo
+  `quantity_not_specified`, che non blocca gli ordini;
+- la spiegazione mostra il percorso, es. «Crostata → Pasta frolla → Burro: 125 g × 0,5 dose».
+
+Esempio: Pasta frolla (dose: 500 g farina, 250 g burro, 200 g zucchero, 2 uova = resa calcolata 950 g + uova in pezzi
+non sommabili → resa da dichiarare). Con resa dichiarata 1 000 g, «400 g di Pasta frolla» → fattore 0,4 → 200 g farina,
+100 g burro, 80 g zucchero, 0,8 uova per le porzioni di riferimento della crostata.
+
 ## 3. Unità
 
 - g↔kg e ml↔l sempre. Pezzi ↔ massa/volume solo con `grammi per pezzo` / `ml per pezzo`
@@ -153,3 +171,6 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 | `service_in_past` | servizio con data passata |
 | `price_missing` | prezzo assente: costo non calcolabile |
 | `approximate_quantities` | ricetta con quantità indicative |
+| `subrecipe_yield_missing` | preparazione di base senza resa dichiarata né calcolabile (ingredienti in pezzi o dosi) usata con una quantità in g/ml: la riga **non è inclusa** nel calcolo |
+| `quantity_not_specified` | riga di ricetta senza quantità («q.b.», «un pizzico»): non entra nel calcolo |
+| `subrecipe_invalid` | preparazione di base non utilizzabile al momento del calcolo (ciclo, oltre 5 livelli o ricetta mancante): la riga non è inclusa |

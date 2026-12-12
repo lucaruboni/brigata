@@ -149,39 +149,131 @@ export interface CsvImportResult {
   rows: CsvImportRow[];
 }
 
+/** Unità di una riga ricetta: «dose» solo per le righe che usano una preparazione di base. */
+export type LineUnit = Unit | "dose";
 export interface RecipeLine {
   id?: number;
-  ingredient: number;
+  /** Esattamente uno tra `ingredient` e `sub_recipe`. */
+  ingredient: number | null;
   ingredient_name?: string;
-  quantity: Dec;
-  unit: Unit;
+  sub_recipe?: number | null;
+  sub_recipe_name?: string;
+  /** `null` ammesso solo con `quantity_note` (es. «q.b.»): riga non quantificata. */
+  quantity: Dec | null;
+  quantity_note?: string;
+  unit: LineUnit;
   basis: "netto" | "lordo";
   note: string;
   sort?: number;
+}
+export interface YieldValue {
+  quantity: Dec;
+  unit: Unit;
 }
 export interface RecipeVersion {
   id: number;
   number: number;
   reference_portions: Dec;
   quantities_approximate: boolean;
-  prep_notes: string;
+  /** Procedimento in HTML ristretto (p, br, strong, em, u, ul, ol, li, h3). */
+  procedure: string;
+  /** Resa dichiarata della dose (per le preparazioni di base). */
+  yield_quantity?: Dec | null;
+  yield_unit?: Unit | null;
+  /** Resa calcolata dalle righe (sola lettura). */
+  yield_computed?: YieldValue | null;
+  yield_is_computed?: boolean;
   created_at: string;
   lines: RecipeLine[];
+}
+export interface RecipeRef {
+  id: number;
+  name: string;
 }
 export interface Recipe {
   id: number;
   name: string;
   category: Course;
   active: boolean;
+  /** «Preparazione di base»: si può usare come sotto-ricetta. */
+  is_base?: boolean;
+  photo_url?: string | null;
+  photo_updated_at?: string | null;
+  /** Ricette che la usano come base. */
+  used_in?: RecipeRef[];
   row_version: number;
   current_version: RecipeVersion;
 }
 export interface RecipeVersionInput {
   reference_portions: Dec;
   quantities_approximate: boolean;
-  prep_notes: string;
-  lines: Omit<RecipeLine, "id" | "ingredient_name">[];
+  procedure: string;
+  yield_quantity?: Dec | null;
+  yield_unit?: Unit | null;
+  lines: Omit<RecipeLine, "id" | "ingredient_name" | "sub_recipe_name">[];
   apply_to_future?: boolean;
+}
+
+// ---- Importazione ricette (Word / CSV) ----
+export type ImportLineStatus =
+  "ok" | "new_ingredient" | "catalog" | "not_quantified" | "sub_recipe" | "unparsed";
+export interface RecipeImportLine {
+  text: string;
+  status: ImportLineStatus;
+  ingredient?: string | null;
+  quantity?: Dec | null;
+  unit?: string | null;
+  quantity_note?: string;
+  sub_recipe?: string | null;
+  message?: string;
+}
+/** Differenze di una ricetta aggiornata (conteggi o elenchi, a seconda del server). */
+export interface RecipeImportDiff {
+  lines_added?: number | string[];
+  lines_removed?: number | string[];
+  lines_changed?: number | unknown[];
+  yield_changed?: boolean;
+  procedure_changed?: boolean;
+  portions?: { from: Dec | number | null; to: Dec | number | null } | null;
+  [k: string]: unknown;
+}
+export interface RecipeImportItem {
+  key: string;
+  title: string;
+  action: "create" | "update" | "unchanged" | "skip" | "error";
+  is_base: boolean;
+  portions: number | Dec;
+  /** text | estimated | base | document | csv | default */
+  portions_source?: string;
+  /** Es. «stimate dal peso». */
+  portions_note?: string;
+  quantities_approximate?: boolean;
+  warnings?: string[];
+  /** Per le basi proposte: il titolo della ricetta che le ha originate. */
+  proposed_for?: string | null;
+  photo: boolean;
+  lines: RecipeImportLine[];
+  procedure_preview?: string;
+  diff?: RecipeImportDiff | null;
+  recipe_id?: number | null;
+}
+export interface RecipeImportResult {
+  dry_run?: boolean;
+  mode?: "brigata" | "libero" | "misto";
+  skipped_sections?: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  ingredients_created: number;
+  bases_created: number;
+  errors: { recipe?: string; message: string }[];
+  recipes: RecipeImportItem[];
+}
+export interface RecipeImportOverride {
+  title?: string;
+  portions?: number;
+  is_base?: boolean;
+  skip?: boolean;
 }
 
 export type CycleKind = "giornaliero" | "settimanale" | "8" | "15" | "personalizzato";
@@ -316,6 +408,19 @@ export interface PlanSource {
   gross: Dec;
   source_unit?: string;
   gross_in_plan_unit?: Dec;
+  /** Preparazioni di base attraversate, dalla ricetta madre verso l'ingrediente (vuoto se la riga è diretta). */
+  via?: PlanViaStep[];
+  /** «Crostata → Pasta frolla → Burro» (null per le righe dirette). */
+  path?: string | null;
+}
+export interface PlanViaStep {
+  recipe_id?: number;
+  recipe_name: string;
+  /** Quantità della riga sotto-ricetta e unità («400 g», «1 dose»). */
+  quantity?: Dec | null;
+  unit?: string;
+  /** Fattore applicato alle righe della base (es. 0,5 dose). */
+  factor?: Dec;
 }
 export interface PlanSupply {
   kind: string; // es. "ricezione" | "arrivo"

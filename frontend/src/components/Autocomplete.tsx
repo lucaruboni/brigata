@@ -4,6 +4,8 @@ export interface AutoItem {
   id: string | number;
   label: string;
   sublabel?: string;
+  /** Etichetta in rilievo accanto al nome (es. «Base», «Ricetta»). */
+  tag?: string;
 }
 
 /** Combobox accessibile (pattern ARIA 1.2): ricerca con elenco di suggerimenti e azione "crea". */
@@ -133,6 +135,7 @@ export function Autocomplete({
               }}
             >
               <span>{it.label}</span>
+              {it.tag && <span className="tag">{it.tag}</span>}
               {it.sublabel && <small className="muted"> {it.sublabel}</small>}
             </li>
           ))}

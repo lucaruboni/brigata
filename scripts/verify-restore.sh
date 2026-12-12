@@ -8,7 +8,10 @@ PROJECT="${COMPOSE_PROJECT:-brigata}"
 TMPDB="brigata_restore_check"
 dc() { docker compose -p "$PROJECT" exec -T db "$@"; }
 
-FILE="$(BACKUP_DIR="${BACKUP_DIR:-backups}" "$(dirname "$0")/backup.sh" | sed -n 's/^Backup creato: \(.*\) (.*/\1/p')"
+BACKUP_OUTPUT="$(BACKUP_DIR="${BACKUP_DIR:-backups}" "$(dirname "$0")/backup.sh")"
+echo "$BACKUP_OUTPUT"
+FILE="$(printf '%s\n' "$BACKUP_OUTPUT" | sed -n 's/^Backup creato: \(.*\) (.*/\1/p')"
+MEDIA_FILE="$(printf '%s\n' "$BACKUP_OUTPUT" | sed -n 's/^Backup foto creato: \(.*\) (.*/\1/p')"
 echo "Verifica di: $FILE"
 
 dc dropdb -U brigata --if-exists "$TMPDB"
@@ -27,4 +30,23 @@ if diff -u "$ORIG" "$REST"; then
 else
   echo "ERRORE: i conteggi differiscono." >&2
   exit 1
+fi
+
+# Foto: l'archivio deve essere leggibile e contenere gli stessi file presenti ora nel volume.
+if [[ -n "$MEDIA_FILE" ]]; then
+  tar tzf "$MEDIA_FILE" > /dev/null || { echo "ERRORE: archivio foto non leggibile: $MEDIA_FILE" >&2; exit 1; }
+  IN_ARCHIVE="$(tar tzf "$MEDIA_FILE" | grep -vc '/$' || true)"
+  if [[ -n "${MEDIA_DIR:-}" ]]; then
+    LIVE="$(find "$MEDIA_DIR" -type f | wc -l)"
+  else
+    LIVE="$(docker compose -p "$PROJECT" exec -T app find /data/media -type f | wc -l)"
+  fi
+  if [[ "$IN_ARCHIVE" -eq "$LIVE" ]]; then
+    echo "OK: archivio foto leggibile, $IN_ARCHIVE file (come nel volume)."
+  else
+    echo "ERRORE: l'archivio foto ha $IN_ARCHIVE file, il volume ne ha $LIVE." >&2
+    exit 1
+  fi
+else
+  echo "Foto: nessun archivio creato (nessuna foto, oppure container app non in esecuzione e MEDIA_DIR non impostata)."
 fi

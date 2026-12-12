@@ -48,12 +48,19 @@ export function RecipePicker({
   const items = recipes
     .filter((r) => r.active && (!q.trim() || norm(r.name).includes(norm(q.trim()))))
     .sort(
+      // i piatti prima, le preparazioni di base dopo (con l'etichetta «Base»)
       (a, b) =>
+        Number(!!a.is_base) - Number(!!b.is_base) ||
         Number(b.category === course) - Number(a.category === course) ||
         a.name.localeCompare(b.name, "it"),
     )
     .slice(0, 8)
-    .map((r) => ({ id: r.id, label: r.name, sublabel: r.category }));
+    .map((r) => ({
+      id: r.id,
+      label: r.name,
+      sublabel: r.is_base ? undefined : r.category,
+      tag: r.is_base ? "Base" : undefined,
+    }));
   return (
     <>
       <Autocomplete

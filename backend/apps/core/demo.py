@@ -372,7 +372,7 @@ def _build_recipes(user: User, structure: Structure, ingredients: dict[str, Ingr
             {
                 "reference_portions": D(portions),
                 "quantities_approximate": True,
-                "prep_notes": "Ricetta di esempio: quantità indicative.",
+                "procedure": "<p>Ricetta di esempio: quantità indicative.</p>",
                 "lines": [
                     {"ingredient": ingredients[ing], "quantity": D(qty), "unit": unit, "basis": "netto"}
                     for ing, qty, unit in lines

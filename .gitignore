@@ -38,3 +38,4 @@ backups/
 .idea/
 .DS_Store
 .claude/settings.local.json
+backend/media/

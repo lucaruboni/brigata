@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { recipes } from "../../api/resources";
-import type { RecipeVersion } from "../../api/types";
+import type { Recipe, RecipeLine, RecipeVersion } from "../../api/types";
 import {
   BackLink,
   Badge,
@@ -18,6 +18,8 @@ import { keys } from "../../hooks/queries";
 import { formatDateTime } from "../../lib/dates";
 import { formatNumber } from "../../lib/decimal";
 import { RecipeForm } from "../shared/RecipeForm";
+import { ProcedureView } from "../shared/ProcedureView";
+import { RecipePhoto } from "./RecipePhoto";
 import { plural, pluralWord } from "../../lib/plural";
 
 export function RecipeDetailPage() {
@@ -40,7 +42,7 @@ export function RecipeDetailPage() {
 
   if (id === null) {
     return (
-      <div className="page">
+      <div className="page cx rec">
         <BackLink to={`/s/${sid}/ricette`}>Ricette</BackLink>
         <PageHeader title="Nuova ricetta" />
         {!canWrite ? (
@@ -53,14 +55,19 @@ export function RecipeDetailPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page cx rec">
       <BackLink to={`/s/${sid}/ricette`}>Ricette</BackLink>
       <QueryState query={q}>
         {q.data && (
           <>
             <PageHeader
               title={q.data.name}
-              actions={<Badge>versione {q.data.current_version.number}</Badge>}
+              actions={
+                <>
+                  {q.data.is_base && <Badge>Base</Badge>}
+                  <Badge>versione {q.data.current_version.number}</Badge>
+                </>
+              }
             />
             <ReadOnlyNotice />
             {info && (
@@ -76,7 +83,14 @@ export function RecipeDetailPage() {
                 </Button>
               </Banner>
             )}
-            <section className="card">
+            <UsedIn sid={sid} recipe={q.data} />
+            <RecipePhoto
+              sid={sid}
+              recipe={q.data}
+              canWrite={canWrite}
+              onChanged={() => void q.refetch()}
+            />
+            <section className="rec-form">
               <RecipeForm
                 key={`${q.data.current_version.id}-${base?.id ?? 0}`}
                 sid={sid}
@@ -93,15 +107,15 @@ export function RecipeDetailPage() {
                 }}
               />
             </section>
-            <section className="card stack">
-              <h2>Storico versioni</h2>
+            <section className="rec-versions">
+              <h2 className="cx-sechead">Storico versioni</h2>
               <QueryState query={versions}>
-                <ul className="plain-list">
+                <ul className="cx-group cx-list">
                   {(versions.data ?? [])
                     .slice()
                     .sort((a, b) => b.number - a.number)
                     .map((v) => (
-                      <li key={v.id}>
+                      <li key={v.id} className="cx-row">
                         <Collapsible
                           summary={
                             <>
@@ -119,13 +133,10 @@ export function RecipeDetailPage() {
                           </p>
                           <ul>
                             {v.lines.map((l, i) => (
-                              <li key={i}>
-                                {l.ingredient_name}: {formatNumber(l.quantity)} {l.unit} ({l.basis})
-                                {l.note ? ` — ${l.note}` : ""}
-                              </li>
+                              <li key={i}>{lineText(l)}</li>
                             ))}
                           </ul>
-                          {v.prep_notes && <p>{v.prep_notes}</p>}
+                          <ProcedureView html={v.procedure} />
                           {canWrite && v.id !== q.data!.current_version.id && (
                             <Button
                               size="sm"
@@ -148,4 +159,31 @@ export function RecipeDetailPage() {
       </QueryState>
     </div>
   );
+}
+
+/** «Usata in»: le ricette che hanno questa preparazione di base come riga. */
+function UsedIn({ sid, recipe }: { sid: number; recipe: Recipe }) {
+  const used = recipe.used_in ?? [];
+  if (!recipe.is_base) return null;
+  return (
+    <p className="rec-used">
+      <strong>Usata in:</strong>{" "}
+      {used.length === 0
+        ? "nessuna ricetta (per ora)."
+        : used.map((u, i) => (
+            <span key={u.id}>
+              {i > 0 && ", "}
+              <Link to={`/s/${sid}/ricette/${u.id}`}>{u.name}</Link>
+            </span>
+          ))}
+    </p>
+  );
+}
+
+function lineText(l: RecipeLine): string {
+  const name = l.sub_recipe ? l.sub_recipe_name : l.ingredient_name;
+  const qty = l.quantity !== null ? `${formatNumber(l.quantity)} ${l.unit}` : "";
+  const note = l.quantity_note ?? "";
+  const amount = [qty, note].filter(Boolean).join(" · ");
+  return `${name}: ${amount}${l.sub_recipe ? "" : ` (${l.basis})`}${l.note ? ` — ${l.note}` : ""}`;
 }
