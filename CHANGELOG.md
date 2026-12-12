@@ -9,8 +9,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
 - Catalogo comune ampliato da 245 a 1621 ingredienti (dataset v1.1.0: 603 voci nuove tra tagli di carne, pesce,
   formaggi, verdure, colazione, pasticceria, cucina internazionale e materiali di consumo). Dataset aperto CC0 1.0
-  (validatore ed export JSON, verifica in CI); la v1.0.0 è pubblicata in
-  <https://github.com/lucaruboni/brigata-ingredienti>.
+  (validatore ed export JSON, verifica in CI), pubblicato in
+  <https://github.com/lucaruboni/brigata-ingredienti> (release v1.1.0).
 - Foglio unico fornitori/prodotti: modello CSV per Excel con i fornitori della struttura, foglio PDF da stampare
   con i soli campi obbligatori (niente prezzi), import di più fornitori in un file (colonna `fornitore`, fornitori
   nuovi creati), anteprima automatica raggruppata per fornitore. Nel wizard è la scelta consigliata.
@@ -34,7 +34,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   fornitore (tabella su desktop, righe compatte su telefono), dettaglio ordine con metadati in una riga e righe in
   tabella, fornitori con elenco a sinistra e prodotti in tabella.
 - Moduli fornitore e prodotto (e importazione del foglio) nello stesso stile compatto: sezioni raggruppate con righe
-  divise, etichetta a sinistra e valore a destra, aiuti più brevi; anche nel wizard iniziale.
+  divise, etichetta a sinistra e valore a destra, aiuti più brevi; anche nel wizard iniziale. Le caselle dei campi
+  brevi hanno tutte la stessa larghezza, con l'unità («kg», «%», «€») dentro la casella.
 
 ### Corretto
 - Anteprima PDF nitida: il foglio era disegnato a 280 px e poi allargato (sfocato). Ora è disegnato almeno al
