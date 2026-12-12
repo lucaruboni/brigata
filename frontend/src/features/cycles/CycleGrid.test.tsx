@@ -42,6 +42,17 @@ const cycle: MenuCycle = {
       share_percent: "30.00",
       sort: 1,
     },
+    {
+      id: 3,
+      day_index: 1,
+      service_type: "cena",
+      course: "contorno",
+      recipe: 8,
+      recipe_name: "Patate arrosto",
+      serving: "buffet",
+      share_percent: null,
+      sort: 0,
+    },
   ],
   courses: [],
 };
@@ -95,6 +106,33 @@ describe("griglia del ciclo", () => {
   });
 
   it("segnala percentuali che non sommano a 100", () => {
+    renderGrid();
+    expect(screen.getByText(/sommano a 80%/)).toBeInTheDocument();
+  });
+
+  it("piatto a buffet: etichetta «Buffet», quota con suggerimento, salva serving e quota", async () => {
+    fetchMock.mockImplementation(async (_u: string, init?: RequestInit) =>
+      init?.method === "PATCH" ? json({ id: 3 }) : json([]),
+    );
+    renderGrid();
+    const dayCell = screen.getByRole("group", { name: "Cena del giorno 1" });
+    expect(within(dayCell).getByTitle(/Servito a buffet/)).toHaveTextContent("Buffet"); // etichetta compatta
+    const select = screen.getByLabelText("Servizio di Patate arrosto");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Servito a tutti", "Alternativa (scelta)", "Buffet"]);
+    const quota = screen.getByLabelText("Quota ospiti di Patate arrosto");
+    expect(screen.getByText(/vuoto = ripartita fra i piatti a buffet/)).toBeInTheDocument();
+    await userEvent.type(quota, "40");
+    await userEvent.click(screen.getByRole("button", { name: "Salva piatto" }));
+    const call = fetchMock.mock.calls.find(([, i]) => i?.method === "PATCH")!;
+    expect(call[0]).toBe(`/api/s/1/cycles/${cycle.id}/dishes/3/`);
+    expect(JSON.parse(call[1].body)).toEqual({ serving: "buffet", share_percent: "40" });
+  });
+
+  it("il buffet non entra nella somma delle alternative", () => {
     renderGrid();
     expect(screen.getByText(/sommano a 80%/)).toBeInTheDocument();
   });

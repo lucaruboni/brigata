@@ -200,7 +200,7 @@ export const services = {
     b: {
       course: T.Course;
       recipe: number;
-      serving: "alternativa" | "tutti";
+      serving: T.Serving;
       share_percent?: string | null;
       confirmed_portions?: number | null;
     },

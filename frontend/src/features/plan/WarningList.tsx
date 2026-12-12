@@ -1,6 +1,6 @@
-import { AlertTriangle, OctagonAlert } from "lucide-react";
+import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
 import type { PlanWarning } from "../../api/types";
-import { SEVERE_WARNINGS, normalizeWarning, warningText } from "../../lib/labels";
+import { INFO_WARNINGS, SEVERE_WARNINGS, normalizeWarning, warningText } from "../../lib/labels";
 import { Badge } from "../../components/ui";
 
 /** Avvisi del motore: testo = message, stile in base al code. Righe compatte: icona + testo. */
@@ -25,6 +25,8 @@ export function WarningList({
           >
             {severe ? (
               <OctagonAlert size={16} aria-hidden="true" />
+            ) : INFO_WARNINGS.has(n.code) ? (
+              <Info size={16} aria-hidden="true" />
             ) : (
               <AlertTriangle size={16} aria-hidden="true" />
             )}
@@ -50,7 +52,7 @@ export function WarningBadges({ warnings }: { warnings: (string | PlanWarning)[]
         return (
           <Badge
             key={`${n.code}-${i}`}
-            tone={SEVERE_WARNINGS.has(n.code) ? "err" : "warn"}
+            tone={SEVERE_WARNINGS.has(n.code) ? "err" : INFO_WARNINGS.has(n.code) ? "info" : "warn"}
             title={n.message}
           >
             {text}

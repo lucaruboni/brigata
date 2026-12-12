@@ -155,6 +155,9 @@ function WhyPanel({ item }: { item: PlanItem }) {
                 </td>
                 <td>
                   {s.base_portions} → <strong>{s.planned_portions}</strong>
+                  {s.portions_note && (
+                    <small className="why-portions-note">{s.portions_note}</small>
+                  )}
                 </td>
                 <td>
                   {formatNumber(s.quantity_per_portion)} {s.line_unit}{" "}

@@ -5,6 +5,7 @@ import type {
   PlanningMode,
   Role,
   ServiceType,
+  Serving,
   Unit,
 } from "../api/types";
 
@@ -34,15 +35,27 @@ export const COURSE_SINGULAR: Record<Course, string> = {
 export const COURSES: Course[] = ["antipasto", "primo", "secondo", "contorno", "dessert", "altro"];
 
 export const MODE_LABEL: Record<PlanningMode, string> = {
-  confermato: "Confermato",
+  confermato: "Scelta anticipata",
   stima: "Stima",
   misto: "Misto",
+  solo_buffet: "Solo buffet",
 };
 export const MODE_HELP: Record<PlanningMode, string> = {
-  confermato: "Si calcola solo sulle porzioni confermate piatto per piatto.",
+  confermato:
+    "Gli ospiti scelgono prima: si calcola sulle porzioni confermate piatto per piatto (i piatti a buffet restano stimati).",
   stima: "I coperti vengono divisi tra le alternative con le percentuali stimate.",
   misto: "Si contano i confermati; i coperti rimasti sono divisi con le percentuali.",
+  solo_buffet:
+    "Tutti i piatti sono a buffet: ognuno si serve da solo e per ogni piatto si indica la quota di ospiti che ne prende una porzione.",
 };
+
+export const SERVING_LABEL: Record<Serving, string> = {
+  tutti: "Servito a tutti",
+  alternativa: "Alternativa (scelta)",
+  buffet: "Buffet",
+};
+export const BUFFET_SHARE_HINT =
+  "% dei partecipanti che ne prende una porzione; vuoto = ripartita fra i piatti a buffet";
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   bozza: "Bozza",
@@ -86,10 +99,13 @@ export const WARNING_LABEL: Record<string, string> = {
   subrecipe_yield_missing: "Resa della base mancante: riga non calcolata",
   subrecipe_invalid: "Preparazione di base non valida: riga non calcolata",
   quantity_not_specified: "Quantità non specificata (q.b.)",
+  buffet_share_default: "Quota buffet non indicata: ripartita in parti uguali",
 };
 
 /** Avvisi gravi (bloccanti per l'ordine) rispetto a quelli informativi. */
 export const SEVERE_WARNINGS = new Set(["no_product", "incompatible_units", "deadline_passed"]);
+/** Avvisi puramente informativi: non indicano un errore dei dati. */
+export const INFO_WARNINGS = new Set(["buffet_share_default"]);
 
 export function normalizeWarning(w: string | PlanWarning): PlanWarning {
   return typeof w === "string" ? { code: "", message: w } : w;

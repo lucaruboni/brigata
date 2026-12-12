@@ -537,6 +537,12 @@
   font-size: 13px;
   color: var(--label-2);
 }
+.plan .pd-explain {
+  margin: 0;
+  padding: var(--s2) 14px;
+  font-size: 13px;
+  color: var(--label);
+}
 .plan .pd-detail strong {
   font-family: var(--mono);
   color: var(--label);

@@ -2,7 +2,9 @@
 export type Dec = string;
 export type Role = "admin" | "chef" | "operatore";
 export type ServiceType = "colazione" | "pranzo" | "cena";
-export type PlanningMode = "confermato" | "stima" | "misto";
+export type PlanningMode = "confermato" | "stima" | "misto" | "solo_buffet";
+/** Come è servito un piatto: scelta fra alternative, a tutti i partecipanti o a buffet (ognuno si serve). */
+export type Serving = "alternativa" | "tutti" | "buffet";
 export type Course = "antipasto" | "primo" | "secondo" | "contorno" | "dessert" | "altro";
 export type Unit = "g" | "kg" | "ml" | "l" | "pz";
 export type PriceBasis = "unita" | "kg" | "l" | "pz";
@@ -284,7 +286,7 @@ export interface CycleDish {
   course: Course;
   recipe: number;
   recipe_name: string;
-  serving: "alternativa" | "tutti";
+  serving: Serving;
   share_percent: Dec | null;
   sort: number;
 }
@@ -320,7 +322,7 @@ export interface ServiceDish {
   recipe_version: number;
   recipe_version_number: number;
   latest_version_number: number;
-  serving: "alternativa" | "tutti";
+  serving: Serving;
   share_percent: Dec | null;
   confirmed_portions: number | null;
   notes: string;
@@ -360,13 +362,15 @@ export interface PlanDish {
   dish_id: number;
   recipe_name: string;
   course: Course;
-  serving: "alternativa" | "tutti";
+  serving: Serving;
   confirmed_portions: number | null;
   estimated_portions: number | null;
   base_portions: number | null;
   planned_portions: number | null;
   margin_percent: Dec | null;
   status: DishStatus;
+  /** Formula delle porzioni dei piatti a buffet («Buffet: 80 partecipanti × 50% = 40 porzioni, …»); vuota per gli altri. */
+  explanation?: string;
   warnings: (string | PlanWarning)[];
 }
 export interface PlanServiceInfo {
@@ -412,6 +416,8 @@ export interface PlanSource {
   via?: PlanViaStep[];
   /** «Crostata → Pasta frolla → Burro» (null per le righe dirette). */
   path?: string | null;
+  /** Formula delle porzioni se il piatto è a buffet; vuota negli altri casi. */
+  portions_note?: string;
 }
 export interface PlanViaStep {
   recipe_id?: number;

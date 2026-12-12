@@ -11,6 +11,7 @@ import type {
   Service,
   ServiceDish,
   ServiceType,
+  Serving,
   PlanningMode,
 } from "../../api/types";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
@@ -36,9 +37,11 @@ import {
   COURSES,
   COURSE_LABEL,
   COURSE_SINGULAR,
+  BUFFET_SHARE_HINT,
   MODE_HELP,
   MODE_LABEL,
   SERVICE_LABEL,
+  SERVING_LABEL,
 } from "../../lib/labels";
 import { errorMessage, ApiError } from "../../api/client";
 import { WarningList } from "./WarningList";
@@ -446,6 +449,7 @@ function CourseSection({
     p?.warnings.some((w) => typeof w !== "string" && w.code === "shares_inconsistent");
   const localInconsistent =
     service.planning_mode !== "confermato" &&
+    service.planning_mode !== "solo_buffet" &&
     alts.length > 1 &&
     Math.abs(shareSum - 100) > 0.001 &&
     !alts.some((d) => serverSaysInconsistent(planDishes.get(d.id)));
@@ -571,6 +575,8 @@ function DishRow({
   onChanged: () => void;
 }) {
   const { save } = useSave();
+  // «Solo buffet»: ogni piatto è a buffet, si indica solo la quota (niente scelta del servizio né quantità confermate).
+  const solo = service.planning_mode === "solo_buffet";
   const [serving_, setServing] = useState(dish.serving);
   const [share, setShare] = useState(decimalToInput(dish.share_percent));
   const [conf, setConf] = useState(
@@ -593,9 +599,9 @@ function DishRow({
   const sameNum = (x: string | null, y: string | null) =>
     (x === null && y === null) || (x !== null && y !== null && Number(x) === Number(y));
   const changed =
-    serving_ !== dish.serving ||
+    (!solo && serving_ !== dish.serving) ||
     !sameNum(shareNum, dish.share_percent) ||
-    (confNum ?? null) !== dish.confirmed_portions;
+    (!solo && (confNum ?? null) !== dish.confirmed_portions);
   useDirtyFlag(`dish-${dish.id}`, changed);
 
   const commit = async () => {
@@ -605,11 +611,9 @@ function DishRow({
     if (confNum === undefined) return setError(new Error("Inserisci un numero intero di porzioni"));
     setBusy(true);
     setError(null);
-    const body: Partial<ServiceDish> = {
-      serving: serving_,
-      share_percent: shareNum,
-      confirmed_portions: confNum,
-    };
+    const body: Partial<ServiceDish> = solo
+      ? { share_percent: shareNum }
+      : { serving: serving_, share_percent: shareNum, confirmed_portions: confNum };
     const settle = (r: SaveResult<unknown>) => {
       setBusy(false);
       if (r.ok) onChanged();
@@ -670,9 +674,12 @@ function DishRow({
   const [open, setOpen] = useState(false);
   const editId = useId();
   const warns = plan?.warnings ?? [];
-  const serving =
-    dish.serving === "alternativa"
-      ? `Alternativa${dish.share_percent !== null ? ` ${formatNumber(dish.share_percent)}%` : ""}`
+  const sharePart = dish.share_percent !== null ? ` ${formatNumber(dish.share_percent)}%` : "";
+  const isBuffet = solo || dish.serving === "buffet";
+  const serving = isBuffet
+    ? `Buffet${sharePart ? ` · quota${sharePart}` : ""}`
+    : dish.serving === "alternativa"
+      ? `Alternativa${sharePart}`
       : "Per tutti";
 
   return (
@@ -728,17 +735,27 @@ function DishRow({
       {open && (
         <div id={editId} className="pl-dish-edit">
           <div className="pl-edit-rows">
-            <SelectField
-              label="Servizio del piatto"
-              value={serving_}
-              disabled={!canWrite}
-              onChange={(e) => setServing(e.target.value as "alternativa" | "tutti")}
-              onBlur={() => void commit()}
-            >
-              <option value="tutti">Servito a tutti</option>
-              <option value="alternativa">Alternativa (scelta)</option>
-            </SelectField>
-            {serving_ === "alternativa" && (
+            {!solo && (
+              <SelectField
+                label="Servizio del piatto"
+                value={serving_}
+                disabled={!canWrite}
+                onChange={(e) => {
+                  const next = e.target.value as Serving;
+                  setServing(next);
+                  // La percentuale cambia significato (alternativa ≠ quota buffet) e il buffet è sempre
+                  // stimato: i valori rimasti da prima non devono restare nascosti.
+                  setShare("");
+                  if (next === "buffet") setConf("");
+                }}
+                onBlur={() => void commit()}
+              >
+                <option value="tutti">{SERVING_LABEL.tutti}</option>
+                <option value="alternativa">{SERVING_LABEL.alternativa}</option>
+                <option value="buffet">{SERVING_LABEL.buffet}</option>
+              </SelectField>
+            )}
+            {!solo && serving_ === "alternativa" && (
               <DecimalField
                 label="% stimata"
                 unit="%"
@@ -747,14 +764,27 @@ function DishRow({
                 onBlur={() => void commit()}
               />
             )}
-            <DecimalField
-              integer
-              label="Porzioni confermate"
-              value={conf}
-              onChange={setConf}
-              onBlur={() => void commit()}
-            />
+            {(solo || serving_ === "buffet") && (
+              <DecimalField
+                label="Quota ospiti"
+                unit="%"
+                hint={BUFFET_SHARE_HINT}
+                value={share}
+                onChange={setShare}
+                onBlur={() => void commit()}
+              />
+            )}
+            {!solo && serving_ !== "buffet" && (
+              <DecimalField
+                integer
+                label="Porzioni confermate"
+                value={conf}
+                onChange={setConf}
+                onBlur={() => void commit()}
+              />
+            )}
           </div>
+          {plan?.explanation && <p className="pd-explain">{plan.explanation}</p>}
           {plan && (
             <p className="pd-detail">
               {plan.confirmed_portions != null && (
@@ -879,7 +909,12 @@ function AddDish({
     };
     settle(
       await save(
-        () => api.addDish(sid, service.id, { course, recipe: r.id, serving: "tutti" }),
+        () =>
+          api.addDish(sid, service.id, {
+            course,
+            recipe: r.id,
+            serving: service.planning_mode === "solo_buffet" ? "buffet" : "tutti",
+          }),
         settle,
       ),
     );

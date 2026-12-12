@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cycles as api } from "../../api/resources";
-import type { Course, CycleDish, MenuCycle, Recipe, ServiceType } from "../../api/types";
+import type { Course, CycleDish, MenuCycle, Recipe, ServiceType, Serving } from "../../api/types";
 import { errorMessage } from "../../api/client";
 import { ConfirmDialog } from "../../components/Dialog";
 import { Badge, Banner, Button, DecimalField, SelectField } from "../../components/ui";
@@ -10,7 +10,14 @@ import { useDirtyFlag, useSave } from "../../hooks/save";
 import { todayISO } from "../../lib/dates";
 import { formatDayMonth, upcomingDatesForDay } from "../../lib/cycles";
 import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
-import { COURSES, COURSE_LABEL, COURSE_SINGULAR, SERVICE_LABEL } from "../../lib/labels";
+import {
+  BUFFET_SHARE_HINT,
+  COURSES,
+  COURSE_LABEL,
+  COURSE_SINGULAR,
+  SERVICE_LABEL,
+  SERVING_LABEL,
+} from "../../lib/labels";
 import { RecipePicker } from "../plan/ServiceDialogs";
 
 interface GridProps {
@@ -314,7 +321,7 @@ function CycleDishRow({
     const r = await save(() =>
       api.updateDish(sid, cycleId, dish.id, {
         serving,
-        share_percent: serving === "alternativa" ? shareNum : null,
+        share_percent: serving === "tutti" ? null : shareNum,
       }),
     );
     setBusy(false);
@@ -341,7 +348,14 @@ function CycleDishRow({
       }}
     >
       <div className="row between">
-        <strong className="dish-name">{dish.recipe_name}</strong>
+        <strong className="dish-name">
+          {dish.recipe_name}
+          {dish.serving === "buffet" && (
+            <Badge tone="neutral" title="Servito a buffet: ognuno si serve da solo">
+              Buffet
+            </Badge>
+          )}
+        </strong>
         {canWrite && (
           <Button
             size="sm"
@@ -358,12 +372,27 @@ function CycleDishRow({
           label={`Servizio di ${dish.recipe_name}`}
           value={serving}
           disabled={!canWrite}
-          onChange={(e) => setServing(e.target.value as "alternativa" | "tutti")}
+          onChange={(e) => {
+            setServing(e.target.value as Serving);
+            setShare(""); // la percentuale cambia significato fra alternativa e quota buffet
+          }}
           onBlur={() => void commit()}
         >
-          <option value="tutti">Servito a tutti</option>
-          <option value="alternativa">Alternativa (scelta)</option>
+          <option value="tutti">{SERVING_LABEL.tutti}</option>
+          <option value="alternativa">{SERVING_LABEL.alternativa}</option>
+          <option value="buffet">{SERVING_LABEL.buffet}</option>
         </SelectField>
+        {serving === "buffet" && (
+          <DecimalField
+            label={`Quota ospiti di ${dish.recipe_name}`}
+            unit="%"
+            hint={BUFFET_SHARE_HINT}
+            value={share}
+            disabled={!canWrite}
+            onChange={setShare}
+            onBlur={() => void commit()}
+          />
+        )}
         {serving === "alternativa" && (
           <DecimalField
             label={`% stimata di ${dish.recipe_name}`}
