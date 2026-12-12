@@ -21,6 +21,7 @@ PERCENT = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))]
 class Serving(models.TextChoices):
     ALTERNATIVA = "alternativa", "Alternativa (gli ospiti scelgono)"
     TUTTI = "tutti", "Servito a tutti i partecipanti"
+    BUFFET = "buffet", "Buffet (ognuno si serve)"
 
 
 class CycleKind(models.TextChoices):
@@ -76,7 +77,9 @@ class CycleCourse(models.Model):
     day_index = models.PositiveSmallIntegerField()
     service_type = models.CharField(max_length=10, choices=ServiceType.choices)
     course = models.CharField(max_length=12, choices=Course.choices)
-    participation_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT)
+    participation_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT
+    )
 
     class Meta:
         constraints = [
@@ -125,7 +128,9 @@ class ServiceCourse(models.Model):
 
     service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name="courses")
     course = models.CharField(max_length=12, choices=Course.choices)
-    participation_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT)
+    participation_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT
+    )
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["service", "course"], name="uniq_service_course")]

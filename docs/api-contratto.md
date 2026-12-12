@@ -19,6 +19,8 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
   `Idempotency-Key` (UUID generato dal client per ogni intento). Stessa chiave → stessa
   risposta, nessun duplicato.
 - Errori di validazione: 400 con `{campo: ["messaggio"]}` o `{"detail": "..."}`; messaggi in italiano.
+- Filtri per id non numerici → lista vuota; date di filtro non valide → 400; corpo JSON che non è un oggetto → 400.
+- Limiti di frequenza: endpoint di autenticazione (20/min) e `members/` (30/min) → **429** se superati.
 - Liste: non paginate nell'MVP (volumi piccoli per struttura), filtri via query string.
 
 ## Autenticazione e account — `/api/auth/`
@@ -51,7 +53,7 @@ Throttling (`auth`) su login/register/reset.
 | GET | `/api/s/{sid}/events/` | ultimi eventi di modifica (audit) |
 | GET | `/api/s/{sid}/export/` | admin: JSON completo dei dati della struttura (download) |
 
-`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, default_planning_mode: "confermato"|"stima"|"misto", covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
+`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, kind: "albergo"|"personale" (ro), default_planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
 
 ## Catalogo struttura — `/api/s/{sid}/`
 
@@ -73,10 +75,22 @@ Eliminazione: se ha prodotti/ordini → 400 con messaggio; suggerire `active=fal
 `{id, ingredient: id|null, supplier: id, name, code, purchase_unit_label, pack_size, pack_unit: "g"|"kg"|"ml"|"l"|"pz", usable_pack_size|null, order_multiple, price|null, price_basis: "unita"|"kg"|"l"|"pz", price_date|null, yield_percent|null, notes, active, row_version, display_name (ro), supplier_name (ro), ingredient_name (ro)}`.
 Filtri: `?supplier=`, `?ingredient=`, `?q=`. Se è il primo prodotto attivo di un ingrediente senza preferito, diventa preferito.
 
-### `products/import-csv/` (POST multipart `file`, `supplier`)
-Colonne: `ingrediente;categoria;nome_commerciale;codice;unita_acquisto;contenuto;unita;multiplo;prezzo;base_prezzo;note`
-(separatore `;` o `,`, UTF-8). `?dry_run=1` restituisce anteprima. Risposta:
-`{created: n, ingredients_created: n, errors: [{row, message}], rows: [...]}`. Righe con errori non vengono importate; nessuna riga importata se `dry_run`.
+### `products/import-csv/` (POST multipart `file`, `supplier` facoltativo)
+Colonne: `fornitore;ingrediente;nome_commerciale;contenuto;unita;unita_acquisto;multiplo;codice;categoria;prezzo;base_prezzo;note`
+(ordine libero; intestazioni confrontate senza maiuscole, accenti né spazi, quindi `unità acquisto` = `unita_acquisto`;
+separatore `;` o `,`, UTF-8 con o senza BOM). Obbligatorie: `contenuto`, `unita` e almeno uno tra `ingrediente` e
+`nome_commerciale`. Il fornitore di ogni riga è la colonna `fornitore` se compilata (confronto per nome normalizzato
+tra i fornitori della struttura; se non esiste viene **creato**, massimo 50 nuovi per file), altrimenti `supplier`;
+senza nessuno dei due la riga è un errore. Le righe con il solo `fornitore` compilato (righe vuote del modello) sono
+ignorate. `?dry_run=1` restituisce l'anteprima senza salvare nulla. Risposta:
+`{created: n, ingredients_created: n, suppliers_created: n, errors: [{row, message}], rows: [{row, supplier, supplier_new, ingredient, ingredient_new, status, ...}]}`.
+Righe con errori non vengono importate.
+
+### `products/modello/` (GET, `?tipo=csv|pdf`)
+Modello da compilare. `csv` (predefinito): UTF-8 con BOM, separatore `;`, intestazioni dell'import e 8 righe vuote
+per ogni fornitore attivo della struttura (allegato `brigata-modello-prodotti.csv`). `pdf`: foglio A4 orizzontale da
+stampare, una sezione per fornitore (o tre sezioni vuote), con le sole colonne utili per iniziare e le obbligatorie
+segnate; niente prezzi. Tipo sconosciuto → 400.
 
 ### Catalogo comune (sola lettura) — `GET /api/catalog/?q=pomod`
 `[{code, name, category, synonyms, default_unit}]` (max 20, ordinati per pertinenza).
@@ -84,19 +98,158 @@ Colonne: `ingrediente;categoria;nome_commerciale;codice;unita_acquisto;contenuto
 
 ## Ricette — `/api/s/{sid}/recipes/`
 
-`Recipe`: `{id, name, category: "antipasto"|"primo"|"secondo"|"contorno"|"dessert"|"altro", active, row_version, current_version: RecipeVersion}`
-`RecipeVersion`: `{id, number, reference_portions, quantities_approximate, prep_notes, created_at, lines: [{id, ingredient, ingredient_name, quantity, unit, basis: "netto"|"lordo", note, sort}]}`
+Lettura: tutti i membri della struttura. Scrittura (creare, modificare, nuove versioni, foto, importazioni): amministratore
+e chef; l'operatore riceve 403. Chi non è membro della struttura riceve 404 (anche per foto ed esportazioni).
+Le preparazioni di base (pasta frolla, fondo bruno…) sono ricette normali con `is_base: true`, richiamabili da altre ricette.
 
-- `POST recipes/` `{name, category, reference_portions, quantities_approximate, prep_notes, lines: [...]}` → crea ricetta + versione 1.
-- `PATCH recipes/{id}/` campi `name, category, active` (non crea versioni).
-- `POST recipes/{id}/versions/` `{reference_portions, quantities_approximate, prep_notes, lines, apply_to_future: bool}` → crea versione N+1 (immutabile), diventa corrente. Se `apply_to_future`, i `ServiceDish` con data ≥ oggi che usano la ricetta passano alla nuova versione; i servizi passati e gli ordini confermati non cambiano. Risposta: `{recipe, updated_service_dishes: n}`.
-- `GET recipes/{id}/versions/` elenco versioni.
-- Una riga di ricetta con ingrediente di un'altra struttura → 400.
+### Oggetti
+
+`Recipe`:
+```json
+{"id": 12, "name": "Crostata alla confettura", "category": "dessert", "is_base": false, "active": true,
+ "row_version": 3, "photo_url": "/api/s/1/recipes/12/photo/?v=1767000000", "photo_updated_at": "2026-12-12T10:00:00Z",
+ "used_in": [{"id": 20, "name": "Torta della nonna"}], "current_version": {"...": "RecipeVersion"}}
+```
+- `category`: `antipasto|primo|secondo|contorno|dessert|altro`.
+- `photo_url`: `null` senza foto; altrimenti un percorso **relativo** protetto dalla sessione (non esiste alcun URL pubblico
+  `/media/`). Il parametro `v` cambia a ogni sostituzione e permette la cache del browser.
+- `used_in`: ricette (attive) la cui **versione corrente** usa questa come preparazione di base; `[]` per le altre.
+
+`RecipeVersion` (immutabile):
+```json
+{"id": 31, "number": 2, "reference_portions": "8.00", "quantities_approximate": false,
+ "procedure": "<p>Stendere la <strong>frolla</strong>.</p><ol><li>Cuocere</li></ol>",
+ "yield_quantity": "1000.0000", "yield_unit": "g",
+ "yield_computed": {"quantity": "750", "unit": "g"}, "yield_is_computed": false,
+ "created_at": "2026-12-12T10:00:00Z", "lines": [RecipeLine]}
+```
+- `procedure`: HTML ripulito dal server (vedi sotto). `prep_notes` non è più restituito.
+- `yield_quantity` / `yield_unit`: resa **dichiarata** di una dose (`g|kg|ml|l|pz`), sempre insieme o entrambi `null`.
+- `yield_computed`: `{quantity, unit}` oppure `null`. Se la resa non è dichiarata è la somma delle righe quando tutte
+  sono pesi (in g) o tutte volumi (in ml); `null` se ci sono pezzi, dosi o righe non quantificate. Se la resa è dichiarata
+  coincide con essa. `yield_is_computed` è `true` solo quando `yield_quantity` è `null` e `yield_computed` è calcolata
+  (l'interfaccia la mostra come «stimata»).
+
+`RecipeLine`:
+```json
+{"id": 77, "ingredient": 5, "ingredient_name": "Burro", "sub_recipe": null, "sub_recipe_name": null,
+ "quantity": "250.0000", "quantity_note": "", "unit": "g", "basis": "netto", "note": "", "sort": 0}
+{"id": 78, "ingredient": null, "ingredient_name": null, "sub_recipe": 12, "sub_recipe_name": "Pasta frolla",
+ "quantity": "400.0000", "quantity_note": "", "unit": "g", "basis": "netto", "note": "", "sort": 1}
+{"id": 79, "ingredient": 9, "ingredient_name": "Sale", "sub_recipe": null, "sub_recipe_name": null,
+ "quantity": null, "quantity_note": "un pizzico", "unit": "g", "basis": "netto", "note": "", "sort": 2}
+```
+- Una riga ha **o** `ingredient` **o** `sub_recipe` (mai entrambi, mai nessuno), vincolo anche nel database.
+- `unit`: `g|kg|ml|l|pz`, più `dose` **solo** per le righe con `sub_recipe` (1 dose = la ricetta di base com'è scritta,
+  con la sua resa). Per una base si può indicare anche una quantità in g/kg/ml/l: si divide per la resa della base.
+- `quantity: null` = riga **non quantificata**: richiede `quantity_note` (≤ 60 caratteri, es. «q.b.», «un pizzico»).
+  Non entra nei calcoli e il piano segnala `quantity_not_specified`.
+- `sub_recipe` di un'altra struttura → 400 (come `ingredient`).
+
+### Endpoint
+
+- `GET recipes/` elenco. Filtri: `?is_base=true|false`, `?q=testo` (nome, senza maiuscole/accenti), `?active=`, `?category=`.
+  Ogni elemento è una `Recipe` completa (compresa `current_version`).
+- `POST recipes/` `{name, category, is_base?, reference_portions, quantities_approximate?, procedure?, yield_quantity?, yield_unit?, lines: [...]}`
+  → 201, crea ricetta + versione 1. `prep_notes` è accettato solo in scrittura come alias **deprecato** di `procedure`
+  (testo semplice: diventa paragrafi).
+- `PATCH recipes/{id}/` campi `name, category, active, is_base` (non crea versioni). `PUT recipes/{id}/` → 405.
+- `POST recipes/{id}/versions/` `{reference_portions, quantities_approximate, procedure, yield_quantity, yield_unit, lines, apply_to_future}`
+  → versione N+1, diventa corrente. Se `apply_to_future`, i `ServiceDish` con data ≥ oggi passano alla nuova versione.
+  Risposta `{recipe, updated_service_dishes: n}`. `GET recipes/{id}/versions/` elenco versioni.
+- `DELETE recipes/{id}/` → 400 `{detail}` (testo italiano) se la ricetta è usata in cicli/servizi **o come base** da altre ricette (si disattiva invece).
+
+### Cicli e profondità delle basi
+Una ricetta non può contenere sé stessa, direttamente o attraverso altre basi, e la catena di basi ha al massimo
+**5 livelli**. In caso contrario → 400 con il percorso, per esempio:
+`{"lines": ["Una ricetta non può contenere sé stessa: Crostata → Pasta frolla → Crostata."]}` oppure
+`{"lines": ["Troppi livelli di preparazioni di base (massimo 5): A → B → C → D → E → F."]}`.
+Tutte le altre ricette della struttura sono considerate con la loro versione corrente.
+
+### `procedure` (HTML limitato)
+Solo i tag `p, br, strong, em, u, ul, ol, li, h3`, **senza attributi**; `b→strong`, `i→em`, `h1–h6→h3`, `div→p`;
+script, stili, link e immagini vengono rimossi dal server (`nh3`). Massimo 50 000 caratteri (il resto è troncato).
+Testo semplice senza tag → un paragrafo per riga vuota.
+
+### Foto — `recipes/{id}/photo/`
+- `PUT` multipart `file` (JPEG, PNG o WebP, ≤ 10 MB, limite di pixel configurabile): il server decodifica, ruota secondo
+  EXIF, **rimuove tutti i metadati**, ridimensiona il lato lungo a 1600 px (mai ingrandisce) e salva JPEG q82, più una
+  miniatura (lato lungo 320 px). Risposta: la `Recipe` aggiornata. Sostituire una foto cancella i vecchi file.
+  Errori 400 `{file: [...]}`: nessun file, formato non supportato, > 10 MB, troppi pixel, file non valido.
+- `GET` → `image/jpeg` (`Cache-Control: private, max-age=86400`); `?size=thumb` → miniatura (~320 px, creata al caricamento,
+  oppure al volo e conservata). `?size=` diverso da `thumb` → 400. Senza foto → 404.
+- `DELETE` → 204 (rimuove entrambi i file). Eliminare la ricetta rimuove i file.
+- Permessi: lettura a tutti i membri, `PUT`/`DELETE` a admin e chef. Le foto non sono mai pubbliche.
+
+### Esportazione — `GET recipes/ricettario/`
+`?formato=pdf|docx` (predefinito `pdf`) `[&ids=1,2,3][&categoria=dessert][&basi=1]` → allegato
+`ricettario-<struttura>.pdf|.docx` (`Cache-Control: no-store`). Senza filtri: tutte le ricette attive in ordine alfabetico.
+`basi=1` solo le preparazioni di base; gli `ids` di altre strutture sono ignorati. Parametri non validi → 400.
+Contenuto: copertina, indice, **una ricetta per pagina** con categoria, porzioni (con «indicative» se `quantities_approximate`), resa della dose, foto,
+righe (le basi con «vedi pag. N» nel PDF e «vedi «Nome»» con collegamento nel DOCX), procedimento formattato e «Usata in: …».
+Il PDF è deterministico (`invariant=1`), in bianco e nero. Il DOCX usa Titolo 1 per ogni ricetta, con un segnalibro
+`brigata_r<ID>` che permette la **reimportazione senza ambiguità**.
+
+### Importazione da Word — `POST recipes/import-docx/`
+Multipart `file` (.docx, ≤ 80 MB), `overrides` (JSON, facoltativo), `?dry_run=1` (o campo `dry_run`).
+Due modalità riconosciute automaticamente (`mode` nella risposta: `brigata|libero|misto`):
+- **Brigata**: documento esportato da Brigata (segnalibri `brigata_r<ID>`): aggiorna le ricette per id con una **nuova
+  versione** e mostra le differenze; ciò che non è cambiato resta `unchanged`. Un id che non appartiene alla struttura
+  è un errore della ricetta (mai sovrascrive altre strutture).
+- **Libero**: ricettario scritto a mano. Regole deterministiche (nessuna IA): titoli anche in caselle di testo/WordArt,
+  righe «Gr 250 di farina», «N° 3 uova», «Kg 1», «Lt 0,5», «½ bustina (8 gr circa)», «q.b.»/«un pizzico» (non
+  quantificate), gruppi «Per la crema:» (proposti come **preparazioni di base** nuove o collegate a una base esistente con
+  lo stesso nome), procedimento con formattazione, prima immagine = foto. Porzioni dal testo («Per 4 persone»); se
+  assenti **stima** `max(1, round(grammi totali / 100))`, segnalata (`portions_source: "estimated"`,
+  `quantities_approximate: true`, «stimate dal peso»). Le righe non riconosciute vanno in «Da sistemare» nel procedimento.
+- Ingredienti: abbinati prima alla struttura (nome, sinonimi, radice), poi al catalogo comune, altrimenti nuovi.
+- Limiti: 300 MB decompressi, 2000 parti, percorsi assoluti/`..` rifiutati, XML senza entità esterne (`defusedxml`),
+  ≤ 400 ricette per file. File non valido → 400 `{file: [...]}`.
+
+`overrides`: `{"<key>": {"title"?: str, "portions"?: n, "is_base"?: bool, "skip"?: bool}}` con le `key` dell'anteprima.
+Saltare una base proposta riporta le sue righe nella ricetta madre.
+
+Risposta (anteprima e conferma hanno la stessa forma; con `dry_run` non si scrive nulla):
+```json
+{"dry_run": true, "mode": "libero", "created": 3, "updated": 0, "unchanged": 0, "bases_created": 1,
+ "ingredients_created": 8, "skipped_sections": 0, "errors": [{"recipe": "…", "message": "…"}],
+ "recipes": [{"key": "r1", "title": "Torta di prova", "action": "create|update|unchanged|skip|error",
+   "recipe_id": null, "is_base": false, "proposed_for": null, "portions": "8", "portions_source": "text|estimated|base|document|csv|default",
+   "portions_note": "", "quantities_approximate": false, "photo": true,
+   "lines": [{"text": "Gr 250 di farina", "status": "ok|new_ingredient|catalog|not_quantified|sub_recipe|unparsed",
+              "ingredient": "Farina", "match": "ok|catalog|new_ingredient", "quantity": "250", "unit": "g",
+              "quantity_note": "", "note": "", "sub_recipe": null, "message": ""}],
+   "procedure_preview": "…", "warnings": [],
+   "diff": null | {"lines_added": ["…"], "lines_removed": ["…"],
+                   "lines_changed": [{"ingredient": "Farina", "before": "250 g Farina", "after": "300 g Farina"}],
+                   "procedure_changed": true, "portions": {"from": "8", "to": "10"} | null, "yield_changed": false}}]}
+```
+`created` conta anche le basi create (`bases_created` è il sottoinsieme). Con la conferma ogni ricetta è salvata in una
+transazione propria; le ricette con errori non bloccano le altre. La foto è impostata solo se la ricetta non ne ha già una.
+La conferma registra un evento di audit.
+
+### Importazione da CSV — `POST recipes/import-csv/`
+Multipart `file` (≤ 2 MB; UTF-8 o Windows-1252; separatore `;`, `,` o tab), `overrides`, `?dry_run=1`. Colonne:
+`ricetta;categoria;porzioni;base;resa;unita_resa;riga;quantita;unita;netto_lordo;nota;procedimento` (obbligatorie `ricetta`, `riga`).
+Una riga per ingrediente; la prima riga di ogni ricetta porta categoria, porzioni, base, resa e procedimento. Una `riga`
+che coincide con una ricetta del file (o già esistente) è una preparazione di base. Stessa risposta di `import-docx/` (senza `mode`).
+Gli errori di riga sono nell'elenco `errors`; le ricette valide vengono comunque importate.
+
+### Modello — `GET recipes/modello/?tipo=csv|pdf`
+`csv` (predefinito): UTF-8 con BOM, `;`, intestazioni dell'import e un esempio fittizio (pasta frolla come base e crostata
+che ne usa 400 g). `pdf`: scheda A4 da stampare con istruzioni ed esempio. Tipo sconosciuto → 400.
+
+### Piano: ricette con basi
+`GET plan/` espande le basi (fino a 5 livelli) nelle quantità degli ingredienti. Ogni `sources[]` mantiene i campi storici
+(`recipe_name` è il piatto) e aggiunge `recipe_id`, `via: [{recipe_id, recipe_name, quantity, unit, factor}]` (vuoto per
+le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `base_line_quantity`. Nuovi avvisi nel piano
+(`warnings: [{code, message}]`): `subrecipe_yield_missing`, `quantity_not_specified`, `subrecipe_invalid`
+(vedi `docs/calcolo-fabbisogni.md`).
 
 ## Menu ciclici — `/api/s/{sid}/cycles/`
 
 `MenuCycle`: `{id, name, kind: "giornaliero"|"settimanale"|"8"|"15"|"personalizzato", length_days, start_date, notes, active, row_version, dishes: [CycleDish], courses: [CycleCourse]}`
-`CycleDish`: `{id, day_index, service_type, course, recipe, recipe_name, serving: "alternativa"|"tutti", share_percent|null, sort}`
+`CycleDish`: `{id, day_index, service_type, course, recipe, recipe_name, serving: "alternativa"|"tutti"|"buffet", share_percent|null, sort}`
 `CycleCourse`: `{id, day_index, service_type, course, participation_percent}`
 
 - CRUD su `cycles/`; nested: `cycles/{id}/dishes/` (CRUD), `cycles/{id}/courses/` (PUT upsert lista).
@@ -109,12 +262,15 @@ Colonne: `ingrediente;categoria;nome_commerciale;codice;unita_acquisto;contenuto
 
 ## Servizi su date — `/api/s/{sid}/services/`
 
-`Service`: `{id, date, service_type, covers|null, covers_confirmed, planning_mode, margin_percent|null, effective_margin_percent (ro), cycle|null, cycle_day|null, is_exception, notes, row_version, courses: [{course, participation_percent}], dishes: [ServiceDish]}`
-`ServiceDish`: `{id, course, recipe, recipe_name, recipe_version, recipe_version_number, latest_version_number (ro), serving, share_percent|null, confirmed_portions|null, notes, sort}`
+`Service`: `{id, date, service_type, covers|null, covers_confirmed, planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", margin_percent|null, effective_margin_percent (ro), cycle|null, cycle_day|null, is_exception, notes, row_version, courses: [{course, participation_percent}], dishes: [ServiceDish]}`
+`ServiceDish`: `{id, course, recipe, recipe_name, recipe_version, recipe_version_number, latest_version_number (ro), serving: "alternativa"|"tutti"|"buffet", share_percent|null, confirmed_portions|null, notes, sort}`
 
 - `GET services/?date_from=&date_to=` (obbligatori, max 62 giorni).
 - `POST services/` `{date, service_type, ...}`; `PATCH services/{id}/` ✱ per `covers`, `covers_confirmed`, `confirmed_portions` tramite dishes, `planning_mode`, `margin_percent`.
-- Qualsiasi modifica a un servizio generato da ciclo imposta `is_exception=true` (il ciclo non cambia).
+- Una modifica alla **composizione del menu** di un servizio generato da ciclo (piatti aggiunti/rimossi/modificati,
+  portate, data o tipo di servizio) imposta `is_exception=true`; il ciclo non cambia. I **dati operativi**
+  (`covers`, `covers_confirmed`, `planning_mode`, `margin_percent`, `notes`) non rendono il servizio un'eccezione:
+  `replace_unmodified` li conserva e rigenera solo piatti e portate.
 - `POST services/{id}/dishes/` `{course, recipe, serving, share_percent?, confirmed_portions?}` (usa versione corrente).
 - `PATCH/DELETE services/{id}/dishes/{dish_id}/` ✱ per `confirmed_portions`/`share_percent`.
 - `PUT services/{id}/courses/` `[{course, participation_percent}]`.
@@ -140,6 +296,8 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
        "confirmed_portions": 20, "estimated_portions": 42, "base_portions": 62,
        "planned_portions": 69, "margin_percent": "10", "status": "misto"|"confermato"|"stimato"|"mancante",
        "warnings": ["..."]}], "warnings": ["..."] } ],
+  // margin_percent del piatto = margine effettivo del servizio (Service.margin_percent o default della struttura):
+  // il margine si imposta per servizio, non per singolo piatto.
   "items": [ {
       "ingredient_id": 3, "ingredient_name": "Panna", "unit": "l",
       "product": {"id": 7, "display_name": "...", "supplier_id": 2, "supplier_name": "..."} | null,
@@ -159,14 +317,26 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
   "suppliers": [ {"supplier_id": 2, "supplier_name": "...", "deliveries": [
       {"delivery_date": "...", "send_date": "...", "deadline_passed": false, "lines": n,
        "estimated_cost": "..."|null, "cost_complete": false}] } ],
+  "totals": {"estimated_cost": "123.40", "cost_complete": false, "items": 12, "not_orderable": 1},
   "warnings": [...]
 }
 ```
+
+Note: ogni item ha anche `order_quantity` (quantità ordinata = confezioni × contenuto utilizzabile),
+`supplies` (ricezioni e arrivi usati, con `kind`), e `sources[].source_unit` / `gross_in_plan_unit`.
+Gli slot hanno `start_balance`, `supplies`, `other_need` (servizi fuori periodo serviti dalla stessa consegna).
+Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinabili `to_buy/packs/...` sono `null`.
 
 - `POST plan/generate-orders/` `{date_from, date_to, supplier?}` + `Idempotency-Key` →
   crea/aggiorna **bozze** per (fornitore, data consegna). Non tocca mai ordini non in bozza.
   Nelle bozze esistenti: righe calcolate aggiornate, righe con `manual_override` mantengono la quantità
   (aggiornando `calculated_packs`), righe manuali mantenute. Risposta `{orders: [Order], created, updated}`.
+
+- `GET plan/pdf/?date_from&date_to[&supplier]` → `application/pdf` *inline*
+  (`da-ordinare-AAAAMMGG-AAAAMMGG.pdf`, `Cache-Control: no-store`): **riepilogo interno «Da ordinare»** del periodo,
+  una tabella per fornitore (ingrediente, prodotto, da acquistare, confezioni, consegna), più gli ingredienti da
+  sistemare (senza prodotto o con unità incompatibili). Senza prezzi. Non crea ordini e non è il PDF da inviare ai
+  fornitori (quello è `orders/{id}/pdf/`). Stesse validazioni di `GET plan/` (400 su periodo o fornitore non validi).
 
 ## Ordini — `/api/s/{sid}/orders/`
 
@@ -185,10 +355,20 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
   Torna in bozza solo da `confermato` (non da `inviato`).
 - `POST orders/{id}/receipts/` (+ `Idempotency-Key`) ✱ `{received_at, note, lines: [{order_line, packs_received}]}` →
   stato `ricevuto_parziale` o `ricevuto` (tutto ricevuto). Solo da `inviato`/`ricevuto_parziale`.
-- `GET orders/{id}/diff/` → differenze tra fotografia/righe dell'ordine e fabbisogno attuale per stesso fornitore
-  e periodo coperto: `{lines: [{ingredient_name, ordered_quantity, current_need_quantity, difference, unit}], has_differences}`.
+- `GET orders/{id}/diff/` → differenze tra righe dell'ordine e fabbisogno attuale (ricalcolato escludendo
+  l'ordine stesso dagli arrivi) per stesso fornitore, consegna e periodo coperto:
+  `{available: bool, reason?: str, computed_at, has_differences, lines: [{description, ordered_packs,
+  current_need_packs, difference, purchase_unit_label, status: "uguale"|"in_aumento"|"in_diminuzione"}]}`.
+  Ordini manuali senza `covers_from/covers_to` → `available: false`.
 - `GET orders/{id}/export.csv` — CSV (`;`, UTF-8 con BOM).
 - `GET orders/{id}/text/` → `{text}` testo copiabile per email/WhatsApp.
 - `GET orders/{id}/print/` → HTML stampabile (stampa/salva come PDF dal browser).
+- `GET orders/{id}/pdf/` → `application/pdf` da inviare al fornitore: intestazione con fornitore e contatti,
+  struttura e data di consegna, tabella prodotto · codice · quantità (`3 × cassa`, `da 5 kg · totale 15 kg`) · note.
+  **Senza prezzi.** Le bozze riportano "BOZZA — quantità non ancora confermate". Nessun invio automatico:
+  il file si condivide a mano (email, WhatsApp, stampa).
+- `GET orders/pdf/?ids=1,2` oppure `?date_from=&date_to=&supplier=&status=` → un PDF con **una pagina per
+  ordine** (per data di consegna, poi fornitore). Annullati esclusi salvo `status` esplicito. Max 50 ordini
+  (400 oltre); 404 se nessun ordine corrisponde; `ids` non numerici → 400.
 
 ## Salute — `GET /healthz` → `{"status": "ok", "db": "ok"}` (200) o 503.

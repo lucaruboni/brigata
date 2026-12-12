@@ -1,0 +1,539 @@
+/* ==========================================================================
+   Moduli compatti (`.fx`): fornitore, prodotto, foglio prodotti. Stesso linguaggio di Ordini e
+   Fornitori: titoli di sezione in maiuscoletto, gruppi di righe con filetti netti (stile Impostazioni
+   di iOS), bianco e nero. Telefono: i campi lunghi vanno a capo sotto l'etichetta, quelli brevi
+   (numeri, scelte) restano sulla stessa riga. Da 720 px: etichetta a sinistra, valore a destra.
+   In fondo: gli indizi toccabili (`.sg`), validi anche fuori dai moduli compatti.
+   ========================================================================== */
+
+.fx {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.fx-sec {
+  min-width: 0;
+}
+.fx-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  margin: var(--s2) 2px 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+.fx-group {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+}
+.fx-group > * + * {
+  border-top: 1px solid var(--sep);
+}
+.fx-note {
+  margin: 6px 2px 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--label-2);
+}
+.fx-note strong {
+  color: var(--label);
+  font-weight: 600;
+}
+.fx-embed {
+  margin-top: var(--s2);
+}
+
+/* riga con campo: etichetta e valore sulla stessa riga */
+.fx-group > .field,
+.fx-group > .fx-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s3);
+  row-gap: 0;
+  min-height: 48px;
+  padding: 0 14px;
+}
+.fx-group > .field > .field-label,
+.fx-group > .fx-row > .field-label {
+  grid-column: 1;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--label);
+}
+.fx-group > .field > :is(.with-unit, input, select, textarea) {
+  grid-column: 2;
+}
+.fx-group > .field :is(input, select, textarea) {
+  min-height: 40px;
+  width: auto;
+  max-width: 100%;
+  margin: 4px 0;
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  background-color: var(--fill);
+  box-shadow: none;
+  font-size: 16px;
+  text-align: right;
+}
+.fx-group > .field select {
+  background-color: transparent;
+  padding: 0 22px 0 4px;
+}
+.fx-group > .field :is(input, select, textarea):focus,
+.fx-group > .field :is(input, select, textarea):focus-visible {
+  outline: none;
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.fx-group > .field :is(input, select, textarea)[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--err);
+}
+.fx-group > .field input[type="text"],
+.fx-group > .field input[type="time"],
+.fx-group > .field input[type="email"],
+.fx-group > .field input[type="tel"] {
+  width: 10.5rem;
+}
+.fx-group > .field .with-unit {
+  justify-content: flex-end;
+  gap: 6px;
+}
+.fx-group > .field .with-unit input {
+  width: 92px;
+  font-family: var(--mono);
+  font-feature-settings: "zero";
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.fx-group > .field .unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label-2);
+}
+.fx-group > .field select {
+  text-align-last: right;
+  background-position:
+    calc(100% - 10px) 50%,
+    calc(100% - 5px) 50%;
+  max-width: 54vw;
+}
+.fx-group > .field input::placeholder,
+.fx-group > .field textarea::placeholder {
+  color: var(--label-3);
+}
+/* il fuoco si vede sulla riga intera (filetto a sinistra + sfondo), non come alone */
+.fx-group > :is(.field, .fx-row):focus-within {
+  box-shadow: inset 3px 0 0 var(--rule);
+}
+.fx-group > .field:has([aria-invalid="true"]) {
+  box-shadow: inset 3px 0 0 var(--err);
+}
+
+/* campi lunghi: sotto l'etichetta, a tutta larghezza */
+.fx-group > .field:is(.fx-wide, .combo) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fx-group > .field:is(.fx-wide, .combo) > .field-label {
+  padding-top: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--label-2);
+}
+.fx-group > .field:is(.fx-wide, .combo) > :is(input, textarea) {
+  grid-column: 1;
+  width: 100%;
+  min-height: 40px;
+  margin: 4px 0 10px;
+  padding: 0 10px;
+  text-align: left;
+}
+.fx-group > .field.fx-wide > textarea {
+  min-height: 64px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+/* righe sotto al campo: errore, nota, indizi */
+.fx-group > .field > .field-desc {
+  grid-column: 1 / -1;
+  padding: 0 0 8px;
+}
+.fx-group > .field > .field-desc .field-hint {
+  font-size: 12px;
+}
+.fx-group > .field > .field-desc .field-error {
+  font-size: 13px;
+}
+.fx-group > .field > .field-error {
+  grid-column: 1 / -1;
+  padding-bottom: 6px;
+}
+.fx-group > .field > .sg {
+  grid-column: 1 / -1;
+}
+
+/* righe con più scelte (categorie, giorni) */
+.fx-group > .fx-row {
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
+.fx-group > .fx-row > .field-label {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: var(--label-2);
+}
+.fx-row .chips {
+  gap: 6px;
+}
+.fx .chip {
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-chip);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fx .chip:active {
+  transform: none;
+  background: var(--fill);
+}
+.fx .chip.chip-on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.fx-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.fx-days .chip {
+  min-height: 44px;
+  justify-content: center;
+  padding: 0;
+}
+.fx-row > .field-hint {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.fx-row > .field-error {
+  margin-top: 6px;
+}
+.fx-row > .sg {
+  padding-top: 8px;
+  padding-bottom: 0;
+}
+.fx-group > .check {
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 14px;
+}
+.fx-group > .check:focus-within {
+  box-shadow: inset 3px 0 0 var(--rule);
+}
+
+/* barra dei pulsanti */
+.fx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) 0 var(--s1);
+}
+
+@media (min-width: 720px) {
+  .fx-group > .field,
+  .fx-group > .field:is(.fx-wide, .combo) {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+  }
+  .fx-group > .field:is(.fx-wide, .combo) > .field-label {
+    padding-top: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--label);
+  }
+  .fx-group > .field:is(.fx-wide, .combo) > :is(input, textarea) {
+    grid-column: 2;
+    margin: 4px 0;
+  }
+  .fx-group > .field.fx-wide > textarea {
+    min-height: 72px;
+    margin: 8px 0;
+  }
+  .fx-group > .field.fx-wide > .field-label:has(+ textarea) {
+    align-self: start;
+    padding-top: 18px;
+  }
+  .fx-group > .field > :is(.with-unit, input, select) {
+    justify-self: end;
+  }
+  .fx-group > .field > .field-desc,
+  .fx-group > .field > .field-error,
+  .fx-group > .field > .sg {
+    grid-column: 2;
+  }
+  .fx-group > .field input[type="text"],
+  .fx-group > .field input[type="time"],
+  .fx-group > .field input[type="email"],
+  .fx-group > .field input[type="tel"] {
+    width: min(100%, 14rem);
+  }
+  .fx-group > .field:is(.fx-wide, .combo) > :is(input, textarea) {
+    width: 100%;
+    justify-self: stretch;
+    text-align: left;
+  }
+  .fx-group > .field > .field-desc {
+    margin-top: -4px;
+  }
+  .fx-row .chip {
+    min-height: 36px;
+  }
+  .fx-group > .field select {
+    max-width: 100%;
+  }
+  .fx-group > .fx-row {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    align-items: start;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .fx-group > .fx-row > .field-label {
+    margin: 0;
+    padding-top: 10px;
+    font-size: 15px;
+    color: var(--label);
+  }
+  .fx-group > .fx-row > :not(.field-label) {
+    grid-column: 2;
+  }
+  .fx-days {
+    max-width: 24rem;
+  }
+}
+
+/* Colonna dei valori a larghezza fissa: tutte le caselle grigie dei campi brevi (testo, numeri con
+   unità, scelte) hanno la stessa larghezza e lo stesso bordo destro, qualunque sia l'etichetta a
+   sinistra o l'unità («kg», «%», «€», «giorni»), che sta dentro alla casella. */
+.fx {
+  --fx-ctl: 10.5rem;
+}
+@media (min-width: 720px) {
+  .fx {
+    --fx-ctl: 16rem;
+  }
+}
+.fx-group > .field > :is(input, select),
+.fx-group > .field > .with-unit {
+  width: var(--fx-ctl);
+  max-width: 100%;
+  justify-self: end;
+}
+.fx-group > .field > select {
+  padding: 0 26px 0 8px;
+  background-color: var(--fill);
+}
+.fx-group > .field > .with-unit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin: 4px 0;
+  padding-right: 10px;
+  border-radius: var(--r-md);
+  background-color: var(--fill);
+}
+.fx-group > .field > .with-unit input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  background-color: transparent;
+}
+.fx-group > .field > .with-unit input:is(:focus, :focus-visible) {
+  background-color: transparent;
+  box-shadow: none;
+}
+.fx-group > .field > .with-unit:focus-within {
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.fx-group > .field > .with-unit:has([aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 1px var(--err);
+}
+.fx-group > .field > .with-unit .unit {
+  flex: none;
+}
+.fx-group > .field:is(.fx-wide, .combo) > :is(input, textarea) {
+  width: 100%;
+}
+
+/* ---------- Foglio prodotti (importazione) in stile compatto ---------- */
+.csv-import {
+  gap: var(--s2);
+}
+.csv-import .sheet-links {
+  display: block;
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+}
+.csv-import .sheet-links > * + * {
+  border-top: 1px solid var(--sep);
+}
+.csv-import .sheet-links .fx-link {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 48px;
+  padding: 0 14px;
+  color: var(--label);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.csv-import .sheet-links .fx-link svg {
+  flex: none;
+}
+.csv-import .sheet-links .fx-link span {
+  flex: 1;
+}
+.csv-import .sheet-links .fx-link svg:last-child {
+  color: var(--label-2);
+}
+.csv-import .sheet-links .fx-link:active {
+  background: var(--fill);
+}
+.csv-import .sheet-links .fx-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+.csv-import .file-drop {
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  column-gap: var(--s3);
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px dashed var(--rule);
+  border-radius: var(--r-md);
+  text-align: left;
+}
+.csv-import .file-drop > svg {
+  grid-row: 1 / 3;
+}
+.csv-import .file-drop-title {
+  font-size: 15px;
+}
+.csv-import .file-drop-sub {
+  font-size: 12.5px;
+}
+.csv-import .list-head {
+  margin: var(--s2) 2px 0;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.csv-import .grouped-list {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.csv-import .grouped-row {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 15px;
+}
+.csv-import .import-preview {
+  gap: var(--s2);
+}
+
+/* ---------- Indizi toccabili sotto ai campi ---------- */
+.sg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 0 2px;
+  min-width: 0;
+}
+.sg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.sg-src {
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: var(--label-2);
+}
+.sg-chip {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.sg-chip:active {
+  background: var(--fill);
+}
+.sg-chip[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.sg-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sg-note {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--label-2);
+}
+@media (hover: hover) {
+  .sg-chip:hover:not([aria-pressed="true"]) {
+    background: var(--fill);
+  }
+}
+
+/* Righe ricetta: il campo Quantità è largo mezza riga, quindi la fonte va sopra al chip invece che a fianco. */
+.recipe-line .sg {
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+.recipe-line .sg-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.recipe-line .sg-chip {
+  white-space: nowrap;
+}

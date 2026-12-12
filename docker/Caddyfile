@@ -1,0 +1,32 @@
+{$BRIGATA_DOMAIN} {
+	encode zstd gzip
+
+	# Limite alle dimensioni delle richieste: 5 MB in generale (l'import CSV più grande ammesso è 2 MB);
+	# 85 MB solo per l'importazione di un ricettario Word (max 80 MB) e per le foto delle ricette (max 10 MB,
+	# ma il percorso è lo stesso del GET). Il controllo preciso dei limiti lo fa comunque l'app.
+	@uploads path_regexp uploads ^/api/s/[0-9]+/recipes/(import-docx/|[0-9]+/photo/)$
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Nessuna risorsa esterna: tutto è servito dallo stesso dominio.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	handle @uploads {
+		request_body {
+			max_size 85MB
+		}
+		reverse_proxy app:8000
+	}
+
+	handle {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy app:8000
+	}
+}

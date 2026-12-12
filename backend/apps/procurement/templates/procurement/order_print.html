@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Ordine {{ order.pk }} - {{ order.supplier.name }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #111; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  .meta { color: #333; margin-bottom: 1rem; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  th, td { border-bottom: 1px solid #bbb; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .total { margin-top: 1rem; text-align: right; font-weight: 600; }
+  .note { margin-top: 1rem; }
+  .actions { margin-bottom: 1rem; }
+  button { font: inherit; padding: .5rem 1rem; }
+  @media print {
+    .actions { display: none; }
+    body { margin: 0; max-width: none; }
+    th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="actions"><button type="button" onclick="window.print()">Stampa</button></div>
+<h1>Ordine a {{ order.supplier.name }}</h1>
+<div class="meta">
+  {{ order.structure.name }}<br>
+  Stato: {{ status_label }}<br>
+  Consegna richiesta: {{ delivery }}<br>
+  {% if send %}Invio previsto: {{ send }}<br>{% endif %}
+  {% if order.notes %}Note: {{ order.notes }}{% endif %}
+</div>
+<table>
+  <thead>
+    <tr>
+      <th>Prodotto</th>
+      <th class="num">Quantità</th>
+      <th>Unità</th>
+      <th>Contenuto</th>
+      <th class="num">Prezzo</th>
+      <th class="num">Totale</th>
+      <th>Note</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{{ row.description }}</td>
+      <td class="num">{{ row.packs }}</td>
+      <td>{{ row.label }}</td>
+      <td>{{ row.content }}</td>
+      <td class="num">{% if row.unit_price %}€ {{ row.unit_price }}{% endif %}</td>
+      <td class="num">{% if row.total %}€ {{ row.total }}{% else %}n.d.{% endif %}</td>
+      <td>{{ row.notes }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7">Nessuna riga.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if show_total %}
+<p class="total">Totale {% if not total_complete %}parziale (alcuni prezzi mancanti){% else %}indicativo{% endif %}: € {{ total }}</p>
+{% elif rows %}
+<p class="total">Totale non disponibile (prezzi mancanti)</p>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,1184 @@
+{
+  "date_from": "2026-12-09",
+  "date_to": "2026-12-15",
+  "generated_at": "2026-12-09T17:26:56.396700+01:00",
+  "services": [
+    {
+      "service_id": 2,
+      "date": "2026-12-09",
+      "service_type": "cena",
+      "covers": 55,
+      "mode": "misto",
+      "margin_percent": "5",
+      "participants": { "contorno": 55, "dessert": 33, "primo": 55, "secondo": 55 },
+      "dishes": [
+        {
+          "dish_id": 6,
+          "recipe_name": "Patate arrosto",
+          "course": "contorno",
+          "serving": "tutti",
+          "confirmed_portions": 55,
+          "estimated_portions": 0,
+          "base_portions": 55,
+          "planned_portions": 58,
+          "status": "confermato",
+          "warnings": []
+        },
+        {
+          "dish_id": 7,
+          "recipe_name": "Torta di mele",
+          "course": "dessert",
+          "serving": "tutti",
+          "confirmed_portions": 33,
+          "estimated_portions": 0,
+          "base_portions": 33,
+          "planned_portions": 35,
+          "status": "confermato",
+          "warnings": []
+        },
+        {
+          "dish_id": 8,
+          "recipe_name": "Risotto alle zucchine",
+          "course": "primo",
+          "serving": "alternativa",
+          "confirmed_portions": 0,
+          "estimated_portions": 28,
+          "base_portions": 28,
+          "planned_portions": 30,
+          "status": "stimato",
+          "warnings": []
+        },
+        {
+          "dish_id": 9,
+          "recipe_name": "Spaghetti ai gamberi",
+          "course": "primo",
+          "serving": "alternativa",
+          "confirmed_portions": 0,
+          "estimated_portions": 27,
+          "base_portions": 27,
+          "planned_portions": 29,
+          "status": "stimato",
+          "warnings": []
+        },
+        {
+          "dish_id": 10,
+          "recipe_name": "Petto di pollo al limone",
+          "course": "secondo",
+          "serving": "alternativa",
+          "confirmed_portions": 15,
+          "estimated_portions": 18,
+          "base_portions": 33,
+          "planned_portions": 35,
+          "status": "misto",
+          "warnings": []
+        },
+        {
+          "dish_id": 11,
+          "recipe_name": "Merluzzo al forno con patate",
+          "course": "secondo",
+          "serving": "alternativa",
+          "confirmed_portions": 10,
+          "estimated_portions": 12,
+          "base_portions": 22,
+          "planned_portions": 24,
+          "status": "misto",
+          "warnings": []
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "service_id": 1,
+      "date": "2026-12-09",
+      "service_type": "pranzo",
+      "covers": 38,
+      "mode": "misto",
+      "margin_percent": "5",
+      "participants": { "contorno": 38, "primo": 38, "secondo": 38 },
+      "dishes": [
+        {
+          "dish_id": 1,
+          "recipe_name": "Insalata mista di stagione",
+          "course": "contorno",
+          "serving": "tutti",
+          "confirmed_portions": 38,
+          "estimated_portions": 0,
+          "base_portions": 38,
+          "planned_portions": 40,
+          "status": "confermato",
+          "warnings": []
+        },
+        {
+          "dish_id": 2,
+          "recipe_name": "Spaghetti al pomodoro",
+          "course": "primo",
+          "serving": "alternativa",
+          "confirmed_portions": 0,
+          "estimated_portions": 19,
+          "base_portions": 19,
+          "planned_portions": 20,
+          "status": "stimato",
+          "warnings": []
+        },
+        {
+          "dish_id": 3,
+          "recipe_name": "Risotto alle zucchine",
+          "course": "primo",
+          "serving": "alternativa",
+          "confirmed_portions": 0,
+          "estimated_portions": 19,
+          "base_portions": 19,
+          "planned_portions": 20,
+          "status": "stimato",
+          "warnings": []
+        },
+        {
+          "dish_id": 4,
+          "recipe_name": "Filetto al pepe verde",
+          "course": "secondo",
+          "serving": "alternativa",
+          "confirmed_portions": 0,
+          "estimated_portions": 23,
+          "base_portions": 23,
+          "planned_portions": 25,
+          "status": "stimato",
+          "warnings": []
+        },
+        {
+          "dish_id": 5,
+          "recipe_name": "Petto di pollo al limone",
+          "course": "secondo",
+          "serving": "alternativa",
+          "confirmed_portions": 0,
+          "estimated_portions": 15,
+          "base_portions": 15,
+          "planned_portions": 16,
+          "status": "stimato",
+          "warnings": []
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "items": [
+    {
+      "ingredient_id": 25,
+      "ingredient_name": "Farina 00",
+      "unit": "kg",
+      "product": {
+        "id": 25,
+        "display_name": "Farina 00 (5 kg)",
+        "purchase_unit_label": "sacco",
+        "pack_size": "5",
+        "pack_unit": "kg",
+        "usable_pack_size": null,
+        "order_multiple": "1",
+        "price": "4.5000",
+        "price_basis": "unita",
+        "supplier_id": 5,
+        "supplier_name": "Dispensa Esempio Distribuzione"
+      },
+      "net_before_margin": "8.080",
+      "net": "8.570",
+      "gross": "8.570",
+      "yield_percent": "100",
+      "stock": {
+        "known": true,
+        "quantity": "4.000",
+        "counted_at": "2026-12-09T14:26:06.968262+00:00"
+      },
+      "supplies": [],
+      "arrivals": [],
+      "slots": [
+        {
+          "supplier_id": 5,
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "services": [
+            { "date": "2026-12-09", "service_type": "cena" },
+            { "date": "2026-12-10", "service_type": "pranzo" },
+            { "date": "2026-12-11", "service_type": "cena" },
+            { "date": "2026-12-12", "service_type": "pranzo" },
+            { "date": "2026-12-12", "service_type": "cena" },
+            { "date": "2026-12-13", "service_type": "pranzo" },
+            { "date": "2026-12-13", "service_type": "cena" },
+            { "date": "2026-12-14", "service_type": "cena" },
+            { "date": "2026-12-15", "service_type": "pranzo" },
+            { "date": "2026-12-15", "service_type": "cena" }
+          ],
+          "start_balance": "4.000",
+          "supplies": "0.000",
+          "need": "8.410",
+          "other_need": "0.000",
+          "covered_by_stock_and_arrivals": "4.000",
+          "to_buy": "4.410",
+          "packs": "1",
+          "order_quantity": "5.000",
+          "excess": "0.590",
+          "estimated_cost": "4.50",
+          "warnings": [
+            {
+              "code": "deadline_passed",
+              "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+            }
+          ]
+        }
+      ],
+      "to_buy": "4.410",
+      "packs": "1",
+      "order_quantity": "5.000",
+      "excess": "0.590",
+      "estimated_cost": "4.50",
+      "orderable": true,
+      "sources": [
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 5,
+          "recipe_id": 5,
+          "recipe_name": "Petto di pollo al limone",
+          "recipe_version": 1,
+          "quantity_per_portion": "10",
+          "line_unit": "g",
+          "base_portions": 15,
+          "planned_portions": 16,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.150",
+          "net": "0.160",
+          "gross": "0.160",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "0.160",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        },
+        {
+          "service_id": 2,
+          "date": "2026-12-09",
+          "service_type": "cena",
+          "dish_id": 7,
+          "recipe_id": 9,
+          "recipe_name": "Torta di mele",
+          "recipe_version": 1,
+          "quantity_per_portion": "40",
+          "line_unit": "g",
+          "base_portions": 33,
+          "planned_portions": 35,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "1.320",
+          "net": "1.400",
+          "gross": "1.400",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "1.400",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        }
+      ],
+      "warnings": [
+        {
+          "code": "approximate_quantities",
+          "message": "Alcune ricette usano quantità indicative."
+        },
+        {
+          "code": "deadline_passed",
+          "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+        }
+      ]
+    },
+    {
+      "ingredient_id": 21,
+      "ingredient_name": "Olio extravergine",
+      "unit": "l",
+      "product": {
+        "id": 21,
+        "display_name": "Olio extravergine di oliva (5 l)",
+        "purchase_unit_label": "latta",
+        "pack_size": "5",
+        "pack_unit": "l",
+        "usable_pack_size": null,
+        "order_multiple": "1",
+        "price": "32.0000",
+        "price_basis": "unita",
+        "supplier_id": 5,
+        "supplier_name": "Dispensa Esempio Distribuzione"
+      },
+      "net_before_margin": "11.936",
+      "net": "12.667",
+      "gross": "12.667",
+      "yield_percent": "100",
+      "stock": {
+        "known": true,
+        "quantity": "3.000",
+        "counted_at": "2026-12-09T14:26:06.968262+00:00"
+      },
+      "supplies": [],
+      "arrivals": [],
+      "slots": [
+        {
+          "supplier_id": 5,
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "services": [
+            { "date": "2026-12-09", "service_type": "cena" },
+            { "date": "2026-12-10", "service_type": "pranzo" },
+            { "date": "2026-12-10", "service_type": "cena" },
+            { "date": "2026-12-11", "service_type": "pranzo" },
+            { "date": "2026-12-11", "service_type": "cena" },
+            { "date": "2026-12-12", "service_type": "pranzo" },
+            { "date": "2026-12-12", "service_type": "cena" },
+            { "date": "2026-12-13", "service_type": "pranzo" },
+            { "date": "2026-12-13", "service_type": "cena" },
+            { "date": "2026-12-14", "service_type": "pranzo" },
+            { "date": "2026-12-14", "service_type": "cena" },
+            { "date": "2026-12-15", "service_type": "pranzo" },
+            { "date": "2026-12-15", "service_type": "cena" }
+          ],
+          "start_balance": "3.000",
+          "supplies": "0.000",
+          "need": "12.107",
+          "other_need": "0.000",
+          "covered_by_stock_and_arrivals": "3.000",
+          "to_buy": "9.107",
+          "packs": "2",
+          "order_quantity": "10.000",
+          "excess": "0.893",
+          "estimated_cost": "64.00",
+          "warnings": [
+            {
+              "code": "deadline_passed",
+              "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+            }
+          ]
+        }
+      ],
+      "to_buy": "9.107",
+      "packs": "2",
+      "order_quantity": "10.000",
+      "excess": "0.893",
+      "estimated_cost": "64.00",
+      "orderable": true,
+      "sources": [
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 1,
+          "recipe_id": 7,
+          "recipe_name": "Insalata mista di stagione",
+          "recipe_version": 1,
+          "quantity_per_portion": "6",
+          "line_unit": "ml",
+          "base_portions": 38,
+          "planned_portions": 40,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.228",
+          "net": "0.240",
+          "gross": "0.240",
+          "source_unit": "l",
+          "gross_in_plan_unit": "0.240",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        },
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 2,
+          "recipe_id": 1,
+          "recipe_name": "Spaghetti al pomodoro",
+          "recipe_version": 1,
+          "quantity_per_portion": "8",
+          "line_unit": "ml",
+          "base_portions": 19,
+          "planned_portions": 20,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.152",
+          "net": "0.160",
+          "gross": "0.160",
+          "source_unit": "l",
+          "gross_in_plan_unit": "0.160",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        }
+      ],
+      "warnings": [
+        {
+          "code": "approximate_quantities",
+          "message": "Alcune ricette usano quantità indicative."
+        },
+        {
+          "code": "deadline_passed",
+          "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+        }
+      ]
+    },
+    {
+      "ingredient_id": 22,
+      "ingredient_name": "Pepe verde in salamoia",
+      "unit": "kg",
+      "product": {
+        "id": 22,
+        "display_name": "Pepe verde in salamoia (500 g)",
+        "purchase_unit_label": "barattolo",
+        "pack_size": "500",
+        "pack_unit": "g",
+        "usable_pack_size": "300",
+        "order_multiple": "1",
+        "price": "7.8000",
+        "price_basis": "unita",
+        "supplier_id": 5,
+        "supplier_name": "Dispensa Esempio Distribuzione"
+      },
+      "net_before_margin": "2.210",
+      "net": "2.370",
+      "gross": "2.370",
+      "yield_percent": "100",
+      "stock": {
+        "known": true,
+        "quantity": "0.200",
+        "counted_at": "2026-12-09T14:26:06.968262+00:00"
+      },
+      "supplies": [],
+      "arrivals": [],
+      "slots": [
+        {
+          "supplier_id": 5,
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "services": [
+            { "date": "2026-12-10", "service_type": "cena" },
+            { "date": "2026-12-11", "service_type": "pranzo" },
+            { "date": "2026-12-11", "service_type": "cena" },
+            { "date": "2026-12-12", "service_type": "pranzo" },
+            { "date": "2026-12-13", "service_type": "cena" },
+            { "date": "2026-12-14", "service_type": "pranzo" },
+            { "date": "2026-12-14", "service_type": "cena" },
+            { "date": "2026-12-15", "service_type": "pranzo" }
+          ],
+          "start_balance": "0.200",
+          "supplies": "0.000",
+          "need": "2.120",
+          "other_need": "0.000",
+          "covered_by_stock_and_arrivals": "0.200",
+          "to_buy": "1.920",
+          "packs": "7",
+          "order_quantity": "2.100",
+          "excess": "0.180",
+          "estimated_cost": "54.60",
+          "warnings": [
+            {
+              "code": "deadline_passed",
+              "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+            }
+          ]
+        }
+      ],
+      "to_buy": "1.920",
+      "packs": "7",
+      "order_quantity": "2.100",
+      "excess": "0.180",
+      "estimated_cost": "54.60",
+      "orderable": true,
+      "sources": [
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 4,
+          "recipe_id": 4,
+          "recipe_name": "Filetto al pepe verde",
+          "recipe_version": 1,
+          "quantity_per_portion": "10",
+          "line_unit": "g",
+          "base_portions": 23,
+          "planned_portions": 25,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.230",
+          "net": "0.250",
+          "gross": "0.250",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "0.250",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        },
+        {
+          "service_id": 4,
+          "date": "2026-12-10",
+          "service_type": "cena",
+          "dish_id": 21,
+          "recipe_id": 4,
+          "recipe_name": "Filetto al pepe verde",
+          "recipe_version": 1,
+          "quantity_per_portion": "10",
+          "line_unit": "g",
+          "base_portions": 25,
+          "planned_portions": 27,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.250",
+          "net": "0.270",
+          "gross": "0.270",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "0.270",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        }
+      ],
+      "warnings": [
+        {
+          "code": "approximate_quantities",
+          "message": "Alcune ricette usano quantità indicative."
+        },
+        {
+          "code": "deadline_passed",
+          "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+        }
+      ]
+    },
+    {
+      "ingredient_id": 20,
+      "ingredient_name": "Riso Carnaroli",
+      "unit": "kg",
+      "product": {
+        "id": 20,
+        "display_name": "Riso Carnaroli (5 kg)",
+        "purchase_unit_label": "sacco",
+        "pack_size": "5",
+        "pack_unit": "kg",
+        "usable_pack_size": null,
+        "order_multiple": "1",
+        "price": null,
+        "price_basis": "unita",
+        "supplier_id": 5,
+        "supplier_name": "Dispensa Esempio Distribuzione"
+      },
+      "net_before_margin": "19.760",
+      "net": "21.040",
+      "gross": "21.040",
+      "yield_percent": "100",
+      "stock": {
+        "known": true,
+        "quantity": "2.000",
+        "counted_at": "2026-12-09T14:26:06.968262+00:00"
+      },
+      "supplies": [],
+      "arrivals": [],
+      "slots": [
+        {
+          "supplier_id": 5,
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "services": [
+            { "date": "2026-12-09", "service_type": "cena" },
+            { "date": "2026-12-10", "service_type": "pranzo" },
+            { "date": "2026-12-11", "service_type": "cena" },
+            { "date": "2026-12-12", "service_type": "pranzo" },
+            { "date": "2026-12-12", "service_type": "cena" },
+            { "date": "2026-12-13", "service_type": "pranzo" },
+            { "date": "2026-12-14", "service_type": "cena" },
+            { "date": "2026-12-15", "service_type": "pranzo" },
+            { "date": "2026-12-15", "service_type": "cena" }
+          ],
+          "start_balance": "2.000",
+          "supplies": "0.000",
+          "need": "19.440",
+          "other_need": "0.000",
+          "covered_by_stock_and_arrivals": "2.000",
+          "to_buy": "17.440",
+          "packs": "4",
+          "order_quantity": "20.000",
+          "excess": "2.560",
+          "estimated_cost": null,
+          "warnings": [
+            {
+              "code": "deadline_passed",
+              "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+            },
+            {
+              "code": "price_missing",
+              "message": "Prezzo mancante per «Riso Carnaroli (5 kg)»: costo non calcolabile."
+            }
+          ]
+        }
+      ],
+      "to_buy": "17.440",
+      "packs": "4",
+      "order_quantity": "20.000",
+      "excess": "2.560",
+      "estimated_cost": null,
+      "orderable": true,
+      "sources": [
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 3,
+          "recipe_id": 2,
+          "recipe_name": "Risotto alle zucchine",
+          "recipe_version": 1,
+          "quantity_per_portion": "80",
+          "line_unit": "g",
+          "base_portions": 19,
+          "planned_portions": 20,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "1.520",
+          "net": "1.600",
+          "gross": "1.600",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "1.600",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        },
+        {
+          "service_id": 2,
+          "date": "2026-12-09",
+          "service_type": "cena",
+          "dish_id": 8,
+          "recipe_id": 2,
+          "recipe_name": "Risotto alle zucchine",
+          "recipe_version": 1,
+          "quantity_per_portion": "80",
+          "line_unit": "g",
+          "base_portions": 28,
+          "planned_portions": 30,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "2.240",
+          "net": "2.400",
+          "gross": "2.400",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "2.400",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        }
+      ],
+      "warnings": [
+        {
+          "code": "approximate_quantities",
+          "message": "Alcune ricette usano quantità indicative."
+        },
+        {
+          "code": "deadline_passed",
+          "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+        },
+        {
+          "code": "price_missing",
+          "message": "Prezzo mancante per «Riso Carnaroli (5 kg)»: costo non calcolabile."
+        }
+      ]
+    },
+    {
+      "ingredient_id": 24,
+      "ingredient_name": "Sale fino",
+      "unit": "kg",
+      "product": {
+        "id": 24,
+        "display_name": "Sale fino (1 kg)",
+        "purchase_unit_label": "confezione",
+        "pack_size": "1",
+        "pack_unit": "kg",
+        "usable_pack_size": null,
+        "order_multiple": "10",
+        "price": "0.6000",
+        "price_basis": "unita",
+        "supplier_id": 5,
+        "supplier_name": "Dispensa Esempio Distribuzione"
+      },
+      "net_before_margin": "1.142",
+      "net": "1.206",
+      "gross": "1.206",
+      "yield_percent": "100",
+      "stock": {
+        "known": true,
+        "quantity": "2.000",
+        "counted_at": "2026-12-09T14:26:06.968262+00:00"
+      },
+      "supplies": [],
+      "arrivals": [],
+      "slots": [
+        {
+          "supplier_id": 5,
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "services": [
+            { "date": "2026-12-09", "service_type": "cena" },
+            { "date": "2026-12-10", "service_type": "pranzo" },
+            { "date": "2026-12-10", "service_type": "cena" },
+            { "date": "2026-12-11", "service_type": "pranzo" },
+            { "date": "2026-12-11", "service_type": "cena" },
+            { "date": "2026-12-12", "service_type": "pranzo" },
+            { "date": "2026-12-13", "service_type": "cena" },
+            { "date": "2026-12-14", "service_type": "pranzo" },
+            { "date": "2026-12-14", "service_type": "cena" },
+            { "date": "2026-12-15", "service_type": "pranzo" },
+            { "date": "2026-12-15", "service_type": "cena" }
+          ],
+          "start_balance": "2.000",
+          "supplies": "0.000",
+          "need": "1.166",
+          "other_need": "0.000",
+          "covered_by_stock_and_arrivals": "1.166",
+          "to_buy": "0.000",
+          "packs": "0",
+          "order_quantity": "0.000",
+          "excess": "0.000",
+          "estimated_cost": "0.00",
+          "warnings": [
+            {
+              "code": "deadline_passed",
+              "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+            }
+          ]
+        }
+      ],
+      "to_buy": "0.000",
+      "packs": "0",
+      "order_quantity": "0.000",
+      "excess": "0.000",
+      "estimated_cost": "0.00",
+      "orderable": true,
+      "sources": [
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 2,
+          "recipe_id": 1,
+          "recipe_name": "Spaghetti al pomodoro",
+          "recipe_version": 1,
+          "quantity_per_portion": "2",
+          "line_unit": "g",
+          "base_portions": 19,
+          "planned_portions": 20,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.038",
+          "net": "0.040",
+          "gross": "0.040",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "0.040",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        },
+        {
+          "service_id": 2,
+          "date": "2026-12-09",
+          "service_type": "cena",
+          "dish_id": 6,
+          "recipe_id": 8,
+          "recipe_name": "Patate arrosto",
+          "recipe_version": 1,
+          "quantity_per_portion": "2",
+          "line_unit": "g",
+          "base_portions": 55,
+          "planned_portions": 58,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.110",
+          "net": "0.116",
+          "gross": "0.116",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "0.116",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        }
+      ],
+      "warnings": [
+        {
+          "code": "approximate_quantities",
+          "message": "Alcune ricette usano quantità indicative."
+        },
+        {
+          "code": "deadline_passed",
+          "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+        }
+      ]
+    },
+    {
+      "ingredient_id": 23,
+      "ingredient_name": "Senape di Digione",
+      "unit": "kg",
+      "product": {
+        "id": 23,
+        "display_name": "Senape di Digione (700 g)",
+        "purchase_unit_label": "vasetto",
+        "pack_size": "700",
+        "pack_unit": "g",
+        "usable_pack_size": null,
+        "order_multiple": "1",
+        "price": "4.9000",
+        "price_basis": "unita",
+        "supplier_id": 5,
+        "supplier_name": "Dispensa Esempio Distribuzione"
+      },
+      "net_before_margin": "2.210",
+      "net": "2.370",
+      "gross": "2.370",
+      "yield_percent": "100",
+      "stock": { "known": false, "quantity": null, "counted_at": null },
+      "supplies": [],
+      "arrivals": [],
+      "slots": [
+        {
+          "supplier_id": 5,
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "services": [
+            { "date": "2026-12-09", "service_type": "pranzo" },
+            { "date": "2026-12-10", "service_type": "cena" },
+            { "date": "2026-12-11", "service_type": "pranzo" },
+            { "date": "2026-12-11", "service_type": "cena" },
+            { "date": "2026-12-12", "service_type": "pranzo" },
+            { "date": "2026-12-13", "service_type": "cena" },
+            { "date": "2026-12-14", "service_type": "pranzo" },
+            { "date": "2026-12-14", "service_type": "cena" },
+            { "date": "2026-12-15", "service_type": "pranzo" }
+          ],
+          "start_balance": "0.000",
+          "supplies": "0.000",
+          "need": "2.370",
+          "other_need": "0.000",
+          "covered_by_stock_and_arrivals": "0.000",
+          "to_buy": "2.370",
+          "packs": "4",
+          "order_quantity": "2.800",
+          "excess": "0.430",
+          "estimated_cost": "19.60",
+          "warnings": [
+            {
+              "code": "deadline_passed",
+              "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+            }
+          ]
+        }
+      ],
+      "to_buy": "2.370",
+      "packs": "4",
+      "order_quantity": "2.800",
+      "excess": "0.430",
+      "estimated_cost": "19.60",
+      "orderable": true,
+      "sources": [
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 4,
+          "recipe_id": 4,
+          "recipe_name": "Filetto al pepe verde",
+          "recipe_version": 1,
+          "quantity_per_portion": "10",
+          "line_unit": "g",
+          "base_portions": 23,
+          "planned_portions": 25,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.230",
+          "net": "0.250",
+          "gross": "0.250",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "0.250",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        },
+        {
+          "service_id": 4,
+          "date": "2026-12-10",
+          "service_type": "cena",
+          "dish_id": 21,
+          "recipe_id": 4,
+          "recipe_name": "Filetto al pepe verde",
+          "recipe_version": 1,
+          "quantity_per_portion": "10",
+          "line_unit": "g",
+          "base_portions": 25,
+          "planned_portions": 27,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.250",
+          "net": "0.270",
+          "gross": "0.270",
+          "source_unit": "kg",
+          "gross_in_plan_unit": "0.270",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        }
+      ],
+      "warnings": [
+        {
+          "code": "approximate_quantities",
+          "message": "Alcune ricette usano quantità indicative."
+        },
+        {
+          "code": "stock_unknown",
+          "message": "Disponibilità sconosciuta (nessun conteggio): considerata 0. Inserisci un conteggio in Scorte."
+        },
+        {
+          "code": "deadline_passed",
+          "message": "Termine d'ordine superato per Dispensa Esempio Distribuzione: andava inviato entro il 07/12/2026 per la consegna del 09/12/2026."
+        }
+      ]
+    },
+    {
+      "ingredient_id": 27,
+      "ingredient_name": "Vino bianco da cucina",
+      "unit": "l",
+      "product": null,
+      "net_before_margin": "4.940",
+      "net": "5.260",
+      "gross": "5.260",
+      "yield_percent": "100",
+      "stock": { "known": false, "quantity": null, "counted_at": null },
+      "supplies": [],
+      "arrivals": [],
+      "slots": [],
+      "to_buy": null,
+      "packs": null,
+      "order_quantity": null,
+      "excess": null,
+      "estimated_cost": null,
+      "orderable": false,
+      "sources": [
+        {
+          "service_id": 1,
+          "date": "2026-12-09",
+          "service_type": "pranzo",
+          "dish_id": 3,
+          "recipe_id": 2,
+          "recipe_name": "Risotto alle zucchine",
+          "recipe_version": 1,
+          "quantity_per_portion": "20",
+          "line_unit": "ml",
+          "base_portions": 19,
+          "planned_portions": 20,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.380",
+          "net": "0.400",
+          "gross": "0.400",
+          "source_unit": "l",
+          "gross_in_plan_unit": "0.400",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        },
+        {
+          "service_id": 2,
+          "date": "2026-12-09",
+          "service_type": "cena",
+          "dish_id": 8,
+          "recipe_id": 2,
+          "recipe_name": "Risotto alle zucchine",
+          "recipe_version": 1,
+          "quantity_per_portion": "20",
+          "line_unit": "ml",
+          "base_portions": 28,
+          "planned_portions": 30,
+          "basis": "netto",
+          "yield_percent": "100",
+          "net_before_margin": "0.560",
+          "net": "0.600",
+          "gross": "0.600",
+          "source_unit": "l",
+          "gross_in_plan_unit": "0.600",
+          "in_window": true,
+          "orderable_need": true,
+          "approximate": true
+        }
+      ],
+      "warnings": [
+        {
+          "code": "approximate_quantities",
+          "message": "Alcune ricette usano quantità indicative."
+        },
+        {
+          "code": "no_product",
+          "message": "«Vino bianco da cucina» non ha prodotti attivi di un fornitore: non ordinabile."
+        }
+      ]
+    }
+  ],
+  "suppliers": [
+    {
+      "supplier_id": 5,
+      "supplier_name": "Dispensa Esempio Distribuzione",
+      "deliveries": [
+        {
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "lines": 7,
+          "cost_complete": false,
+          "estimated_cost": "200.70"
+        }
+      ]
+    },
+    {
+      "supplier_id": 3,
+      "supplier_name": "Latteria Esempio",
+      "deliveries": [
+        {
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-08",
+          "deadline_passed": true,
+          "lines": 4,
+          "cost_complete": true,
+          "estimated_cost": "38.90"
+        },
+        {
+          "delivery_date": "2026-12-10",
+          "send_date": "2026-12-09",
+          "deadline_passed": true,
+          "lines": 4,
+          "cost_complete": true,
+          "estimated_cost": "71.90"
+        },
+        {
+          "delivery_date": "2026-12-14",
+          "send_date": "2026-12-13",
+          "deadline_passed": false,
+          "lines": 3,
+          "cost_complete": true,
+          "estimated_cost": "39.50"
+        }
+      ]
+    },
+    {
+      "supplier_id": 2,
+      "supplier_name": "Macelleria Esempio Snc",
+      "deliveries": [
+        {
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-07",
+          "deadline_passed": true,
+          "lines": 2,
+          "cost_complete": true,
+          "estimated_cost": "179.60"
+        },
+        {
+          "delivery_date": "2026-12-10",
+          "send_date": "2026-12-08",
+          "deadline_passed": true,
+          "lines": 2,
+          "cost_complete": true,
+          "estimated_cost": "184.80"
+        },
+        {
+          "delivery_date": "2026-12-11",
+          "send_date": "2026-12-09",
+          "deadline_passed": true,
+          "lines": 2,
+          "cost_complete": true,
+          "estimated_cost": "848.00"
+        },
+        {
+          "delivery_date": "2026-12-15",
+          "send_date": "2026-12-13",
+          "deadline_passed": false,
+          "lines": 2,
+          "cost_complete": true,
+          "estimated_cost": "179.60"
+        }
+      ]
+    },
+    {
+      "supplier_id": 1,
+      "supplier_name": "Ortofrutta Esempio Srl",
+      "deliveries": [
+        {
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-08",
+          "deadline_passed": true,
+          "lines": 9,
+          "cost_complete": true,
+          "estimated_cost": "237.20"
+        },
+        {
+          "delivery_date": "2026-12-11",
+          "send_date": "2026-12-10",
+          "deadline_passed": false,
+          "lines": 8,
+          "cost_complete": true,
+          "estimated_cost": "330.40"
+        },
+        {
+          "delivery_date": "2026-12-14",
+          "send_date": "2026-12-13",
+          "deadline_passed": false,
+          "lines": 9,
+          "cost_complete": true,
+          "estimated_cost": "235.90"
+        }
+      ]
+    },
+    {
+      "supplier_id": 4,
+      "supplier_name": "Pescheria Esempio",
+      "deliveries": [
+        {
+          "delivery_date": "2026-12-09",
+          "send_date": "2026-12-08",
+          "deadline_passed": true,
+          "lines": 2,
+          "cost_complete": false,
+          "estimated_cost": "51.60"
+        },
+        {
+          "delivery_date": "2026-12-10",
+          "send_date": "2026-12-09",
+          "deadline_passed": true,
+          "lines": 2,
+          "cost_complete": false,
+          "estimated_cost": "154.80"
+        },
+        {
+          "delivery_date": "2026-12-12",
+          "send_date": "2026-12-11",
+          "deadline_passed": false,
+          "lines": 2,
+          "cost_complete": false,
+          "estimated_cost": "206.40"
+        },
+        {
+          "delivery_date": "2026-12-15",
+          "send_date": "2026-12-14",
+          "deadline_passed": false,
+          "lines": 2,
+          "cost_complete": false,
+          "estimated_cost": "51.60"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "estimated_cost": "3010.90",
+    "cost_complete": false,
+    "items": 27,
+    "not_orderable": 1
+  },
+  "warnings": []
+}

@@ -4,6 +4,74 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 
 ## [Unreleased]
 
+### Aggiunto
+- PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
+  l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
+- Catalogo comune ampliato da 245 a 1621 ingredienti (dataset v1.1.0: 603 voci nuove tra tagli di carne, pesce,
+  formaggi, verdure, colazione, pasticceria, cucina internazionale e materiali di consumo). Dataset aperto CC0 1.0
+  (validatore ed export JSON, verifica in CI), pubblicato in
+  <https://github.com/lucaruboni/brigata-ingredienti> (release v1.1.0).
+- Foglio unico fornitori/prodotti: modello CSV per Excel con i fornitori della struttura, foglio PDF da stampare
+  con i soli campi obbligatori (niente prezzi), import di più fornitori in un file (colonna `fornitore`, fornitori
+  nuovi creati), anteprima automatica raggruppata per fornitore. Nel wizard è la scelta consigliata.
+- Interfaccia ridisegnata in bianco e nero, a schermo intero, con navigazione a stack e gesti di swipe.
+- Pianifica ridisegnata con liste e tabelle compatte al posto delle card (ispirata alle Human Interface Guidelines
+  Apple): controllo segmentato Menu/Fabbisogni/Ordini, giorno con frecce e calendario, righe piatto con editor in linea,
+  fabbisogni in tabella con intestazioni di colonna, su desktop colonne a scorrimento indipendente.
+- Riepilogo «Da ordinare» in PDF dai Fabbisogni: un'unica tabella per fornitore con gli ingredienti da acquistare
+  nel periodo, da vedere in anteprima, stampare o scaricare. È un promemoria interno, distinto dai PDF degli ordini.
+- Indizi toccabili sui campi dei moduli, calcolati dai dati già presenti (nessuna AI, nessun servizio esterno):
+  nel prodotto unità d'acquisto, multiplo e confezioni usate da quel fornitore, nomi, confezioni e ultimi prezzi
+  dello stesso ingrediente presso altri fornitori, resa dell'ingrediente, ultimi codici del fornitore; nel fornitore
+  giorni di consegna, anticipo, orario limite e minimo d'ordine più usati; nella ricetta quantità e unità usate per
+  quell'ingrediente in altre ricette; nell'ordine manuale le prossime date di consegna del fornitore.
+- Ricettario con **preparazioni di base** (sotto-ricette): una ricetta può contenere un'altra ricetta a peso/volume
+  («400 g di Pasta frolla») o a dosi («1 dose»); il calcolo dei fabbisogni la espande e il «Perché» mostra il percorso
+  (es. «Crostata → Pasta frolla → Burro»). Cicli vietati, massimo 5 livelli. Righe non quantificate («q.b.», «una
+  presa») mostrate nel ricettario ma escluse dagli ordini, con avviso.
+- Procedimento con editor (grassetto, corsivo, sottolineato, elenchi, sottotitoli), salvato come HTML ristretto e
+  sanificato; foto delle ricette (ridimensionate, miniature, servite solo ai membri della struttura).
+- Pagina **Ricettario**: lettura a tutto schermo con indice, swipe tra le ricette e collegamenti alle basi;
+  esportazione in **Word (.docx)** e **PDF**; importazione da Word (sia un Word esportato da Brigata, con anteprima
+  delle differenze, sia un ricettario libero: titoli anche in caselle di testo, righe «Gr 250 di…», gruppi «Per la
+  frolla:» proposti come basi, prima immagine come foto, porzioni dal testo o stimate dal peso) e da **CSV** con
+  modello da scaricare e foglio da stampare.
+- Backup e ripristino includono l'archivio delle foto.
+
+### Modificato
+- Fabbisogni senza costo stimato (né totale, né per riga o fornitore): al suo posto il numero di ingredienti da
+  ordinare. I costi restano negli ordini.
+- Pianifica: Fabbisogni e Ordini uniti in un'unica vista «Da ordinare» (una riga per fornitore con consegna, termine
+  d'ordine e numero di prodotti; aperta mostra ogni consegna con la sua azione e gli ingredienti con le quantità di
+  quella consegna).
+- Pianifica: tolta la striscia dei giorni della settimana; restano «Oggi», frecce giorno prima/dopo e calendario.
+- Ordini e Fornitori nello stesso stile compatto di Pianifica: elenco ordini raggruppato per consegna o per
+  fornitore (tabella su desktop, righe compatte su telefono), dettaglio ordine con metadati in una riga e righe in
+  tabella, fornitori con elenco a sinistra e prodotti in tabella.
+- Moduli fornitore e prodotto (e importazione del foglio) nello stesso stile compatto: sezioni raggruppate con righe
+  divise, etichetta a sinistra e valore a destra, aiuti più brevi; anche nel wizard iniziale. Le caselle dei campi
+  brevi hanno tutte la stessa larghezza, con l'unità («kg», «%», «€») dentro la casella.
+
+### Corretto
+- Anteprima PDF nitida: il foglio era disegnato a 280 px e poi allargato (sfocato). Ora è disegnato almeno al
+  doppio dei pixel mostrati e ridisegnato al cambio di larghezza; «Ingrandisci» raddoppia il foglio per leggerlo
+  sul telefono.
+- I dialoghi sono montati in un portal sopra ogni contenitore: nel wizard la finestra «Nuovo ingrediente» non
+  resta più nascosta dietro il wizard.
+
+### Sicurezza
+- Rilettura della riga sotto blocco prima di ogni modifica: nessuna sovrascrittura silenziosa con modifiche concorrenti.
+- Generazione degli ordini serializzata per struttura: niente bozze duplicate da richieste parallele.
+- Input malformati (id non ASCII, date non valide, corpi JSON non oggetto, CSV corrotti) rispondono 400 invece di 500.
+- `/healthz` raggiungibile anche dietro il redirect HTTPS; limite di frequenza su `members/`; cache su database
+  condivisa tra i worker; IP reale dietro Caddy (`BRIGATA_NUM_PROXIES`).
+- L'app non parte in produzione con una `DJANGO_SECRET_KEY` corta o d'esempio; percorso dell'admin configurabile;
+  link di recupero password validi un'ora.
+- Caddy: Content Security Policy, Permissions-Policy, limite di 5 MB sulle richieste. Codice dell'immagine Docker
+  non scrivibile dall'utente dell'app.
+- Backup scritti in modo atomico; deploy remoto che accetta solo ref validi.
+- Il frontend svuota la cache dei dati a ogni accesso.
+
 ## [0.1.0] - 2026-12-09
 
 Prima versione (MVP).

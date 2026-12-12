@@ -34,9 +34,7 @@ def get_membership(request: Request, structure_id: Any) -> Membership:
         sid = int(structure_id)
     except (TypeError, ValueError) as exc:
         raise Http404 from exc
-    membership = (
-        Membership.objects.select_related("structure").filter(user=request.user, structure_id=sid).first()
-    )
+    membership = Membership.objects.select_related("structure").filter(user=request.user, structure_id=sid).first()
     if membership is None:
         raise Http404
     return membership
@@ -80,7 +78,7 @@ class ScopedRelatedField(serializers.PrimaryKeyRelatedField):
 class StructureScopedViewSet(viewsets.ModelViewSet):
     """Base per tutti i dati di una struttura."""
 
-    permission_classes: ClassVar[list[type[permissions.BasePermission]]] = [
+    permission_classes = [
         permissions.IsAuthenticated,
         StructureRolePermission,
     ]
@@ -106,6 +104,11 @@ class StructureScopedViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer: serializers.BaseSerializer[Any]) -> None:
         with transaction.atomic():
             instance = serializer.instance
+            assert instance is not None
+            # Blocca la riga e rilegge l'istanza DOPO il blocco: due modifiche concorrenti a campi diversi
+            # non si sovrascrivono con valori vecchi, e il controllo row_version è atomico.
+            type(instance)._default_manager.select_for_update().filter(pk=instance.pk).first()
+            instance.refresh_from_db()
             check_row_version(instance, self.request.data)
             obj = serializer.save()
             bump_row_version(obj)

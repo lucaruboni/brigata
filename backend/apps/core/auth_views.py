@@ -1,0 +1,260 @@
+"""Autenticazione e account: registrazione, accesso, recupero password."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.conf import settings
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth import password_validation as pv
+from django.contrib.auth.models import User
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
+from django.db import transaction
+from django.utils.decorators import method_decorator
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.views.decorators.csrf import ensure_csrf_cookie
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
+from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
+from rest_framework import permissions, serializers, status
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+GENERIC_LOGIN_ERROR = "Email o password non corrette."
+
+
+class CsrfSessionAuthentication(SessionAuthentication):
+    """Come SessionAuthentication, ma impone il controllo CSRF anche alle richieste anonime
+    (login, registrazione, recupero password): evita il login CSRF."""
+
+    def authenticate(self, request: Request) -> Any:
+        user = getattr(request._request, "user", None)
+        self.enforce_csrf(request)
+        if not user or not user.is_active:
+            return None
+        return (user, None)
+
+
+class CsrfSessionAuthenticationScheme(OpenApiAuthenticationExtension):
+    target_class = "apps.core.auth_views.CsrfSessionAuthentication"
+    name = "cookieAuthCsrf"
+
+    def get_security_definition(self, auto_schema: Any) -> dict[str, Any]:
+        return {"type": "apiKey", "in": "cookie", "name": "sessionid"}
+
+
+def user_payload(user: User) -> dict[str, Any]:
+    from .models import Membership
+
+    memberships = Membership.objects.filter(user=user).select_related("structure").order_by("structure__name", "id")
+    return {
+        "id": user.pk,
+        "email": user.email,
+        "full_name": user.first_name,
+        "memberships": [
+            {
+                "structure": {"id": m.structure_id, "name": m.structure.name, "is_demo": m.structure.is_demo},
+                "role": m.role,
+            }
+            for m in memberships
+        ],
+    }
+
+
+def validate_new_password(password: str, user: User | None = None) -> None:
+    try:
+        pv.validate_password(password, user=user)
+    except DjangoValidationError as exc:
+        raise serializers.ValidationError(list(exc.messages)) from exc
+
+
+class AuthBase(APIView):
+    authentication_classes = [CsrfSessionAuthentication]
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = "auth"
+
+
+@extend_schema(responses={204: OpenApiResponse(description="Cookie CSRF impostato")})
+class CsrfView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @method_decorator(ensure_csrf_cookie)
+    def get(self, request: Request) -> Response:
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class RegisterSerializer(serializers.Serializer[Any]):
+    email = serializers.EmailField(max_length=150)
+    password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+    full_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+
+    def validate_email(self, value: str) -> str:
+        value = value.strip().lower()
+        if User.objects.filter(username__iexact=value).exists() or User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Esiste già un account con questa email.")
+        return value
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        candidate = User(username=attrs["email"], email=attrs["email"], first_name=attrs.get("full_name", ""))
+        try:
+            validate_new_password(attrs["password"], candidate)
+        except serializers.ValidationError as exc:
+            raise serializers.ValidationError({"password": exc.detail}) from exc
+        return attrs
+
+
+@extend_schema(
+    request=RegisterSerializer,
+    responses={201: inline_serializer("AuthUserResponse", {"user": serializers.DictField()})},
+)
+class RegisterView(AuthBase):
+    def post(self, request: Request) -> Response:
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=data["email"],
+                email=data["email"],
+                password=data["password"],
+                first_name=data.get("full_name", "").strip(),
+            )
+        login(request._request, user)
+        return Response({"user": user_payload(user)}, status=status.HTTP_201_CREATED)
+
+
+class LoginSerializer(serializers.Serializer[Any]):
+    email = serializers.CharField(max_length=150)
+    password = serializers.CharField(trim_whitespace=False, max_length=128)
+
+
+@extend_schema(
+    request=LoginSerializer,
+    responses={200: inline_serializer("AuthUserLoginResponse", {"user": serializers.DictField()})},
+)
+class LoginView(AuthBase):
+    def post(self, request: Request) -> Response:
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = authenticate(
+            request._request,
+            username=serializer.validated_data["email"].strip().lower(),
+            password=serializer.validated_data["password"],
+        )
+        if user is None:
+            return Response({"detail": GENERIC_LOGIN_ERROR}, status=status.HTTP_400_BAD_REQUEST)
+        login(request._request, user)
+        return Response({"user": user_payload(user)})
+
+
+@extend_schema(request=None, responses={204: None})
+class LogoutView(AuthBase):
+    def post(self, request: Request) -> Response:
+        logout(request._request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(
+    responses=inline_serializer(
+        "Me",
+        {
+            "id": serializers.IntegerField(),
+            "email": serializers.EmailField(),
+            "full_name": serializers.CharField(),
+            "memberships": serializers.ListField(child=serializers.DictField()),
+        },
+    )
+)
+class MeView(APIView):
+    def get(self, request: Request) -> Response:
+        return Response(user_payload(request.user))  # type: ignore[arg-type]
+
+
+class PasswordResetSerializer(serializers.Serializer[Any]):
+    email = serializers.EmailField(max_length=150)
+
+
+@extend_schema(request=PasswordResetSerializer, responses={204: None})
+class PasswordResetView(AuthBase):
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        user = User.objects.filter(username__iexact=email, is_active=True).first()
+        if user is not None and user.has_usable_password():
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            base = settings.BRIGATA_PUBLIC_URL.rstrip("/")
+            link = f"{base}/reimposta-password?uid={uid}&token={token}"
+            send_mail(
+                subject="Brigata: reimposta la password",
+                message=(
+                    "Hai chiesto di reimpostare la password di Brigata.\n\n"
+                    f"Apri questo link per sceglierne una nuova:\n{link}\n\n"
+                    "Il link è valido per un tempo limitato. Se non hai fatto tu la richiesta, ignora questa email."
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=True,
+            )
+        # Stessa risposta in ogni caso: non rivela se l'email è registrata.
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer[Any]):
+    uid = serializers.CharField(max_length=40)
+    token = serializers.CharField(max_length=100)
+    new_password = serializers.CharField(trim_whitespace=False, max_length=128)
+
+
+@extend_schema(request=PasswordResetConfirmSerializer, responses={204: None})
+class PasswordResetConfirmView(AuthBase):
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        invalid = Response(
+            {"detail": "Il link non è valido o è scaduto. Richiedine uno nuovo."}, status=status.HTTP_400_BAD_REQUEST
+        )
+        try:
+            user = User.objects.get(pk=force_str(urlsafe_base64_decode(data["uid"])), is_active=True)
+        except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+            return invalid
+        if not default_token_generator.check_token(user, data["token"]):
+            return invalid
+        try:
+            validate_new_password(data["new_password"], user)
+        except serializers.ValidationError as exc:
+            raise serializers.ValidationError({"new_password": exc.detail}) from exc
+        user.set_password(data["new_password"])
+        user.save(update_fields=["password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordChangeSerializer(serializers.Serializer[Any]):
+    old_password = serializers.CharField(trim_whitespace=False, max_length=128)
+    new_password = serializers.CharField(trim_whitespace=False, max_length=128)
+
+
+@extend_schema(request=PasswordChangeSerializer, responses={204: None})
+class PasswordChangeView(APIView):
+    throttle_scope = "auth"
+
+    def post(self, request: Request) -> Response:
+        serializer = PasswordChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user: User = request.user  # type: ignore[assignment]
+        if not user.check_password(serializer.validated_data["old_password"]):
+            raise serializers.ValidationError({"old_password": ["La password attuale non è corretta."]})
+        try:
+            validate_new_password(serializer.validated_data["new_password"], user)
+        except serializers.ValidationError as exc:
+            raise serializers.ValidationError({"new_password": exc.detail}) from exc
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        update_session_auth_hash(request._request, user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
