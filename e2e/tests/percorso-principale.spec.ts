@@ -154,7 +154,7 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   await page.getByRole("button", { name: "Genera bozze d'ordine" }).click();
   await expect(page).toHaveURL(new RegExp(`/s/${sid}/ordini`));
   await expect(page.getByText("Bozze generate: 1 nuove, 0 aggiornate.")).toBeVisible();
-  const group = page.locator(".order-group", { has: page.getByRole("heading", { name: "Fornitore Centrale" }) });
+  const group = page.locator(".ord-row", { hasText: "Fornitore Centrale" });
   await expect(group).toContainText("Bozza");
   await expect(group).toContainText("4 prodotti");
   await expect(group).toContainText("139,60");

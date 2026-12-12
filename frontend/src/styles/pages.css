@@ -182,21 +182,6 @@
   text-decoration: none;
   color: var(--label);
 }
-.order-group h2 {
-  font-size: 1.375rem;
-  margin-bottom: var(--s2);
-}
-.order-group h3 {
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--label-2);
-  margin: var(--s4) 0 var(--s2);
-}
-.exports a.btn {
-  text-decoration: none;
-}
 .stock-row {
   display: flex;
   flex-direction: column;
@@ -660,98 +645,8 @@
 }
 
 /* ---------- Ordini ---------- */
-.order-groups {
-  display: grid;
-  gap: var(--s6);
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-@media (min-width: 1100px) {
-  .order-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s6) var(--s8);
-  }
-}
-.order-group h2 {
-  font-size: 1.5rem;
-  letter-spacing: -0.025em;
-  margin-bottom: var(--s1);
-}
-.list-item.order-row {
-  min-height: 72px;
-  flex-wrap: nowrap;
-  padding-block: var(--s3);
-}
-.order-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1);
-  margin-top: var(--s2);
-}
 .page-header .btn svg {
   margin-left: -4px;
-}
-
-/* ---------- Ordine: righe come schede su telefono ---------- */
-@media (max-width: 719.98px) {
-  .order-lines,
-  .order-lines tbody {
-    display: block;
-  }
-  .order-lines thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-  .order-lines tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s3) var(--s4);
-    padding: var(--s4) 0;
-    border-bottom: 0.5px solid var(--sep);
-  }
-  .order-lines tr:last-child {
-    border-bottom: 0;
-  }
-  .order-lines td {
-    display: block;
-    padding: 0;
-    border: 0;
-  }
-  .order-lines td::before {
-    content: attr(data-label);
-    display: block;
-    font-size: 0.6875rem;
-    font-weight: 650;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--label-2);
-    margin-bottom: 2px;
-  }
-  .order-lines td.line-name,
-  .order-lines td.line-packs,
-  .order-lines td.line-actions {
-    grid-column: 1 / -1;
-  }
-  .order-lines td.line-name::before,
-  .order-lines td.line-actions::before {
-    display: none;
-  }
-  .order-lines td.line-name strong {
-    font-size: 1.1875rem;
-    letter-spacing: -0.02em;
-  }
-}
-.order-lines .line-name strong {
-  font-weight: 650;
-}
-.order-lines td.line-packs input {
-  font-size: 1.375rem;
-  font-weight: 700;
-  min-width: 5rem;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Elenco + dettaglio (fornitori, ingredienti) ---------- */
@@ -788,40 +683,6 @@
 }
 .select-item .muted {
   font-size: 0.875rem;
-}
-
-.order-hero {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s4) var(--s10);
-}
-.order-hero .stat-value {
-  font-size: 2.5rem;
-}
-.facts {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@media (min-width: 720px) {
-  .facts {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  }
-}
-.order-actions .btn-primary {
-  flex: 1 1 100%;
-}
-@media (min-width: 720px) {
-  .order-actions .btn-primary {
-    flex: 0 0 auto;
-    min-width: 260px;
-  }
-}
-.exports {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-}
-.exports > span,
-.exports > [role="alert"] {
-  grid-column: 1 / -1;
 }
 
 /* Righe ingredienti nel form ricetta */
@@ -898,83 +759,6 @@
   background-color: var(--fill);
 }
 
-/* ---------- Ordini: una scheda per fornitore, azione principale «Invia al fornitore» ---------- */
-.supplier-card {
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-1);
-  padding: var(--s5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-  min-width: 0;
-}
-.supplier-card h2 {
-  margin: 0;
-}
-.supplier-orders {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s5);
-}
-.supplier-order {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  padding-top: var(--s4);
-  border-top: 0.5px solid var(--sep);
-}
-.supplier-order:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.supplier-order-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--s3);
-  row-gap: var(--s1);
-  align-items: center;
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--r-md);
-  -webkit-tap-highlight-color: transparent;
-}
-.supplier-order-main:active {
-  opacity: 0.7;
-}
-.so-delivery {
-  grid-column: 1;
-  font-size: 1.1875rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-.so-sub {
-  grid-column: 1;
-  color: var(--label-2);
-  font-size: 0.9375rem;
-  font-variant-numeric: tabular-nums;
-}
-.supplier-order-main .order-badges {
-  grid-column: 1;
-  margin-top: var(--s1);
-}
-.so-chevron {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-  color: var(--label-3);
-}
-.supplier-order-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  align-items: center;
-}
-.supplier-order-actions > .btn-primary {
-  flex: 1 1 220px;
-}
 .send-error {
   flex: 1 1 100%;
   margin: 0;
@@ -985,17 +769,6 @@
   gap: var(--s2);
 }
 
-.order-hero .stat-value {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(1.75rem, 8vw, 2.125rem);
-}
-
-/* Per fornitore: data in evidenza, una riga di sintesi, azione grande */
-
-.supplier-order-actions .btn-ghost {
-  padding-inline: 0;
-}
 .page-header-actions .batch-pdf .btn {
   min-height: var(--tap);
 }
@@ -1007,67 +780,5 @@
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
-  }
-}
-
-/* ---------- Anteprima PDF dell'ordine ---------- */
-.pdf-page-screen {
-  max-width: 1100px;
-}
-.pdf-stage {
-  margin: var(--s4) calc(-1 * var(--s4)) 0;
-  padding: var(--s3);
-  background: var(--surface-2);
-  border-block: 1px solid var(--rule);
-}
-.pdf-pages {
-  display: grid;
-  gap: var(--s3);
-  max-width: 860px;
-  margin: 0 auto;
-}
-.pdf-pages:empty {
-  display: none;
-}
-.pdf-page {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #fff; /* il foglio resta bianco anche col tema scuro */
-  border: 1px solid var(--rule);
-}
-.pdf-actions {
-  position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-b));
-  z-index: 5;
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--s2);
-  align-items: start;
-  margin: 0 calc(-1 * var(--s4));
-  padding: var(--s3) var(--s4);
-  background: var(--material-thick);
-  border-top: 1px solid var(--rule);
-}
-.pdf-actions > .btn,
-.pdf-actions .btn-lg {
-  width: 100%;
-}
-.pdf-actions .send-error {
-  grid-column: 1 / -1;
-}
-@media (min-width: 840px) {
-  .pdf-stage {
-    margin-inline: 0;
-    padding: var(--s6);
-    border: 1px solid var(--rule);
-  }
-  .pdf-actions {
-    bottom: 0;
-    margin: 0;
-    max-width: 860px;
-    margin-inline: auto;
-    border: 1px solid var(--rule);
-    border-top: 0;
   }
 }

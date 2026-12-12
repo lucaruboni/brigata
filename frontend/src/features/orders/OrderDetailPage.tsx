@@ -1,4 +1,4 @@
-import { Copy, Download, FileText, Printer } from "lucide-react";
+import { Copy, Download, FileText, Printer, Trash2 } from "lucide-react";
 import { Stat } from "../../components/ui";
 import { useToast } from "../../components/Toast";
 import { useState } from "react";
@@ -58,14 +58,14 @@ export function OrderDetailPage() {
   const draft = o.status === "bozza";
 
   return (
-    <div className="page">
+    <div className="page cx od">
       <BackLink to={`/s/${sid}/ordini`}>Tutti gli ordini</BackLink>
       <PageHeader
         title={`Ordine n. ${o.id} — ${o.supplier_name}`}
         actions={<StatusBadge status={o.status} />}
       />
-      <section className="card stack">
-        <div className="order-hero">
+      <section className="od-top" aria-label="Riepilogo dell'ordine">
+        <div className="cx-facts od-facts">
           <Stat
             label="Totale stimato"
             value={formatMoney(o.estimated_total)}
@@ -76,52 +76,49 @@ export function OrderDetailPage() {
                 </Badge>
               ) : undefined
             }
+            small
           />
-          <Stat label="Consegna" value={formatDateShort(o.delivery_date)} />
-        </div>
-        <dl className="facts">
-          <div>
-            <dt>Da ordinare entro</dt>
-            <dd>
-              {formatDateShort(o.send_date)}{" "}
-              {o.deadline_passed && o.status === "bozza" && (
+          <Stat label="Consegna" value={formatDateShort(o.delivery_date)} small />
+          <Stat
+            label="Da ordinare entro"
+            value={formatDateShort(o.send_date)}
+            hint={
+              o.deadline_passed && o.status === "bozza" ? (
                 <Badge tone="err">Termine superato</Badge>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Periodo coperto</dt>
-            <dd>
-              {o.covers_from
+              ) : undefined
+            }
+            small
+          />
+          <Stat
+            label="Periodo coperto"
+            value={
+              o.covers_from
                 ? o.covers_from === o.covers_to
                   ? formatDateShort(o.covers_from)
                   : `${formatDateShort(o.covers_from)} – ${formatDateShort(o.covers_to)}`
-                : "—"}
-            </dd>
-          </div>
+                : "—"
+            }
+            small
+          />
           {o.confirmed_at && (
-            <div>
-              <dt>Confermato</dt>
-              <dd>{formatDateTime(o.confirmed_at)}</dd>
-            </div>
+            <Stat label="Confermato" value={formatDateTime(o.confirmed_at)} small />
           )}
           {o.sent_at && (
-            <div>
-              <dt>Inviato</dt>
-              <dd>
-                {formatDateTime(o.sent_at)}
-                {o.sent_note ? ` — ${o.sent_note}` : ""}
-              </dd>
-            </div>
+            <Stat
+              label="Inviato"
+              value={formatDateTime(o.sent_at)}
+              hint={o.sent_note ? o.sent_note : undefined}
+              small
+            />
           )}
-        </dl>
-        {o.notes && <p>Note: {o.notes}</p>}
+        </div>
+        {o.notes && <p className="od-notes">Note: {o.notes}</p>}
         <WarningList warnings={o.warnings} />
-        <p className="field-hint">
-          «Confermato» e «Inviato» sono registrazioni manuali: Brigata non invia nulla al fornitore.
-        </p>
         <Actions o={o} canWrite={canWrite} onAction={setAction} />
         <Exports sid={sid} o={o} />
+        <p className="cx-note">
+          «Confermato» e «Inviato» sono registrazioni manuali: Brigata non invia nulla al fornitore.
+        </p>
       </section>
 
       {draft && canWrite && (
@@ -204,22 +201,22 @@ function Actions({
   const s: OrderStatus = o.status;
   const { sid } = useStructure();
   return (
-    <div className="row order-actions">
+    <div className="od-actions">
       {s === "bozza" && <ConfirmAndSendButton sid={sid} order={o} />}
       {s !== "annullato" && (
-        <Link className="btn btn-secondary btn-lg" to={`/s/${sid}/ordini/${o.id}/pdf`}>
+        <Link className="btn btn-secondary" to={`/s/${sid}/ordini/${o.id}/pdf`}>
           <FileText size={20} strokeWidth={2.25} aria-hidden="true" />
           Anteprima PDF
         </Link>
       )}
       {s === "bozza" && (
-        <Button size="lg" disabled={!canWrite} onClick={() => onAction("confermato")}>
+        <Button disabled={!canWrite} onClick={() => onAction("confermato")}>
           Conferma internamente
         </Button>
       )}
       {s === "confermato" && <SendPdfButton sid={sid} order={o} />}
       {s === "confermato" && (
-        <Button size="lg" disabled={!canWrite} onClick={() => onAction("inviato")}>
+        <Button disabled={!canWrite} onClick={() => onAction("inviato")}>
           Registra invio
         </Button>
       )}
@@ -229,7 +226,13 @@ function Actions({
         </Button>
       )}
       {(s === "inviato" || s === "ricevuto_parziale" || s === "ricevuto") && (
-        <SendPdfButton sid={sid} order={o} variant="secondary" label="PDF per il fornitore" />
+        <SendPdfButton
+          sid={sid}
+          order={o}
+          size="md"
+          variant="secondary"
+          label="PDF per il fornitore"
+        />
       )}
       {s === "confermato" && (
         <Button disabled={!canWrite} onClick={() => onAction("bozza")}>
@@ -237,7 +240,12 @@ function Actions({
         </Button>
       )}
       {(s === "bozza" || s === "confermato" || s === "inviato") && (
-        <Button variant="danger" disabled={!canWrite} onClick={() => onAction("annullato")}>
+        <Button
+          variant="danger"
+          className="od-cancel"
+          disabled={!canWrite}
+          onClick={() => onAction("annullato")}
+        >
           Annulla ordine
         </Button>
       )}
@@ -267,7 +275,7 @@ function Exports({ sid, o }: { sid: number; o: Order }) {
     }
   };
   return (
-    <div className="row exports">
+    <div className="od-tools">
       <a className="btn btn-secondary" href={api.csvUrl(sid, o.id)} download>
         <Download size={20} strokeWidth={2.25} aria-hidden="true" />
         Scarica CSV
@@ -284,7 +292,11 @@ function Exports({ sid, o }: { sid: number; o: Order }) {
       <Button icon={Copy} onClick={() => void copy()} busy={busy}>
         Copia testo
       </Button>
-      {copied && <span role="alert">{copied}</span>}
+      {copied && (
+        <span role="alert" className="od-tools-err">
+          {copied}
+        </span>
+      )}
     </div>
   );
 }
@@ -310,16 +322,16 @@ function HeaderEdit({ sid, o, onSaved }: { sid: number; o: Order; onSaved: () =>
   };
   return (
     <form
-      className="card stack"
+      className="od-block"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
       aria-label="Dati della bozza"
     >
-      <h2>Dati della bozza</h2>
+      <h2 className="cx-sechead">Dati della bozza</h2>
       <FormError error={error} known={["delivery_date", "send_date", "notes"]} />
-      <div className="grid-3">
+      <div className="cx-group cx-fields">
         <TextField
           label="Data di consegna"
           type="date"
@@ -340,11 +352,12 @@ function HeaderEdit({ sid, o, onSaved }: { sid: number; o: Order; onSaved: () =>
           onChange={(e) => setNotes(e.target.value)}
           error={fieldError(error, "notes")}
         />
-      </div>
-      <div className="row">
-        <Button type="submit" variant="primary" busy={busy} disabled={!dirty}>
-          Salva dati
-        </Button>
+        <div className="cx-foot">
+          <Button type="submit" variant="primary" busy={busy} disabled={!dirty}>
+            Salva dati
+          </Button>
+          {dirty && <span className="cx-dirty">Modifiche non salvate</span>}
+        </div>
       </div>
     </form>
   );
@@ -366,22 +379,38 @@ function LinesTable({
   onChanged: () => void;
 }) {
   return (
-    <section className="card">
-      <h2>Righe</h2>
+    <section className="od-block">
+      <h2 className="cx-sechead">
+        Righe<span className="cx-sechead-n">{o.lines.length}</span>
+      </h2>
       {o.lines.length === 0 ? (
-        <p className="muted">Nessuna riga.</p>
+        <p className="cx-empty">Nessuna riga.</p>
       ) : (
-        <div className="table-wrap">
-          <table className="table order-lines" role="table">
+        <div className="cx-group od-lines-wrap">
+          <table className="od-lines" role="table">
             <thead role="rowgroup">
               <tr role="row">
                 <th role="columnheader">Articolo</th>
-                <th role="columnheader">Confezioni</th>
+                <th role="columnheader" className="num">
+                  Confezioni
+                </th>
                 <th role="columnheader">Confezione</th>
-                <th role="columnheader">Prezzo</th>
-                <th role="columnheader">Totale riga</th>
-                {o.status !== "bozza" && <th role="columnheader">Ricevute</th>}
-                {editable && <th role="columnheader">Azioni</th>}
+                <th role="columnheader" className="num">
+                  Prezzo
+                </th>
+                <th role="columnheader" className="num">
+                  Totale riga
+                </th>
+                {o.status !== "bozza" && (
+                  <th role="columnheader" className="num">
+                    Ricevute
+                  </th>
+                )}
+                {editable && (
+                  <th role="columnheader">
+                    <span className="sr-only">Azioni</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -447,15 +476,17 @@ function LineRow({
     <tr role="row">
       <td role="cell" data-label="Articolo" className="line-name">
         <strong>{lineName(l)}</strong>
-        <div className="row">
-          {l.manual_override && (
-            <Badge tone="warn" title="Quantità cambiata a mano rispetto al calcolo">
-              Modificato a mano: calcolato {formatNumber(l.calculated_packs)} → attuale{" "}
-              {formatNumber(l.packs)}
-            </Badge>
-          )}
-          {l.is_manual_line && <Badge>Riga manuale</Badge>}
-        </div>
+        {(l.manual_override || l.is_manual_line) && (
+          <div className="ol-badges">
+            {l.manual_override && (
+              <Badge tone="warn" title="Quantità cambiata a mano rispetto al calcolo">
+                Modificato a mano: calcolato {formatNumber(l.calculated_packs)} → attuale{" "}
+                {formatNumber(l.packs)}
+              </Badge>
+            )}
+            {l.is_manual_line && <Badge>Riga manuale</Badge>}
+          </div>
+        )}
         {l.notes && <small className="muted">{l.notes}</small>}
         {error != null && (
           <p className="field-error" role="alert">
@@ -463,9 +494,9 @@ function LineRow({
           </p>
         )}
       </td>
-      <td role="cell" data-label="Confezioni" className="line-packs">
+      <td role="cell" data-label="Confezioni" className="line-packs num">
         {editable ? (
-          <div className="row nowrap">
+          <div className="ol-edit">
             <DecimalField
               label={`Confezioni di ${lineName(l)}`}
               value={packs}
@@ -482,22 +513,29 @@ function LineRow({
           formatNumber(l.packs)
         )}
       </td>
-      <td role="cell" data-label="Confezione">
+      <td role="cell" data-label="Confezione" className="line-pack">
         {l.purchase_unit_label || "confezione"}
         {l.pack_size ? ` da ${formatNumber(l.pack_size)} ${l.pack_unit}` : ""}
       </td>
-      <td role="cell" data-label="Prezzo">
+      <td role="cell" data-label="Prezzo" className="line-price num">
         {l.unit_price === null ? (
-          <span className="muted">non disponibile</span>
+          <span className="na">non disponibile</span>
         ) : (
-          `${formatMoney(l.unit_price)} ${PRICE_BASIS_LABEL[l.price_basis] ?? ""}`
+          <>
+            {formatMoney(l.unit_price)}
+            <small>{PRICE_BASIS_LABEL[l.price_basis] ?? ""}</small>
+          </>
         )}
       </td>
-      <td role="cell" data-label="Totale riga">
-        {formatMoney(l.line_total)}
+      <td role="cell" data-label="Totale riga" className="line-total num">
+        {l.line_total === null ? (
+          <span className="na">non disponibile</span>
+        ) : (
+          formatMoney(l.line_total)
+        )}
       </td>
       {o.status !== "bozza" && (
-        <td role="cell" data-label="Ricevute">
+        <td role="cell" data-label="Ricevute" className="line-recv num">
           {formatNumber(l.received_packs)}
         </td>
       )}
@@ -505,12 +543,12 @@ function LineRow({
         <td role="cell" data-label="Azioni" className="line-actions">
           <Button
             size="sm"
-            variant="danger"
+            variant="ghost"
+            icon={Trash2}
             onClick={() => setDel(true)}
             aria-label={`Rimuovi la riga ${lineName(l)}`}
-          >
-            Rimuovi
-          </Button>
+            title="Rimuovi"
+          />
           {del && (
             <ConfirmDialog
               title="Rimuovere la riga?"
@@ -564,20 +602,16 @@ function AddLine({ sid, o, onAdded }: { sid: number; o: Order; onAdded: () => vo
   };
   return (
     <form
-      className="card stack"
+      className="od-block"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
       aria-label="Aggiungi riga manuale"
     >
-      <h2>Aggiungi una riga</h2>
-      <p className="muted">
-        Scegli un prodotto del fornitore oppure scrivi un articolo libero (es. materiali di consumo,
-        senza ricetta).
-      </p>
+      <h2 className="cx-sechead">Aggiungi una riga</h2>
       <FormError error={error} known={["product", "description", "packs", "notes"]} />
-      <div className="grid-3">
+      <div className="cx-group cx-fields">
         <SelectField
           label="Prodotto del fornitore"
           value={product}
@@ -608,13 +642,17 @@ function AddLine({ sid, o, onAdded }: { sid: number; o: Order; onAdded: () => vo
           onChange={setPacks}
           error={fieldError(error, "packs")}
         />
+        <TextField label="Note" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <div className="cx-foot">
+          <Button type="submit" variant="primary" busy={busy} disabled={!valid}>
+            Aggiungi riga
+          </Button>
+        </div>
       </div>
-      <TextField label="Note" value={notes} onChange={(e) => setNotes(e.target.value)} />
-      <div className="row">
-        <Button type="submit" variant="primary" busy={busy} disabled={!valid}>
-          Aggiungi riga
-        </Button>
-      </div>
+      <p className="cx-note">
+        Scegli un prodotto del fornitore oppure scrivi un articolo libero (es. materiali di consumo,
+        senza ricetta).
+      </p>
     </form>
   );
 }
@@ -625,9 +663,9 @@ function DiffPanel({ sid, o }: { sid: number; o: Order }) {
     queryFn: () => api.diff(sid, o.id),
   });
   return (
-    <section className="card stack" aria-label="Differenze rispetto al fabbisogno attuale">
-      <h2>Differenze rispetto al fabbisogno attuale</h2>
-      <p className="muted">
+    <section className="od-block" aria-label="Differenze rispetto al fabbisogno attuale">
+      <h2 className="cx-sechead">Differenze rispetto al fabbisogno attuale</h2>
+      <p className="cx-note">
         L'ordine confermato non cambia da solo. Qui vedi se ricette, menu o coperti modificati dopo
         la conferma oggi richiederebbero quantità diverse.
       </p>
@@ -648,29 +686,31 @@ function DiffPanel({ sid, o }: { sid: number; o: Order }) {
             <Banner tone="warn">Il fabbisogno attuale è diverso da quanto ordinato.</Banner>
           )}
           {q.data.lines.length > 0 && (
-            <div className="table-wrap">
-              <table className="table">
+            <div className="cx-group od-lines-wrap">
+              <table className="od-diff">
                 <thead>
                   <tr>
                     <th>Articolo</th>
-                    <th>Ordinato</th>
-                    <th>Fabbisogno attuale</th>
-                    <th>Differenza</th>
+                    <th className="num">Ordinato</th>
+                    <th className="num">Fabbisogno attuale</th>
+                    <th className="num">Differenza</th>
                     <th>Esito</th>
                   </tr>
                 </thead>
                 <tbody>
                   {q.data.lines.map((l, i) => (
                     <tr key={i}>
-                      <td>{l.description}</td>
-                      <td>
+                      <td className="dn">{l.description}</td>
+                      <td className="num" data-label="Ordinato">
                         {formatNumber(l.ordered_packs)} {l.purchase_unit_label}
                       </td>
-                      <td>
+                      <td className="num" data-label="Fabbisogno attuale">
                         {formatNumber(l.current_need_packs)} {l.purchase_unit_label}
                       </td>
-                      <td>{formatNumber(l.difference)}</td>
-                      <td>
+                      <td className="num" data-label="Differenza">
+                        {formatNumber(l.difference)}
+                      </td>
+                      <td className="dx">
                         <Badge
                           tone={
                             l.status === "uguale"
@@ -694,7 +734,7 @@ function DiffPanel({ sid, o }: { sid: number; o: Order }) {
             </div>
           )}
           {q.data.computed_at && (
-            <p className="field-hint">Calcolato il {formatDateTime(q.data.computed_at)}.</p>
+            <p className="cx-note">Calcolato il {formatDateTime(q.data.computed_at)}.</p>
           )}
         </>
       )}

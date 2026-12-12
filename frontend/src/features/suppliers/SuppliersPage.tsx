@@ -1,10 +1,18 @@
-import { ChevronLeft, Store } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight, Pencil, Store, Trash2 } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Product, Supplier } from "../../api/types";
 import { products as productsApi, suppliers as suppliersApi } from "../../api/resources";
 import { ConfirmDialog } from "../../components/Dialog";
-import { Badge, Banner, Button, EmptyState, PageHeader, QueryState } from "../../components/ui";
+import {
+  Badge,
+  Banner,
+  Button,
+  EmptyState,
+  PageHeader,
+  QueryState,
+  Stat,
+} from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
 import { keys, useProducts, useSuppliers } from "../../hooks/queries";
@@ -13,17 +21,29 @@ import { errorMessage } from "../../api/client";
 import { WEEKDAYS_SHORT } from "../../lib/dates";
 import { formatMoney, formatNumber } from "../../lib/decimal";
 import { PRICE_BASIS_LABEL } from "../../lib/labels";
+import { plural } from "../../lib/plural";
 import { CsvImport } from "../shared/CsvImport";
 import { ProductForm } from "../shared/ProductForm";
 import { SupplierForm } from "../shared/SupplierForm";
 
+const deliveryDays = (s: Supplier) =>
+  s.delivery_weekdays.length
+    ? s.delivery_weekdays.map((d) => WEEKDAYS_SHORT[d]).join(", ")
+    : "non indicata";
+
 export function SuppliersPage() {
   const { sid, canWrite } = useStructure();
   const suppliers = useSuppliers(sid);
+  const allProducts = useProducts(sid);
   const [sel, setSel] = useState<number | "new" | null>(null);
   const current = suppliers.data?.find((s) => s.id === sel);
+  const counts = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const p of allProducts.data ?? []) m.set(p.supplier, (m.get(p.supplier) ?? 0) + 1);
+    return m;
+  }, [allProducts.data]);
   return (
-    <div className="page">
+    <div className="page cx sup">
       <PageHeader
         title="Fornitori e prodotti"
         actions={
@@ -35,32 +55,47 @@ export function SuppliersPage() {
       <ReadOnlyNotice />
       <QueryState query={suppliers}>
         <div className="split" data-detail={sel !== null}>
-          <section className="card split-master">
-            <h2>Fornitori</h2>
+          <section className="split-master sup-master" aria-label="Elenco dei fornitori">
+            <h2 className="cx-sechead">
+              Fornitori
+              {suppliers.data ? (
+                <span className="cx-sechead-n">{suppliers.data.length}</span>
+              ) : null}
+            </h2>
             {suppliers.data?.length === 0 && <EmptyState title="Nessun fornitore" />}
-            <ul className="plain-list select-list">
-              {suppliers.data?.map((s) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    className={`select-item ${sel === s.id ? "active" : ""}`}
-                    aria-pressed={sel === s.id}
-                    onClick={() => setSel(s.id)}
-                  >
-                    <strong>{s.name}</strong> {!s.active && <Badge tone="err">non attivo</Badge>}
-                    <span className="muted block">
-                      Consegna:{" "}
-                      {s.delivery_weekdays.length
-                        ? s.delivery_weekdays.map((d) => WEEKDAYS_SHORT[d]).join(", ")
-                        : "non indicata"}{" "}
-                      · anticipo {s.order_lead_days} gg
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {(suppliers.data?.length ?? 0) > 0 && (
+              <ul className="cx-group cx-list sup-list">
+                {suppliers.data?.map((s) => {
+                  const n = counts.get(s.id);
+                  return (
+                    <li key={s.id} className="cx-row">
+                      <button
+                        type="button"
+                        className={`sup-item ${sel === s.id ? "active" : ""} ${s.active ? "" : "is-off"}`}
+                        aria-pressed={sel === s.id}
+                        onClick={() => setSel(s.id)}
+                      >
+                        <span className="sup-id">
+                          <span className="sup-name">
+                            {s.name}
+                            {!s.active && <Badge tone="err">non attivo</Badge>}
+                          </span>
+                          <span className="sup-sub">
+                            Consegna: {deliveryDays(s)} · anticipo {s.order_lead_days} gg
+                          </span>
+                        </span>
+                        <span className="sup-n">
+                          {n === undefined ? "" : plural(n, "prodotto", "prodotti")}
+                        </span>
+                        <ChevronRight className="sup-chev" size={18} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
-          <section className="stack split-detail">
+          <section className="stack split-detail sup-detail">
             {sel !== null && (
               <button type="button" className="back-link split-back" onClick={() => setSel(null)}>
                 <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
@@ -68,14 +103,16 @@ export function SuppliersPage() {
               </button>
             )}
             {sel === "new" && (
-              <div className="card">
-                <h2>Nuovo fornitore</h2>
-                <SupplierForm
-                  sid={sid}
-                  onSaved={(s) => setSel(s.id)}
-                  onCancel={() => setSel(null)}
-                />
-              </div>
+              <section className="sup-block">
+                <h2 className="cx-sechead">Nuovo fornitore</h2>
+                <div className="cx-group sup-form">
+                  <SupplierForm
+                    sid={sid}
+                    onSaved={(s) => setSel(s.id)}
+                    onCancel={() => setSel(null)}
+                  />
+                </div>
+              </section>
             )}
             {current && (
               <SupplierDetail
@@ -119,6 +156,8 @@ function SupplierDetail({
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   const [csv, setCsv] = useState(false);
   const [delSupplier, setDelSupplier] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
+  const dataId = useId();
   const [err, setErr] = useState<string | null>(null);
 
   const removeSupplier = async () => {
@@ -137,27 +176,83 @@ function SupplierDetail({
 
   return (
     <>
-      <div className="card">
-        <h2>{supplier.name}</h2>
-        <SupplierForm
-          sid={sid}
-          supplier={supplier}
-          readOnly={!canWrite}
-          onSaved={() => undefined}
-        />
-        {canWrite && (
-          <p>
-            <Button variant="danger" size="sm" onClick={() => setDelSupplier(true)}>
-              Elimina fornitore
-            </Button>
-          </p>
-        )}
+      <section className="sup-block" aria-label={`Fornitore ${supplier.name}`}>
+        <h2 className="sup-title">
+          {supplier.name}
+          {!supplier.active && <Badge tone="err">non attivo</Badge>}
+        </h2>
+        <div className="cx-facts sup-facts">
+          <Stat label="Consegna" value={deliveryDays(supplier)} small />
+          <Stat
+            label="Anticipo d'ordine"
+            value={`${supplier.order_lead_days} gg`}
+            hint={
+              supplier.order_cutoff_time
+                ? `entro le ${supplier.order_cutoff_time.slice(0, 5)}`
+                : undefined
+            }
+            small
+          />
+          <Stat
+            label="Ordine minimo"
+            value={supplier.min_order_amount ? formatMoney(supplier.min_order_amount) : "nessuno"}
+            small
+          />
+          {(supplier.contact_name || supplier.phone || supplier.email) && (
+            <Stat
+              label="Contatto"
+              value={supplier.contact_name || "—"}
+              hint={
+                <>
+                  {supplier.phone && <a href={`tel:${supplier.phone}`}>{supplier.phone}</a>}
+                  {supplier.phone && supplier.email ? " · " : ""}
+                  {supplier.email && <a href={`mailto:${supplier.email}`}>{supplier.email}</a>}
+                </>
+              }
+              small
+            />
+          )}
+        </div>
+        <div className="cx-group sup-data">
+          <button
+            type="button"
+            className="cx-disc"
+            aria-expanded={dataOpen}
+            aria-controls={dataId}
+            onClick={() => setDataOpen(!dataOpen)}
+          >
+            <span className="cx-disc-main">
+              {canWrite ? "Modifica i dati del fornitore" : "Dati del fornitore"}
+            </span>
+            <ChevronRight className="cx-disc-chev" size={18} aria-hidden="true" />
+          </button>
+          {dataOpen && (
+            <div id={dataId} className="sup-form">
+              <SupplierForm
+                sid={sid}
+                supplier={supplier}
+                readOnly={!canWrite}
+                onSaved={() => undefined}
+              />
+              {canWrite && (
+                <p>
+                  <Button variant="danger" size="sm" onClick={() => setDelSupplier(true)}>
+                    Elimina fornitore
+                  </Button>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
         {err && <Banner tone="err">{err}</Banner>}
-      </div>
-      <div className="card stack">
-        <div className="row between">
-          <h2>Prodotti di {supplier.name}</h2>
-          <div className="row">
+      </section>
+      <section className="sup-block" aria-label={`Prodotti di ${supplier.name}`}>
+        <div className="cx-sechead-row">
+          <h2 className="cx-sechead">
+            Prodotti di {supplier.name}
+            {prods.data ? <span className="cx-sechead-n">{prods.data.length}</span> : null}
+          </h2>
+          <div className="sup-tools">
             <Button size="sm" disabled={!canWrite} onClick={() => setCsv(!csv)}>
               Importa dal foglio
             </Button>
@@ -171,9 +266,13 @@ function SupplierDetail({
             </Button>
           </div>
         </div>
-        {csv && <CsvImport sid={sid} supplierId={supplier.id} />}
+        {csv && (
+          <div className="cx-group sup-form">
+            <CsvImport sid={sid} supplierId={supplier.id} />
+          </div>
+        )}
         {editing && (
-          <div className="card-lite">
+          <div className="cx-group sup-form">
             <ProductForm
               key={editing === "new" ? "new" : editing.id}
               sid={sid}
@@ -186,53 +285,69 @@ function SupplierDetail({
         )}
         <QueryState query={prods}>
           {prods.data?.length === 0 ? (
-            <p className="muted">Nessun prodotto.</p>
+            <p className="cx-empty">Nessun prodotto.</p>
           ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Prodotto</th>
-                    <th>Ingrediente</th>
-                    <th>Confezione</th>
-                    <th>Prezzo</th>
-                    <th />
+            <div className="cx-group sup-products">
+              <table className="sup-table" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader">Prodotto</th>
+                    <th role="columnheader">Ingrediente</th>
+                    <th role="columnheader">Confezione</th>
+                    <th role="columnheader" className="num">
+                      Prezzo
+                    </th>
+                    <th role="columnheader">
+                      <span className="sr-only">Azioni</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {prods.data?.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        {p.display_name ?? p.name}{" "}
+                    <tr key={p.id} role="row" className={p.active ? "" : "is-off"}>
+                      <td role="cell" className="sp-name">
+                        <span>{p.display_name ?? p.name}</span>
                         {!p.active && <Badge tone="err">non attivo</Badge>}
                       </td>
-                      <td>{p.ingredient_name ?? <Badge tone="warn">non collegato</Badge>}</td>
-                      <td>
+                      <td role="cell" className="sp-ing">
+                        {p.ingredient_name ?? <Badge tone="warn">non collegato</Badge>}
+                      </td>
+                      <td role="cell" className="sp-pack">
                         {p.purchase_unit_label} da {formatNumber(p.pack_size)} {p.pack_unit}
                         {p.usable_pack_size
                           ? ` (utilizzabile ${formatNumber(p.usable_pack_size)})`
                           : ""}
                       </td>
-                      <td>
-                        {p.price === null
-                          ? "non disponibile"
-                          : `${formatMoney(p.price)} ${PRICE_BASIS_LABEL[p.price_basis]}`}
+                      <td role="cell" className="sp-price num">
+                        {p.price === null ? (
+                          <span className="na">non disponibile</span>
+                        ) : (
+                          <>
+                            {formatMoney(p.price)}
+                            <small>{PRICE_BASIS_LABEL[p.price_basis]}</small>
+                          </>
+                        )}
                       </td>
-                      <td>
+                      <td role="cell" className="sp-act">
                         {canWrite && (
-                          <div className="row">
-                            <Button size="sm" onClick={() => setEditing(p)}>
-                              Modifica
-                            </Button>
+                          <>
                             <Button
                               size="sm"
-                              variant="danger"
+                              variant="ghost"
+                              icon={Pencil}
+                              onClick={() => setEditing(p)}
+                              aria-label={`Modifica ${p.name}`}
+                              title="Modifica"
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              icon={Trash2}
                               onClick={() => void removeProduct(p)}
                               aria-label={`Elimina ${p.name}`}
-                            >
-                              Elimina
-                            </Button>
-                          </div>
+                              title="Elimina"
+                            />
+                          </>
                         )}
                       </td>
                     </tr>
@@ -242,7 +357,7 @@ function SupplierDetail({
             </div>
           )}
         </QueryState>
-      </div>
+      </section>
       {delSupplier && (
         <ConfirmDialog
           title="Eliminare il fornitore?"

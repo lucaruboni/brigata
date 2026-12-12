@@ -23,8 +23,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 - Fabbisogni senza costo stimato (né totale, né per riga o fornitore): al suo posto il numero di ingredienti da
   ordinare. I costi restano negli ordini.
 - Pianifica: tolta la striscia dei giorni della settimana; restano «Oggi», frecce giorno prima/dopo e calendario.
+- Ordini e Fornitori nello stesso stile compatto di Pianifica: elenco ordini raggruppato per consegna o per
+  fornitore (tabella su desktop, righe compatte su telefono), dettaglio ordine con metadati in una riga e righe in
+  tabella, fornitori con elenco a sinistra e prodotti in tabella.
 
 ### Corretto
+- Anteprima PDF nitida: il foglio era disegnato a 280 px e poi allargato (sfocato). Ora è disegnato almeno al
+  doppio dei pixel mostrati e ridisegnato al cambio di larghezza; «Ingrandisci» raddoppia il foglio per leggerlo
+  sul telefono.
 - I dialoghi sono montati in un portal sopra ogni contenitore: nel wizard la finestra «Nuovo ingrediente» non
   resta più nascosta dietro il wizard.
 

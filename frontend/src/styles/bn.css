@@ -21,7 +21,6 @@ h3 {
 
 /* numeri, quantità ed etichette tecniche in mono */
 .stat-value,
-.so-sub,
 .line-packs,
 .big {
   font-family: var(--mono);
@@ -30,7 +29,6 @@ h3 {
 }
 .eyebrow,
 .stat-label,
-.facts dt,
 .badge,
 .wizard-step-state,
 .save-status,
@@ -93,7 +91,6 @@ a {
   border-top: 2px solid var(--rule);
 }
 .card,
-.supplier-card,
 .list {
   box-shadow: 0 0 0 1px var(--rule);
   border-radius: var(--r-md);
@@ -191,8 +188,7 @@ summary {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
-.list-item:active,
-.supplier-order-main:active {
+.list-item:active {
   background: var(--fill);
 }
 @media (max-width: 839.98px) {
@@ -321,11 +317,6 @@ summary {
 .swipe-row[data-armed="true"] .swipe-bg.swipe-danger {
   background: var(--err);
   color: #fff;
-}
-.supplier-order .swipe-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
 }
 
 /* ---------- Form e modifiche a tutto schermo su telefono ---------- */

@@ -36,6 +36,29 @@ test("fabbisogni: niente costi, riepilogo PDF «Da ordinare» da vedere, stampar
     )
     .toBeGreaterThan(200);
 
+  // nitido: il canvas ha almeno il doppio dei pixel della larghezza mostrata (non un foglio stirato)
+  const density = () =>
+    sheet.evaluate((c: HTMLCanvasElement) => c.width / c.getBoundingClientRect().width);
+  await expect.poll(density).toBeGreaterThanOrEqual(1.95);
+  const shownWidth = await sheet.evaluate((c) => c.getBoundingClientRect().width);
+  const scrollerWidth = await page.locator(".pdf-scroll").evaluate((e) => e.clientWidth);
+  expect(shownWidth).toBeGreaterThan(Math.min(scrollerWidth, 860) * 0.95);
+
+  // «Ingrandisci» raddoppia il foglio (scorrevole) e resta nitido; «Adatta» torna alla larghezza
+  await page.getByRole("button", { name: "Ingrandisci" }).click();
+  await expect
+    .poll(() => page.locator("canvas.pdf-page").first().evaluate((c) => c.getBoundingClientRect().width))
+    .toBeGreaterThan(shownWidth * 1.9);
+  await expect
+    .poll(() =>
+      page.locator("canvas.pdf-page").first().evaluate((c: HTMLCanvasElement) => c.width / c.getBoundingClientRect().width),
+    )
+    .toBeGreaterThanOrEqual(1.95);
+  await page.getByRole("button", { name: "Adatta" }).click();
+  await expect
+    .poll(() => page.locator("canvas.pdf-page").first().evaluate((c) => c.getBoundingClientRect().width))
+    .toBeLessThan(shownWidth * 1.1);
+
   const actions = page.locator(".pdf-actions");
   // «Stampa» apre il PDF nel visualizzatore del browser (con la stampa)
   const printed = page.context().waitForEvent("request", (r) => r.url().includes(`/api/s/${sid}/plan/pdf/`));

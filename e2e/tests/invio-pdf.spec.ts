@@ -14,7 +14,7 @@ test("invio PDF: conferma, scarica il PDF vero e propone (senza imporre) «Invia
   const orderId = gen.orders[0].id as number;
 
   await page.goto(`/s/${sid}/ordini`);
-  const card = page.locator(".order-group", { has: page.getByRole("heading", { name: world.supplier.name }) });
+  const card = page.locator(".ord-row", { hasText: world.supplier.name });
   await expect(card).toContainText("Bozza");
 
   // bozza: prima la conferma, poi la condivisione del PDF
@@ -68,7 +68,7 @@ test("anteprima PDF: pagina dedicata con il PDF disegnato, scarica e invio dopo 
   const orderId = gen.orders[0].id as number;
 
   await page.goto(`/s/${sid}/ordini`);
-  const card = page.locator(".order-group", { has: page.getByRole("heading", { name: world.supplier.name }) });
+  const card = page.locator(".ord-row", { hasText: world.supplier.name });
   await card.getByRole("link", { name: /Anteprima PDF/ }).first().click();
   await expect(page).toHaveURL(new RegExp(`/s/${sid}/ordini/${orderId}/pdf$`));
   await expect(page.getByText("È una bozza")).toBeVisible();
