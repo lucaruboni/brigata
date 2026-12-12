@@ -33,6 +33,12 @@ class PlanningMode(models.TextChoices):
     CONFERMATO = "confermato", "Scelta anticipata (quantità confermate)"
     STIMA = "stima", "Stima su coperti e percentuali"
     MISTO = "misto", "Mista: confermati + stima sui restanti"
+    SOLO_BUFFET = "solo_buffet", "Solo buffet (ognuno si serve: nessuna scelta dei piatti)"
+
+
+class StructureKind(models.TextChoices):
+    ALBERGO = "albergo", "Albergo o cucina"
+    PERSONALE = "personale", "Ricettario personale dello chef"
 
 
 class Role(models.TextChoices):
@@ -45,6 +51,16 @@ class Structure(models.Model):
     """Albergo o cucina. Unità di isolamento dei dati (tenant)."""
 
     name = models.CharField("nome", max_length=200)
+    kind = models.CharField("tipo", max_length=10, choices=StructureKind.choices, default=StructureKind.ALBERGO)
+    # Solo per kind=personale: lo chef a cui appartiene (uno per utente). Ricette, basi e menu ciclici
+    # del ricettario personale seguono lo chef da un albergo all'altro.
+    personal_owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="personal_structure",
+    )
     timezone = models.CharField("fuso orario", max_length=64, default="Europe/Rome")
     language = models.CharField("lingua", max_length=8, default="it")
     services = models.JSONField("servizi attivi", default=list, blank=True)

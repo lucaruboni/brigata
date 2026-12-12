@@ -53,7 +53,7 @@ Throttling (`auth`) su login/register/reset.
 | GET | `/api/s/{sid}/events/` | ultimi eventi di modifica (audit) |
 | GET | `/api/s/{sid}/export/` | admin: JSON completo dei dati della struttura (download) |
 
-`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, default_planning_mode: "confermato"|"stima"|"misto", covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
+`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, kind: "albergo"|"personale" (ro), default_planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
 
 ## Catalogo struttura — `/api/s/{sid}/`
 
@@ -249,7 +249,7 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 ## Menu ciclici — `/api/s/{sid}/cycles/`
 
 `MenuCycle`: `{id, name, kind: "giornaliero"|"settimanale"|"8"|"15"|"personalizzato", length_days, start_date, notes, active, row_version, dishes: [CycleDish], courses: [CycleCourse]}`
-`CycleDish`: `{id, day_index, service_type, course, recipe, recipe_name, serving: "alternativa"|"tutti", share_percent|null, sort}`
+`CycleDish`: `{id, day_index, service_type, course, recipe, recipe_name, serving: "alternativa"|"tutti"|"buffet", share_percent|null, sort}`
 `CycleCourse`: `{id, day_index, service_type, course, participation_percent}`
 
 - CRUD su `cycles/`; nested: `cycles/{id}/dishes/` (CRUD), `cycles/{id}/courses/` (PUT upsert lista).
@@ -262,8 +262,8 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 
 ## Servizi su date — `/api/s/{sid}/services/`
 
-`Service`: `{id, date, service_type, covers|null, covers_confirmed, planning_mode, margin_percent|null, effective_margin_percent (ro), cycle|null, cycle_day|null, is_exception, notes, row_version, courses: [{course, participation_percent}], dishes: [ServiceDish]}`
-`ServiceDish`: `{id, course, recipe, recipe_name, recipe_version, recipe_version_number, latest_version_number (ro), serving, share_percent|null, confirmed_portions|null, notes, sort}`
+`Service`: `{id, date, service_type, covers|null, covers_confirmed, planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", margin_percent|null, effective_margin_percent (ro), cycle|null, cycle_day|null, is_exception, notes, row_version, courses: [{course, participation_percent}], dishes: [ServiceDish]}`
+`ServiceDish`: `{id, course, recipe, recipe_name, recipe_version, recipe_version_number, latest_version_number (ro), serving: "alternativa"|"tutti"|"buffet", share_percent|null, confirmed_portions|null, notes, sort}`
 
 - `GET services/?date_from=&date_to=` (obbligatori, max 62 giorni).
 - `POST services/` `{date, service_type, ...}`; `PATCH services/{id}/` ✱ per `covers`, `covers_confirmed`, `confirmed_portions` tramite dishes, `planning_mode`, `margin_percent`.

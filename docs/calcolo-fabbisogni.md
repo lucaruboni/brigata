@@ -35,6 +35,29 @@ Per ogni servizio (data + colazione/pranzo/cena) e per ogni **portata** (antipas
 Esempi (casi D, E): 100 coperti, secondi alternativi 60/40 → 60 e 40.
 Modalità mista con 20+10 confermati → restano 70 → 42 e 28 → totali 62 e 38.
 
+### 1-bis. Buffet
+
+Al buffet ogni ospite si serve da solo e può prendere più piatti: non esiste una scelta fra alternative.
+
+- Un piatto può essere servito **a buffet** (`serving = "buffet"`) in qualunque modalità, anche
+  **confermato** («prenotato»): gli ospiti prenotano le alternative, il buffet accanto è sempre stimato.
+- `quota%` del piatto a buffet (campo `share_percent`) = percentuale dei partecipanti alla portata che
+  ne prende **una porzione** di riferimento. Le quote dei piatti a buffet sono **indipendenti**: la loro
+  somma può essere diversa da 100 (es. 4 contorni al 50% = 2 porzioni a testa) e non genera
+  `shares_inconsistent`. Le quote delle alternative della stessa portata restano separate.
+- Quota mancante → `100 / numero di piatti a buffet della portata` (in totale una porzione a testa),
+  con avviso informativo `buffet_share_default`.
+- `porzioni = ⌈P × quota% / 100⌉` (per eccesso: al buffet non si deve restare senza).
+  Se sono indicate porzioni confermate per il piatto, si usano quelle (come per «servito a tutti»).
+- Poi il **margine prudenziale** come per gli altri piatti: `⌈porzioni × (1 + margine/100)⌉`.
+- Modalità di servizio **solo buffet** (`planning_mode = "solo_buffet"`): **tutti** i piatti del servizio
+  sono calcolati come buffet, qualunque sia il loro `serving`; servono i coperti (`covers_missing` se
+  mancano). Le quantità confermate dei piatti alternativi non si usano.
+- La spiegazione mostra la formula, es. «Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42».
+
+Esempio: 80 coperti, contorni a buffet senza quote (3 piatti) → `⌈80 × 33,33%⌉ = 27` porzioni ciascuno;
+con quote 60/50/40 → 48, 40, 32 (120 porzioni: in media 1,5 contorni a testa).
+
 ## 2. Dalla porzione all'ingrediente
 
 Per ogni riga di ricetta (versione collegata al piatto del servizio):
@@ -161,6 +184,7 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 | `dish_missing_confirmed` | piatto senza quantità confermata in modalità confermata |
 | `share_missing` | alternativa senza percentuale in stima/mista |
 | `shares_inconsistent` | percentuali alternative che non sommano a 100 |
+| `buffet_share_default` | piatto a buffet senza quota: usata la ripartizione uguale fra i piatti a buffet della portata (informativo) |
 | `confirmed_exceed_covers` | confermati > partecipanti |
 | `no_product` | ingrediente senza prodotto/fornitore selezionabile |
 | `incompatible_units` | unità non convertibili senza equivalenza dichiarata |

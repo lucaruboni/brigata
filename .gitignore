@@ -39,3 +39,5 @@ backups/
 .DS_Store
 .claude/settings.local.json
 backend/media/
+# Registro locale dei lavori in corso degli agenti AI (vedi docs/agenti/memoria-condivisa.md)
+.agenti/

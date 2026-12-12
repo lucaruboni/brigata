@@ -11,7 +11,7 @@ Questo repository è sviluppato anche con agenti AI. Le regole valgono per quals
 | UX/UI + frontend | `frontend/` |
 | Backend + dati | `backend/apps/**` (API, permessi, modelli in accordo con il coordinatore) |
 | QA | test indipendenti dalle assunzioni degli implementatori (`e2e/`, test di accettazione) |
-| Sicurezza e affidabilità | review di isolamento, segreti, autorizzazioni, dipendenze, backup |
+| Sicurezza e affidabilità | review di isolamento, segreti, autorizzazioni, dipendenze, backup; audit OWASP, pen test sull'istanza locale di prova e OSINT sui repository pubblici del progetto (definizione dell'agente: `.claude/agents/sicurezza.md`) |
 | DevOps / maintainer | CI/CD, Docker, release, documentazione operativa |
 
 ## Regole
@@ -27,6 +27,8 @@ Questo repository è sviluppato anche con agenti AI. Le regole valgono per quals
 7. **Niente push forzati su `main`**; integrazione tramite PR con CI verde.
 8. **Nessuna AI a pagamento** nel funzionamento normale dell'app: i calcoli restano deterministici e spiegabili.
 9. Il contratto API e le regole di calcolo sono la fonte condivisa: se cambiano, si aggiorna il documento nella stessa PR.
+10. **Memoria condivisa**: prima di iniziare leggere `docs/agenti/memoria-condivisa.md` e il registro dei lavori
+    in corso `.agenti/lavori/` (non versionato); registrare il proprio lavoro all'avvio e cancellarlo alla fine.
 
 ## Comandi utili
 

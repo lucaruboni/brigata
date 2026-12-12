@@ -21,6 +21,7 @@ PERCENT = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))]
 class Serving(models.TextChoices):
     ALTERNATIVA = "alternativa", "Alternativa (gli ospiti scelgono)"
     TUTTI = "tutti", "Servito a tutti i partecipanti"
+    BUFFET = "buffet", "Buffet (ognuno si serve)"
 
 
 class CycleKind(models.TextChoices):
