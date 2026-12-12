@@ -444,3 +444,221 @@ def test_negative_stock_balance_never_produces_negative_order() -> None:
     stock = {PANNA: StockIn(PANNA, D("10"), "l", datetime(2027, 3, 1, 7, 0, tzinfo=TZ))}
     it = item(compute_plan(plan([filetto_service()], stock=stock)), PANNA)
     assert it.to_buy == 0 and it.packs == 0 and it.excess == 0
+
+
+# --------------------------------------------------------------------- buffet (§1-bis)
+
+
+def by_id(sp):  # type: ignore[no-untyped-def]
+    return {d.dish_id: d for d in sp.dishes}
+
+
+def codes(sp) -> set[str]:  # type: ignore[no-untyped-def]
+    return {w.code for w in sp.warnings}
+
+
+def test_buffet_in_confirmed_mode_next_to_alternatives() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            80,
+            "confermato",
+            margin_percent=D("5"),
+            dishes=[
+                DishIn(1, "secondo", "alternativa", confirmed_portions=50),
+                DishIn(2, "secondo", "alternativa", confirmed_portions=30),
+                DishIn(3, "contorno", "buffet", D("50")),
+            ],
+        )
+    )
+    d = by_id(sp)
+    assert (d[1].base, d[1].planned, d[1].status) == (50, 53, "confermato")
+    assert (d[2].base, d[2].planned) == (30, 32)
+    assert (d[3].base, d[3].planned, d[3].status, d[3].serving) == (40, 42, "stimato", "buffet")
+    assert d[3].explanation == "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42"
+    assert d[1].explanation == ""
+    assert codes(sp) == set()  # nessun avviso: le quote buffet non toccano le alternative
+
+
+def test_buffet_in_estimate_and_mixed_modes_is_independent_from_alternatives() -> None:
+    for mode in ("stima", "misto"):
+        sp = compute_service_portions(
+            ServiceIn(
+                1,
+                100,
+                mode,
+                dishes=[
+                    DishIn(1, "secondo", "alternativa", D("60"), confirmed_portions=20 if mode == "misto" else None),
+                    DishIn(2, "secondo", "alternativa", D("40")),
+                    DishIn(3, "secondo", "buffet", D("30")),
+                ],
+            )
+        )
+        d = by_id(sp)
+        # Le alternative si ripartono i 100 partecipanti; il buffet non sottrae né aggiunge nulla.
+        assert d[1].base + d[2].base == 100, mode
+        assert d[3].base == 30, mode
+        assert codes(sp) == set(), mode
+
+
+def test_buffet_default_share_with_notice_and_doc_example() -> None:
+    sp = compute_service_portions(
+        ServiceIn(1, 80, "stima", dishes=[DishIn(i, "contorno", "buffet", label=f"C{i}") for i in (1, 2, 3)])
+    )
+    assert [d.base for d in sp.dishes] == [27, 27, 27]
+    notice = next(w for w in sp.warnings if w.code == "buffet_share_default")
+    assert "C1" in notice.message and "33,33" in notice.message
+    assert [w.code for w in sp.warnings].count("buffet_share_default") == 1  # una volta per portata
+    assert sp.dishes[0].explanation == "Buffet: 80 partecipanti × 33,33% = 26,67 → 27 porzioni"
+    assert "share_missing" not in codes(sp)
+
+    explicit = compute_service_portions(
+        ServiceIn(
+            1,
+            80,
+            "stima",
+            dishes=[
+                DishIn(1, "contorno", "buffet", D("60")),
+                DishIn(2, "contorno", "buffet", D("50")),
+                DishIn(3, "contorno", "buffet", D("40")),
+            ],
+        )
+    )
+    assert [d.base for d in explicit.dishes] == [48, 40, 32]
+    assert "buffet_share_default" not in codes(explicit)
+
+
+def test_buffet_default_share_is_exact_when_it_divides_evenly() -> None:
+    # 100/7 è periodico: 70 partecipanti su 7 piatti devono dare esattamente 10, non 11.
+    sp = compute_service_portions(ServiceIn(1, 70, "stima", dishes=[DishIn(i, "contorno", "buffet") for i in range(7)]))
+    assert [d.base for d in sp.dishes] == [10] * 7
+    assert sp.dishes[0].explanation == "Buffet: 70 partecipanti × 14,29% = 10 porzioni"
+
+
+def test_buffet_shares_above_100_are_fine_and_not_inconsistent() -> None:
+    sp = compute_service_portions(
+        ServiceIn(1, 100, "stima", dishes=[DishIn(i, "contorno", "buffet", D("50")) for i in range(4)])
+    )
+    assert [d.base for d in sp.dishes] == [50, 50, 50, 50]
+    assert codes(sp) == set()
+
+
+def test_buffet_zero_share_is_zero_not_default() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1, 100, "stima", dishes=[DishIn(1, "contorno", "buffet", D("0")), DishIn(2, "contorno", "buffet", D("20"))]
+        )
+    )
+    assert [d.base for d in sp.dishes] == [0, 20]
+    assert codes(sp) == set()
+
+
+def test_buffet_confirmed_portions_override_and_margin() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            80,
+            "confermato",
+            margin_percent=D("10"),
+            dishes=[DishIn(1, "contorno", "buffet", D("50"), confirmed_portions=25), DishIn(2, "contorno", "buffet")],
+        )
+    )
+    d = by_id(sp)
+    assert (d[1].base, d[1].planned, d[1].status) == (25, 28, "confermato")
+    assert d[1].explanation == "Buffet: 25 porzioni indicate, + margine 10% = 28"
+    # La quota mancante dell'altro piatto resta 100/2 = 50% (n = piatti a buffet della portata).
+    assert (d[2].base, d[2].planned) == (40, 44)
+    assert d[2].explanation == "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 10% = 44"
+
+
+def test_buffet_uses_course_participation_and_rounds_up() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            50,
+            "stima",
+            participation={"contorno": D("50")},
+            dishes=[DishIn(1, "contorno", "buffet", D("33"))],
+        )
+    )
+    assert sp.participants["contorno"] == 25
+    assert sp.dishes[0].base == 9  # 25 × 33% = 8,25 → 9 per eccesso
+
+
+def test_buffet_without_covers_is_flagged() -> None:
+    sp = compute_service_portions(ServiceIn(1, None, "confermato", dishes=[DishIn(1, "contorno", "buffet", D("50"))]))
+    assert "covers_missing" in codes(sp)
+    assert sp.dishes[0].status == "mancante" and sp.dishes[0].base == 0
+
+
+def test_solo_buffet_ignores_serving_and_confirmed_quantities() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            100,
+            "solo_buffet",
+            margin_percent=D("5"),
+            dishes=[
+                DishIn(1, "secondo", "alternativa", D("60"), confirmed_portions=90),
+                DishIn(2, "secondo", "alternativa", D("40")),
+                DishIn(3, "antipasto", "tutti", confirmed_portions=10),
+                DishIn(4, "contorno", "buffet", D("50")),
+            ],
+        )
+    )
+    d = by_id(sp)
+    # Qualunque `serving`: quota indipendente di ogni piatto, nessuna ripartizione fra alternative.
+    assert [d[i].base for i in (1, 2, 3, 4)] == [60, 40, 100, 50]
+    assert [d[i].planned for i in (1, 2, 3, 4)] == [63, 42, 105, 53]
+    assert {x.serving for x in sp.dishes} == {"buffet"}
+    assert all(x.status == "stimato" for x in sp.dishes)
+    assert codes(sp) == {"buffet_share_default"}  # solo l'avviso sulla quota mancante dell'antipasto
+
+
+def test_solo_buffet_without_covers_is_flagged_once() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            None,
+            "solo_buffet",
+            dishes=[DishIn(1, "primo", "alternativa", D("50")), DishIn(2, "secondo", "tutti")],
+        )
+    )
+    assert [w.code for w in sp.warnings] == ["covers_missing"]
+    assert all(d.base == 0 and d.status == "mancante" for d in sp.dishes)
+
+
+def test_solo_buffet_default_share_per_course() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            60,
+            "solo_buffet",
+            dishes=[
+                DishIn(1, "primo", "alternativa"),
+                DishIn(2, "primo", "alternativa"),
+                DishIn(3, "secondo", "tutti"),
+            ],
+        )
+    )
+    assert [d.base for d in sp.dishes] == [30, 30, 60]
+    assert [w.code for w in sp.warnings].count("buffet_share_default") == 2
+
+
+def test_buffet_quantities_flow_into_the_plan_with_explanation() -> None:
+    svc = service(
+        1,
+        TODAY,
+        [DishIn(10, "secondo", "alternativa", confirmed_portions=20), DishIn(11, "contorno", "buffet", D("50"))],
+        {10: recipe(10, FILETTO_RECIPE), 11: recipe(11, [RecipeLineIn(PEPE, D("10"), "g")], name="Patate")},
+        covers=80,
+        mode="confermato",
+        margin="5",
+    )
+    res = compute_plan(plan([svc]))
+    pepe = item(res, PEPE)
+    buffet_src = next(s for s in pepe.sources if s.dish_id == 11)
+    assert (buffet_src.base_portions, buffet_src.planned_portions) == (40, 42)
+    assert buffet_src.portions_note == "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42"
+    assert next(s for s in pepe.sources if s.dish_id == 10).portions_note == ""
+    assert pepe.net == D("10") * 42 + D("10") * 21

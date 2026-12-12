@@ -157,6 +157,7 @@ class Source:
     approximate: bool = False
     via: tuple[ViaStep, ...] = ()  # percorso attraverso le preparazioni di base (vuoto = riga diretta)
     own_quantity: Decimal | None = None  # quantità scritta nella riga della base, prima dei fattori
+    portions_note: str = ""  # formula delle porzioni (solo buffet): «Buffet: 80 partecipanti × 50% = 40 porzioni…»
 
 
 @dataclass
@@ -392,6 +393,7 @@ def compute_plan(plan: PlanInput) -> PlanResult:
                         approximate=recipe.approximate,
                         via=line.via,
                         own_quantity=line.own_quantity,
+                        portions_note=dp.explanation,
                     )
                 )
 

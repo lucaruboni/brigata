@@ -354,6 +354,7 @@ def _source_json(s: Source, dim: Dimension | None, ingredient_name: str = "") ->
         ],
         "path": " → ".join([s.recipe_name, *(step.recipe_name for step in s.via), ingredient_name]) if s.via else None,
         "base_line_quantity": None if not s.via or s.own_quantity is None else _num(s.own_quantity),
+        "portions_note": s.portions_note,
     }
 
 
@@ -474,6 +475,7 @@ def _services_json(result: PlanResult) -> list[dict[str, Any]]:
                         "base_portions": d.base,
                         "planned_portions": d.planned,
                         "status": d.status,
+                        "explanation": d.explanation,
                         "warnings": [w.as_dict() for w in d.warnings],
                     }
                     for d in sp.dishes
@@ -577,6 +579,7 @@ def service_portions(service: Service) -> dict[str, Any]:
                 "base_portions": d.base,
                 "planned_portions": d.planned,
                 "status": d.status,
+                "explanation": d.explanation,
                 "warnings": [w.as_dict() for w in d.warnings],
             }
             for d in sp.dishes

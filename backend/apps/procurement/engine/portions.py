@@ -1,21 +1,23 @@
 """Calcolo delle porzioni per servizio (modalità confermata, stima, mista).
 
-Funzioni pure: nessun accesso al database. Regole in docs/calcolo-fabbisogni.md §1.
+Funzioni pure: nessun accesso al database. Regole in docs/calcolo-fabbisogni.md §1 e §1-bis (buffet).
 """
 
 from __future__ import annotations
 
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 HUNDRED = Decimal("100")
 ALTERNATIVA = "alternativa"
 TUTTI = "tutti"
+BUFFET = "buffet"
 CONFERMATO = "confermato"
 STIMA = "stima"
 MISTO = "misto"
+SOLO_BUFFET = "solo_buffet"
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,8 @@ class DishPortions:
     planned: int
     status: str  # confermato | stimato | misto | mancante
     warnings: list[Notice] = field(default_factory=list)
+    # Formula (solo piatti a buffet), es. «Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42».
+    explanation: str = ""
 
 
 @dataclass
@@ -71,6 +75,12 @@ class ServicePortions:
 
     def by_dish(self) -> dict[int, DishPortions]:
         return {d.dish_id: d for d in self.dishes}
+
+
+def fmt_number(value: Decimal, places: int = 2) -> str:
+    """Numero all'italiana (virgola decimale), senza zeri inutili: 33,33 · 50 · 26,67."""
+    q = Decimal(1).scaleb(-places)
+    return f"{value.quantize(q, rounding=ROUND_HALF_UP).normalize():f}".replace(".", ",")
 
 
 def round_half_up(value: Decimal) -> int:
@@ -137,11 +147,16 @@ def compute_service_portions(service: ServiceIn) -> ServicePortions:
     results: dict[int, DishPortions] = {}
     participants_by_course: dict[str, int | None] = {}
 
+    solo_buffet = service.mode == SOLO_BUFFET
     groups: OrderedDict[str, list[DishIn]] = OrderedDict()
     for dish in service.dishes:
+        if solo_buffet:
+            # Solo buffet: ogni piatto è a buffet, qualunque sia `serving`; le quantità confermate non si usano.
+            dish = replace(dish, serving=BUFFET, confirmed_portions=None)
         groups.setdefault(dish.course, []).append(dish)
 
     covers_missing_flagged = False
+    buffet_text: dict[int, str] = {}
     for course, dishes in groups.items():
         participation = Decimal(service.participation.get(course, HUNDRED))
         participants: int | None = None
@@ -171,7 +186,43 @@ def compute_service_portions(service: ServiceIn) -> ServicePortions:
                 est = 0 if service.covers_confirmed else participants
                 results[d.dish_id] = DishPortions(d.dish_id, course, TUTTI, conf, est, participants, 0, status)
 
-        alternatives = [d for d in dishes if d.serving != TUTTI]
+        # Piatti a buffet (§1-bis): sempre stimati, quote indipendenti, mai ripartiti fra alternative.
+        buffet = [d for d in dishes if d.serving == BUFFET]
+        default_share = HUNDRED / len(buffet) if buffet else HUNDRED
+        no_share = [d for d in buffet if d.share_percent is None and d.confirmed_portions is None]
+        if no_share and participants is not None:
+            names = ", ".join(f"«{d.label or d.dish_id}»" for d in no_share)
+            notice = Notice(
+                "buffet_share_default",
+                f"Portata {course}: quota buffet non indicata per {names}: ripartita in parti uguali "
+                f"({fmt_number(default_share)}% dei partecipanti a testa).",
+            )
+            warnings.append(notice)
+        for d in buffet:
+            if d.confirmed_portions is not None:
+                c = d.confirmed_portions
+                results[d.dish_id] = DishPortions(d.dish_id, course, BUFFET, c, 0, c, 0, CONFERMATO)
+                buffet_text[d.dish_id] = f"{c} porzioni indicate"
+            elif participants is None:
+                flag_covers_missing()
+                results[d.dish_id] = DishPortions(d.dish_id, course, BUFFET, 0, 0, 0, 0, "mancante")
+            else:
+                if d.share_percent is None:
+                    # Quota = 100/n: P × quota / 100 = P / n, calcolato in modo esatto (niente periodici).
+                    exact = Decimal(participants) / len(buffet)
+                    quota = default_share
+                else:
+                    quota = Decimal(d.share_percent)
+                    exact = Decimal(participants) * quota / HUNDRED
+                base = int(exact.to_integral_value(rounding=ROUND_CEILING))
+                results[d.dish_id] = DishPortions(d.dish_id, course, BUFFET, 0, base, base, 0, "stimato")
+                product = f"{participants} partecipanti × {fmt_number(quota)}% = "
+                if exact == base:
+                    buffet_text[d.dish_id] = f"{product}{base} porzioni"
+                else:
+                    buffet_text[d.dish_id] = f"{product}{fmt_number(exact)} → {base} porzioni"
+
+        alternatives = [d for d in dishes if d.serving not in (TUTTI, BUFFET)]
         if not alternatives:
             continue
         dish_warnings: dict[int, list[Notice]] = {d.dish_id: [] for d in alternatives}
@@ -232,5 +283,9 @@ def compute_service_portions(service: ServiceIn) -> ServicePortions:
     for dish in service.dishes:
         r = results[dish.dish_id]
         r.planned = apply_margin(r.base, margin)
+        if dish.dish_id in buffet_text:
+            r.explanation = f"Buffet: {buffet_text[dish.dish_id]}"
+            if margin > 0 and r.base > 0:
+                r.explanation += f", + margine {fmt_number(margin)}% = {r.planned}"
         ordered.append(r)
     return ServicePortions(service.service_id, margin, participants_by_course, ordered, warnings)
