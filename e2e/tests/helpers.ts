@@ -114,8 +114,8 @@ export async function seedFilettoWorld(api: Api, sid: number, opts: { days?: num
   return { date, supplier, filetto, panna, recipe, service };
 }
 
-/** Su smartphone Menu/Fabbisogni/Ordini sono schede in basso; su desktop sono già tutte visibili. */
-export async function openPlanView(page: Page, view: "Menu" | "Fabbisogni" | "Ordini") {
+/** Su smartphone Menu / Da ordinare sono due viste a schermo intero; su desktop sono già affiancate. */
+export async function openPlanView(page: Page, view: "Menu" | "Da ordinare") {
   const tabs = page.getByRole("navigation", { name: "Sezioni di Pianifica" });
   if (await tabs.isVisible()) {
     // force: su smartphone il layout di Pianifica è più largo dello schermo (BUG UI noto, vedi il test
@@ -126,4 +126,14 @@ export async function openPlanView(page: Page, view: "Menu" | "Fabbisogni" | "Or
 
 export async function selectOption(page: Page, label: string | RegExp, option: string) {
   await page.getByLabel(label).selectOption({ label: option });
+}
+
+/** Apre (se chiusa) la riga di un fornitore in «Da ordinare» e ne restituisce il pulsante. */
+export async function openSupplier(page: Page, name: string | RegExp) {
+  const head = page
+    .getByRole("region", { name: "Da ordinare" })
+    .getByRole("button", { name })
+    .filter({ has: page.locator(".po-name") });
+  if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
+  return head;
 }

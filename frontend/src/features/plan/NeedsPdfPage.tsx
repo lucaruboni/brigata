@@ -36,13 +36,13 @@ export function NeedsPdfPage() {
   });
   const file = pdf.data;
 
-  const back = new URLSearchParams({ vista: "fabbisogni" });
+  const back = new URLSearchParams({ vista: "ordinare" });
   if (valid) back.set("data", from);
   if (supplierId) back.set("fornitore", String(supplierId));
 
   return (
     <div className="page pdf-page-screen">
-      <BackLink to={`/s/${sid}/pianifica?${back.toString()}`}>Fabbisogni</BackLink>
+      <BackLink to={`/s/${sid}/pianifica?${back.toString()}`}>Da ordinare</BackLink>
       <PageHeader title="Da ordinare">
         {valid && (
           <p className="page-sub">
@@ -53,7 +53,7 @@ export function NeedsPdfPage() {
       </PageHeader>
 
       {!valid ? (
-        <Banner tone="err">Periodo non valido: torna ai fabbisogni e riapri il riepilogo.</Banner>
+        <Banner tone="err">Periodo non valido: torna a «Da ordinare» e riapri il riepilogo.</Banner>
       ) : (
         <>
           <p className="muted">

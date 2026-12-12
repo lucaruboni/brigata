@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { isoDate, openPlanView, registerViaUi, selectOption } from "./helpers";
+import { isoDate, openPlanView, openSupplier, registerViaUi, selectOption } from "./helpers";
 
 /**
  * Percorso principale (criterio di successo del prodotto), tutto dalla UI:
@@ -127,9 +127,14 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   await expect(portions).toContainText("pianificate 44");
 
   // ---- 5. fabbisogni (caso A) ----
-  await openPlanView(page, "Fabbisogni");
-  const needs = page.getByRole("region", { name: "Fabbisogni" });
-  const need = (name: string) => needs.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
+  await openPlanView(page, "Da ordinare");
+  const needs = page.getByRole("region", { name: "Da ordinare" });
+  // un'unica vista: un'anteprima per fornitore (consegna, termine, prodotti); si apre per vedere gli ingredienti
+  const supplier = needs.getByRole("button", { name: /Fornitore Centrale/ });
+  await expect(supplier).toContainText("4 prodotti");
+  await expect(supplier).toContainText("ordina entro");
+  await openSupplier(page, /Fornitore Centrale/);
+  const need = (name: string) => needs.locator("li.need-item").filter({ has: page.getByText(name, { exact: true }) });
   await expect(need("Filetto di manzo")).toContainText("Da acquistare 4,4 kg = 5 confezioni");
   await expect(need("Pepe verde in salamoia")).toContainText(/Da acquistare (440 g|0,44 kg) = 1 confezione/);
   await expect(need("Panna da cucina")).toContainText("Da acquistare 2,2 l = 3 confezioni");
@@ -150,7 +155,6 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   await expect(why).toContainText("100%");
 
   // ---- 6. bozza d'ordine ----
-  await openPlanView(page, "Ordini");
   await page.getByRole("button", { name: "Genera bozze d'ordine" }).click();
   await expect(page).toHaveURL(new RegExp(`/s/${sid}/ordini`));
   await expect(page.getByText("Bozze generate: 1 nuove, 0 aggiornate.")).toBeVisible();

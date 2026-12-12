@@ -13,15 +13,16 @@ import { keys, useCycles, useRecipes, useSettings, useSuppliers } from "../../ho
 import { addDays, isISODate, todayISO, weekStart } from "../../lib/dates";
 import { SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
 import { DayList } from "./DayList";
-import { NeedsPanel, SupplierSummary } from "./NeedsPanel";
+import { NeedsPanel } from "./NeedsPanel";
 import { ServiceCard } from "./ServiceCard";
 
-type View = "menu" | "fabbisogni" | "ordini";
+type View = "menu" | "ordinare";
 const VIEWS: { id: View; label: string }[] = [
   { id: "menu", label: "Menu" },
-  { id: "fabbisogni", label: "Fabbisogni" },
-  { id: "ordini", label: "Ordini" },
+  { id: "ordinare", label: "Da ordinare" },
 ];
+/** I vecchi link (`vista=fabbisogni` e `vista=ordini`) aprono la vista unica «Da ordinare». */
+const VIEW_ALIAS: Record<string, View> = { fabbisogni: "ordinare", ordini: "ordinare" };
 
 /** Schermata principale: comporre il menu e vedere il fabbisogno nello stesso contesto. Stato nell'URL. */
 export function PlanPage() {
@@ -43,11 +44,21 @@ export function PlanPage() {
       : available.includes("cena")
         ? "cena"
         : available[0];
-  const view = (VIEWS.find((v) => v.id === sp.get("vista"))?.id ?? "menu") as View;
+  const reqView = sp.get("vista") ?? "";
+  const view: View = VIEW_ALIAS[reqView] ?? VIEWS.find((v) => v.id === reqView)?.id ?? "menu";
   const periodo = ["giorno", "settimana", "14"].includes(sp.get("periodo") ?? "")
     ? sp.get("periodo")!
     : "settimana";
   const supplierId = sp.get("fornitore") ? Number(sp.get("fornitore")) : undefined;
+  // fornitori aperti in «Da ordinare» (ricordati nell'URL); `-` = tutti chiusi; assente = scelta automatica
+  const apertiRaw = sp.get("aperti");
+  const openIds =
+    apertiRaw === null
+      ? null
+      : apertiRaw
+          .split(",")
+          .map(Number)
+          .filter((n) => Number.isInteger(n) && n > 0);
 
   const update = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(sp);
@@ -88,7 +99,7 @@ export function PlanPage() {
   useHeaderTitle("Pianifica");
 
   // Swipe su telefono (con le stesse azioni sempre disponibili nei pulsanti visibili):
-  // in «Menu» scorre i giorni; in «Fabbisogni» e «Ordini» passa alla vista accanto.
+  // in «Menu» scorre i giorni; in «Da ordinare» torna al menu.
   const wide = useMediaQuery(WIDE_QUERY);
   const gridRef = useRef<HTMLDivElement>(null);
   const viewIdx = VIEWS.findIndex((v) => v.id === view);
@@ -176,30 +187,28 @@ export function PlanPage() {
           </section>
         </div>
 
-        <div className="plan-right">
-          <div className="plan-col plan-needs" data-col="fabbisogni">
-            <NeedsPanel
-              query={planQ}
-              periodo={periodo}
-              onPeriodo={(v) => update({ periodo: v })}
-              supplierId={supplierId}
-              onSupplier={(id) => update({ fornitore: id ? String(id) : undefined })}
-              suppliers={suppliers.data ?? []}
-              sid={sid}
-              from={needFrom}
-              to={needTo}
-            />
-          </div>
-          <div className="plan-col plan-orders" data-col="ordini">
-            <SupplierSummary
-              sid={sid}
-              query={planQ}
-              from={needFrom}
-              to={needTo}
-              supplierId={supplierId}
-              canWrite={canWrite}
-            />
-          </div>
+        <div className="plan-col plan-needs" data-col="ordinare">
+          <NeedsPanel
+            query={planQ}
+            periodo={periodo}
+            onPeriodo={(v) => update({ periodo: v })}
+            supplierId={supplierId}
+            onSupplier={(id) =>
+              update({ fornitore: id ? String(id) : undefined, aperti: undefined })
+            }
+            suppliers={suppliers.data ?? []}
+            sid={sid}
+            from={needFrom}
+            to={needTo}
+            canWrite={canWrite}
+            openIds={openIds}
+            onToggle={(id, open) => {
+              const cur = new Set(openIds ?? (supplierId ? [supplierId] : []));
+              if (open) cur.add(id);
+              else cur.delete(id);
+              update({ aperti: cur.size ? [...cur].join(",") : "-" });
+            }}
+          />
         </div>
       </div>
     </div>

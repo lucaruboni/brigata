@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { Api, openPlanView, seedFilettoWorld } from "./helpers";
+import { Api, openPlanView, openSupplier, seedFilettoWorld } from "./helpers";
 
 /**
  * Caso L: persistenza ed errori di rete.
@@ -29,9 +29,10 @@ test("L: i dati salvati sopravvivono al ricaricamento della pagina", async ({ pa
 
   await page.reload();
   await expect(page.getByLabel("Coperti", { exact: true })).toHaveValue("55");
-  await openPlanView(page, "Fabbisogni");
+  await openPlanView(page, "Da ordinare");
+  await openSupplier(page, /Fornitore Seed/);
   // 55 coperti, margine 10%: ceil(60,5) = 61 porzioni -> 6,1 kg di filetto
-  await expect(page.getByRole("region", { name: "Fabbisogni" })).toContainText("6,1 kg");
+  await expect(page.getByRole("region", { name: "Da ordinare" })).toContainText("6,1 kg");
 });
 
 test("L: rete assente (offline) -> errore, non 'Salvato'; i dati restano nel campo; poi si riprova", async ({ page, context }) => {

@@ -12,17 +12,16 @@ test("demo: etichettata, utilizzabile fino alla bozza d'ordine e separata dalla 
   await expect(page.getByText("DEMO — dati fittizi")).toBeVisible();
 
   // fabbisogni dei prossimi 14 giorni: la demo contiene menu, quindi ingredienti da acquistare
-  await openPlanView(page, "Fabbisogni");
-  const needs = page.getByRole("region", { name: "Fabbisogni" });
+  await openPlanView(page, "Da ordinare");
+  const needs = page.getByRole("region", { name: "Da ordinare" });
   await needs.getByRole("radio", { name: "14 giorni" }).click();
-  await expect(needs.getByRole("listitem").first()).toBeVisible();
-  // con molti ingredienti i gruppi per fornitore partono chiusi (niente "pagina con mille voci"): se ne apre uno
-  const closedGroup = needs.locator('button.need-card-head[aria-expanded="false"]').first();
+  await expect(needs.locator("li.po-sup").first()).toBeVisible();
+  // i fornitori partono chiusi (niente "pagina con mille voci"): se ne apre uno
+  const closedGroup = needs.locator('button.po-head[aria-expanded="false"]').first();
   await closedGroup.click();
-  await expect(needs.getByRole("listitem").filter({ hasText: "Da acquistare" }).first()).toBeVisible();
+  await expect(needs.locator("li.need-item").filter({ hasText: "Da acquistare" }).first()).toBeVisible();
 
   // genera le bozze nella demo
-  await openPlanView(page, "Ordini");
   await page.getByRole("button", { name: "Genera bozze d'ordine" }).click();
   await expect(page).toHaveURL(/\/ordini/);
   await expect(page.getByText(/Bozze generate: \d+ nuove/)).toBeVisible();

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { Api, seedFilettoWorld } from "./helpers";
+import { Api, openSupplier, seedFilettoWorld } from "./helpers";
 
-/** Smartphone (Pixel 7): Menu / Fabbisogni / Ordini come schede, mantenendo giorno e servizio. */
-test("mobile: Menu, Fabbisogni e Ordini mantengono giorno e servizio", async ({ page, isMobile }) => {
+/** Smartphone (Pixel 7): Menu / Da ordinare come due viste, mantenendo giorno e servizio. */
+test("mobile: Menu e Da ordinare mantengono giorno e servizio", async ({ page, isMobile }) => {
   expect(isMobile).toBe(true);
   const api = new Api(page);
   const { sid } = await api.registerAndCreateStructure("Hotel Mobile");
@@ -17,27 +17,23 @@ test("mobile: Menu, Fabbisogni e Ordini mantengono giorno e servizio", async ({ 
   await expect(page.getByRole("tab", { name: "Cena" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByLabel("Porzioni", { exact: true })).toContainText("pianificate 44");
 
-  // Fabbisogni: gli ingredienti di quel giorno, il menu non è più mostrato
-  await tabs.getByRole("button", { name: "Fabbisogni", exact: true }).click({ force: true });
-  await expect(tabs.getByRole("button", { name: "Fabbisogni", exact: true })).toHaveAttribute("aria-current", "page");
-  const needs = page.getByRole("region", { name: "Fabbisogni" });
+  // Da ordinare: un'unica vista (fornitori, ingredienti, bozze), il menu non è più mostrato
+  await tabs.getByRole("button", { name: "Da ordinare", exact: true }).click({ force: true });
+  await expect(tabs.getByRole("button", { name: "Da ordinare", exact: true })).toHaveAttribute("aria-current", "page");
+  const needs = page.getByRole("region", { name: "Da ordinare" });
   await expect(needs).toBeVisible();
+  await expect(needs).toContainText("Fornitore Seed");
+  await openSupplier(page, /Fornitore Seed/);
   await expect(needs).toContainText("Da acquistare 4,4 kg = 5 confezioni");
   await expect(needs).toContainText("Da acquistare 2,2 l = 3 confezioni");
+  await expect(page.getByRole("button", { name: "Genera bozze d'ordine" })).toBeVisible();
   await expect(page.getByRole("region", { name: /^Cena — / })).toBeHidden();
   const u1 = new URL(page.url());
   expect(u1.searchParams.get("data")).toBe(world.date);
   expect(u1.searchParams.get("servizio")).toBe("cena");
-  expect(u1.searchParams.get("vista")).toBe("fabbisogni");
-
-  // Ordini: riepilogo per fornitore e pulsante di generazione
-  await tabs.getByRole("button", { name: "Ordini", exact: true }).click({ force: true });
-  await expect(page.getByRole("region", { name: "Riepilogo per fornitore" })).toContainText("Fornitore Seed");
-  await expect(page.getByRole("button", { name: "Genera bozze d'ordine" })).toBeVisible();
-  await expect(needs).toBeHidden();
-  const u2 = new URL(page.url());
-  expect(u2.searchParams.get("data")).toBe(world.date);
-  expect(u2.searchParams.get("servizio")).toBe("cena");
+  expect(u1.searchParams.get("vista")).toBe("ordinare");
+  // i fornitori aperti sono ricordati nell'URL
+  expect(u1.searchParams.get("aperti")).toBe(String(world.supplier.id));
 
   // di nuovo Menu: stesso giorno e stesso servizio, stessi dati
   await tabs.getByRole("button", { name: "Menu", exact: true }).click({ force: true });
@@ -45,10 +41,10 @@ test("mobile: Menu, Fabbisogni e Ordini mantengono giorno e servizio", async ({ 
   await expect(page.getByRole("region", { name: /^Cena — / })).toBeVisible();
   await expect(page.getByLabel("Coperti", { exact: true })).toHaveValue("40");
 
-  // ricaricando la pagina nella vista Fabbisogni si resta su giorno, servizio e vista
-  await tabs.getByRole("button", { name: "Fabbisogni", exact: true }).click({ force: true });
+  // ricaricando la pagina nella vista Da ordinare si resta su giorno, servizio, vista e fornitore aperto
+  await tabs.getByRole("button", { name: "Da ordinare", exact: true }).click({ force: true });
   await page.reload();
-  await expect(page.getByRole("region", { name: "Fabbisogni" })).toContainText("Da acquistare 4,4 kg");
+  await expect(page.getByRole("region", { name: "Da ordinare" })).toContainText("Da acquistare 4,4 kg");
   expect(new URL(page.url()).searchParams.get("data")).toBe(world.date);
 });
 
@@ -70,8 +66,7 @@ test("mobile: la pagina non è più larga dello schermo (nessun overflow orizzon
   const world = await seedFilettoWorld(api, sid, { days: 12 });
   const paths = [
     `/s/${sid}/pianifica?data=${world.date}&servizio=cena&vista=menu`,
-    `/s/${sid}/pianifica?data=${world.date}&servizio=cena&vista=fabbisogni`,
-    `/s/${sid}/pianifica?data=${world.date}&servizio=cena&vista=ordini`,
+    `/s/${sid}/pianifica?data=${world.date}&servizio=cena&vista=ordinare`,
     `/s/${sid}/ordini`,
     `/s/${sid}/ricette`,
     `/s/${sid}/fornitori`,

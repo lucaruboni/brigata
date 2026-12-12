@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { Api, openPlanView, seedFilettoWorld } from "./helpers";
+import { Api, openPlanView, openSupplier, seedFilettoWorld } from "./helpers";
 
 /**
- * Riepilogo «Da ordinare»: dai Fabbisogni si apre un unico PDF a tabella (per fornitore, senza
+ * Riepilogo «Da ordinare»: da «Da ordinare» si apre un unico PDF a tabella (per fornitore, senza
  * prezzi) da guardare, stampare o scaricare. È distinto dai PDF degli ordini e non crea ordini.
  */
 test("fabbisogni: niente costi, riepilogo PDF «Da ordinare» da vedere, stampare e scaricare", async ({ page }) => {
@@ -12,8 +12,9 @@ test("fabbisogni: niente costi, riepilogo PDF «Da ordinare» da vedere, stampar
 
   await page.goto(`/s/${sid}/pianifica?data=${world.date}&periodo=giorno`);
   await expect(page.getByRole("navigation", { name: "Giorno" })).toBeVisible();
-  await openPlanView(page, "Fabbisogni");
-  const needs = page.getByRole("region", { name: "Fabbisogni" });
+  await openPlanView(page, "Da ordinare");
+  const needs = page.getByRole("region", { name: "Da ordinare" });
+  await openSupplier(page, /Fornitore Seed/);
   await expect(needs.getByText("Filetto di manzo", { exact: true })).toBeVisible();
   // il costo stimato non c'è più: solo quantità e confezioni
   await expect(needs.getByText(/Costo stimato|€/)).toHaveCount(0);
@@ -72,7 +73,7 @@ test("fabbisogni: niente costi, riepilogo PDF «Da ordinare» da vedere, stampar
   // è un riepilogo: nessun ordine creato
   expect(await api.get(`/api/s/${sid}/orders/`)).toEqual([]);
 
-  // si torna ai fabbisogni dello stesso giorno
-  await page.getByRole("link", { name: "Fabbisogni" }).first().click();
-  await expect(page).toHaveURL(new RegExp(`vista=fabbisogni.*data=${world.date}|data=${world.date}.*vista=fabbisogni`));
+  // si torna a «Da ordinare» dello stesso giorno
+  await page.getByRole("link", { name: "Da ordinare" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`vista=ordinare.*data=${world.date}|data=${world.date}.*vista=ordinare`));
 });
