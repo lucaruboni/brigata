@@ -109,6 +109,31 @@
 }
 .sup-data {
   margin-bottom: var(--s2);
+  overflow: visible; /* la barra di salvataggio resta «sticky» dentro al modulo */
+}
+.sup-form-flat {
+  padding: 0 0 var(--s3);
+}
+/* telefono: i pulsanti di salvataggio restano in vista sopra alla barra di navigazione */
+@media (max-width: 839.98px) {
+  .sup .fx-bar {
+    position: sticky;
+    bottom: calc(var(--tabbar-h) + var(--safe-b));
+    z-index: 6;
+    margin: var(--s2) -2px 0;
+    padding: var(--s2) 2px;
+    background: var(--surface);
+    border-top: 1px solid var(--rule);
+  }
+  .sup .fx-bar .btn-primary {
+    flex: 1 1 8rem;
+  }
+}
+/* schermo basso (telefono in orizzontale): la barra resta in fondo al modulo */
+@media (max-height: 600px) {
+  .sup .fx-bar {
+    position: static;
+  }
 }
 
 /* prodotti: righe a due livelli su telefono, tabella da 840 px */

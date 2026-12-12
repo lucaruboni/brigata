@@ -13,9 +13,12 @@ import {
   fieldError,
   FormError,
 } from "../../components/ui";
+import { toChips } from "../../components/Suggestions";
+import { useRecipes } from "../../hooks/queries";
 import { useDirtyFlag, useSave } from "../../hooks/save";
 import { decimalToInput, parseDecimal } from "../../lib/decimal";
 import { COURSES, COURSE_SINGULAR, UNITS } from "../../lib/labels";
+import { recipeLineSuggestions } from "../../lib/suggest";
 import { IngredientPicker, type PickedIngredient } from "./IngredientPicker";
 
 interface LineState {
@@ -99,6 +102,7 @@ export function RecipeForm({
     [recipe, baseVersion, initialName, initialCategory],
   );
   const [f, setF] = useState<FormState>(initial);
+  const allRecipes = useRecipes(sid).data;
   const [applyFuture, setApplyFuture] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -253,6 +257,16 @@ export function RecipeForm({
                 disabled={readOnly}
                 onChange={(v) => setLine(l.key, { quantity: v })}
                 error={fieldError(error, `lines.${i}.quantity`)}
+                suggest={{
+                  off: !!readOnly,
+                  chips: toChips(
+                    recipeLineSuggestions(allRecipes ?? [], l.ingredient?.id ?? null, recipe?.id),
+                    (v) => setLine(l.key, { quantity: v.quantity, unit: v.unit }),
+                    (v) =>
+                      l.unit === v.unit &&
+                      Number(parseDecimal(l.quantity)) === Number(parseDecimal(v.quantity)),
+                  ),
+                }}
               />
               <SelectField
                 label="Unità"

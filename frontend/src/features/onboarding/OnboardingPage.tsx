@@ -655,7 +655,7 @@ function Step3({ sid, next, back, quick }: StepProps) {
         )}
       </QueryState>
       {editing ? (
-        <div className="card-lite">
+        <div className="fx-embed">
           <SupplierForm
             sid={sid}
             supplier={editing === "new" ? undefined : editing}
@@ -791,7 +791,7 @@ function Step4({ sid, next, back }: StepProps) {
               </div>
             )}
             {mode === "manuale" && sid2 && (
-              <div className="card-lite">
+              <div className="fx-embed">
                 <ProductForm
                   key={`${sid2}-${picked?.id ?? 0}`}
                   sid={sid}

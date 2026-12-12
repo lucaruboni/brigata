@@ -28,7 +28,7 @@ def load_rows() -> list[dict[str, str]]:
 
 def test_csv_structure():
     rows = load_rows()
-    assert 900 <= len(rows) <= 1200
+    assert 1600 <= len(rows) <= 2500
     codes = [r["codice"] for r in rows]
     assert len(set(codes)) == len(codes)
     for row in rows:
@@ -82,6 +82,17 @@ def test_required_entries_present():
         "gelatina in fogli",
         "carta forno",
         "burro monoporzione",
+        # voci aggiunte con la v1.1.0 del dataset
+        "zucchina trombetta",
+        "picanha",
+        "prosciutto di modena",
+        "kefir",
+        "fiore sardo",
+        "salsa teriyaki",
+        "cioccolato fondente 70",
+        "gelato al pistacchio",
+        "ghiaccio secco",
+        "sac a poche monouso",
     ]
     for expected in required:
         assert expected in names, expected

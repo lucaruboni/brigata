@@ -5,8 +5,8 @@ Dataset aperto di ingredienti **generici**, in italiano, pensato per gli acquist
 ai fornitori) ed è pubblicato anche come progetto a sé:
 <https://github.com/lucaruboni/brigata-ingredienti>.
 
-- **Versione:** 1.0.0 (vedi [CHANGELOG.md](CHANGELOG.md))
-- **Voci:** 1018 ingredienti, circa 3800 sinonimi, 11 categorie
+- **Versione:** 1.1.0 (vedi [CHANGELOG.md](CHANGELOG.md))
+- **Voci:** 1621 ingredienti, circa 5050 sinonimi, 11 categorie
 - **Licenza:** [CC0 1.0 Universal](LICENSE), pubblico dominio
 
 Puoi copiarlo, modificarlo e usarlo per qualsiasi scopo, anche commerciale, senza chiedere permesso e senza obbligo

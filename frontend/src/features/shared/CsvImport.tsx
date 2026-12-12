@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileSpreadsheet, Printer, Upload } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, Printer, Upload } from "lucide-react";
 import { products } from "../../api/resources";
 import type { CsvImportResult } from "../../api/types";
 import { Banner, Button } from "../../components/ui";
@@ -12,18 +12,20 @@ import { pick, plural } from "../../lib/plural";
 export function TemplateLinks({ sid }: { sid: number }) {
   return (
     <div className="sheet-links">
-      <a className="btn btn-secondary btn-lg" href={products.templateUrl(sid, "csv")} download>
+      <a className="fx-link" href={products.templateUrl(sid, "csv")} download>
         <FileSpreadsheet size={20} strokeWidth={2.25} aria-hidden="true" />
-        Scarica il modello Excel
+        <span>Scarica il modello Excel</span>
+        <ChevronRight size={18} aria-hidden="true" />
       </a>
       <a
-        className="btn btn-secondary btn-lg"
+        className="fx-link"
         href={products.templateUrl(sid, "pdf")}
         target="_blank"
         rel="noopener noreferrer"
       >
         <Printer size={20} strokeWidth={2.25} aria-hidden="true" />
-        Foglio da stampare
+        <span>Foglio da stampare</span>
+        <ChevronRight size={18} aria-hidden="true" />
       </a>
     </div>
   );

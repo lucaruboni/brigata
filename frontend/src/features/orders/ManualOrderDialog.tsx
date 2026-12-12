@@ -6,7 +6,9 @@ import { Dialog } from "../../components/Dialog";
 import { Button, FormError, SelectField, TextField, fieldError } from "../../components/ui";
 import { useSuppliers, keys } from "../../hooks/queries";
 import { todayISO } from "../../lib/dates";
+import { toChips } from "../../components/Suggestions";
 import { useIdempotentAction } from "../../lib/idempotency";
+import { nextDeliveryDates } from "../../lib/suggest";
 import { addDays } from "../../lib/dates";
 
 /** Bozza d'ordine manuale (Idempotency-Key generata una volta per intento). */
@@ -17,6 +19,7 @@ export function ManualOrderDialog({ sid, onClose }: { sid: number; onClose: () =
   const [supplier, setSupplier] = useState("");
   const [delivery, setDelivery] = useState(addDays(todayISO(), 2));
   const [notes, setNotes] = useState("");
+  const chosen = (suppliers.data ?? []).find((s) => String(s.id) === supplier);
   const act = useIdempotentAction((key) =>
     orders.create(sid, { supplier: Number(supplier), delivery_date: delivery, notes }, key),
   );
@@ -76,6 +79,13 @@ export function ManualOrderDialog({ sid, onClose }: { sid: number; onClose: () =
           value={delivery}
           onChange={(e) => setDelivery(e.target.value)}
           error={fieldError(act.error, "delivery_date")}
+          suggest={{
+            chips: toChips(
+              chosen ? nextDeliveryDates(chosen, todayISO()) : [],
+              (v) => setDelivery(v),
+              (v) => v === delivery,
+            ),
+          }}
         />
         <TextField label="Note" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>

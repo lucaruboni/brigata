@@ -105,7 +105,7 @@ export function SuppliersPage() {
             {sel === "new" && (
               <section className="sup-block">
                 <h2 className="cx-sechead">Nuovo fornitore</h2>
-                <div className="cx-group sup-form">
+                <div className="sup-form sup-form-flat">
                   <SupplierForm
                     sid={sid}
                     onSaved={(s) => setSel(s.id)}
@@ -267,12 +267,12 @@ function SupplierDetail({
           </div>
         </div>
         {csv && (
-          <div className="cx-group sup-form">
+          <div className="sup-form sup-form-flat">
             <CsvImport sid={sid} supplierId={supplier.id} />
           </div>
         )}
         {editing && (
-          <div className="cx-group sup-form">
+          <div className="sup-form sup-form-flat">
             <ProductForm
               key={editing === "new" ? "new" : editing.id}
               sid={sid}

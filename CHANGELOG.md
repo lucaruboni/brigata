@@ -7,8 +7,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 ### Aggiunto
 - PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
   l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
-- Catalogo comune ampliato da 245 a 1018 ingredienti, pubblicato anche come dataset aperto CC0 1.0 in
-  <https://github.com/lucaruboni/brigata-ingredienti> (validatore ed export JSON, verifica in CI).
+- Catalogo comune ampliato da 245 a 1621 ingredienti (dataset v1.1.0: 603 voci nuove tra tagli di carne, pesce,
+  formaggi, verdure, colazione, pasticceria, cucina internazionale e materiali di consumo). Dataset aperto CC0 1.0
+  (validatore ed export JSON, verifica in CI); la v1.0.0 è pubblicata in
+  <https://github.com/lucaruboni/brigata-ingredienti>.
 - Foglio unico fornitori/prodotti: modello CSV per Excel con i fornitori della struttura, foglio PDF da stampare
   con i soli campi obbligatori (niente prezzi), import di più fornitori in un file (colonna `fornitore`, fornitori
   nuovi creati), anteprima automatica raggruppata per fornitore. Nel wizard è la scelta consigliata.
@@ -18,6 +20,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   fabbisogni in tabella con intestazioni di colonna, su desktop colonne a scorrimento indipendente.
 - Riepilogo «Da ordinare» in PDF dai Fabbisogni: un'unica tabella per fornitore con gli ingredienti da acquistare
   nel periodo, da vedere in anteprima, stampare o scaricare. È un promemoria interno, distinto dai PDF degli ordini.
+- Indizi toccabili sui campi dei moduli, calcolati dai dati già presenti (nessuna AI, nessun servizio esterno):
+  nel prodotto unità d'acquisto, multiplo e confezioni usate da quel fornitore, nomi, confezioni e ultimi prezzi
+  dello stesso ingrediente presso altri fornitori, resa dell'ingrediente, ultimi codici del fornitore; nel fornitore
+  giorni di consegna, anticipo, orario limite e minimo d'ordine più usati; nella ricetta quantità e unità usate per
+  quell'ingrediente in altre ricette; nell'ordine manuale le prossime date di consegna del fornitore.
 
 ### Modificato
 - Fabbisogni senza costo stimato (né totale, né per riga o fornitore): al suo posto il numero di ingredienti da
@@ -26,6 +33,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 - Ordini e Fornitori nello stesso stile compatto di Pianifica: elenco ordini raggruppato per consegna o per
   fornitore (tabella su desktop, righe compatte su telefono), dettaglio ordine con metadati in una riga e righe in
   tabella, fornitori con elenco a sinistra e prodotti in tabella.
+- Moduli fornitore e prodotto (e importazione del foglio) nello stesso stile compatto: sezioni raggruppate con righe
+  divise, etichetta a sinistra e valore a destra, aiuti più brevi; anche nel wizard iniziale.
 
 ### Corretto
 - Anteprima PDF nitida: il foglio era disegnato a 280 px e poi allargato (sfocato). Ora è disegnato almeno al

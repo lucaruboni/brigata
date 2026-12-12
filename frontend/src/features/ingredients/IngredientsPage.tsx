@@ -19,11 +19,13 @@ import {
   fieldError,
 } from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
+import { toChips } from "../../components/Suggestions";
 import { useStructure } from "../../hooks/auth";
 import { keys, useIngredients, useProducts } from "../../hooks/queries";
 import { useDirtyFlag, useSave } from "../../hooks/save";
 import { useDebounced } from "../../hooks/useDebounced";
 import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
+import { ingredientYieldSuggestions } from "../../lib/suggest";
 
 export function IngredientsPage() {
   const { sid, canWrite } = useStructure();
@@ -210,6 +212,11 @@ function IngredientForm({
     [ingredient],
   );
   const [f, setF] = useState(init);
+  const allIngredients = useIngredients(sid).data;
+  const yieldChips = useMemo(
+    () => ingredientYieldSuggestions(allIngredients ?? [], ingredient?.id),
+    [allIngredients, ingredient?.id],
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const dirty = JSON.stringify(f) !== JSON.stringify(init);
@@ -302,6 +309,14 @@ function IngredientForm({
         onChange={(v) => set("yieldPct", v)}
         error={fieldError(error, "default_yield_percent")}
         hint="Parte utilizzabile del prodotto acquistato (100 = nessuno scarto)."
+        suggest={{
+          off: !!readOnly,
+          chips: toChips(
+            yieldChips,
+            (v) => set("yieldPct", v),
+            (v) => Number(parseDecimal(f.yieldPct)) === Number(parseDecimal(v)),
+          ),
+        }}
       />
       <fieldset className="fieldset">
         <legend>Equivalenze (facoltative)</legend>

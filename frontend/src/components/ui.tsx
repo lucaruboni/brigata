@@ -22,6 +22,7 @@ import { Link } from "react-router-dom";
 import { ApiError, errorMessage } from "../api/client";
 import { useHeaderTitle } from "../hooks/header";
 import { parseDecimal } from "../lib/decimal";
+import { SuggestRow, useSuggestFocus, type SuggestProps } from "./Suggestions";
 
 // ---------- Pulsanti ----------
 interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -292,6 +293,8 @@ interface FieldProps {
   hint?: ReactNode;
   required?: boolean;
   className?: string;
+  /** Indizi toccabili sotto al campo, visibili finché il campo ha il fuoco. */
+  suggest?: SuggestProps;
   children: (p: {
     id: string;
     "aria-describedby"?: string;
@@ -299,12 +302,26 @@ interface FieldProps {
     "aria-required"?: boolean;
   }) => ReactNode;
 }
-export function Field({ label, error, hint, required, className = "", children }: FieldProps) {
+export function Field({
+  label,
+  error,
+  hint,
+  required,
+  className = "",
+  suggest,
+  children,
+}: FieldProps) {
   const id = useId();
   const descId = `${id}-d`;
   const hasDesc = !!(error || hint);
+  const sg = useSuggestFocus();
+  const showSuggest = sg.open && suggest && !suggest.off;
   return (
-    <div className={`field ${className}`}>
+    <div
+      className={`field ${className}`}
+      ref={sg.ref}
+      {...(suggest && !suggest.off ? sg.handlers : {})}
+    >
       <label htmlFor={id} className="field-label">
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
@@ -316,7 +333,7 @@ export function Field({ label, error, hint, required, className = "", children }
         "aria-required": required || undefined,
       })}
       {hasDesc && (
-        <div id={descId}>
+        <div id={descId} className="field-desc">
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -325,11 +342,18 @@ export function Field({ label, error, hint, required, className = "", children }
           {hint && <p className="field-hint">{hint}</p>}
         </div>
       )}
+      {showSuggest ? <SuggestRow chips={suggest.chips} note={suggest.note} /> : null}
     </div>
   );
 }
 
-type BaseProps = { label: string; error?: string; hint?: ReactNode; className?: string };
+type BaseProps = {
+  label: string;
+  error?: string;
+  hint?: ReactNode;
+  className?: string;
+  suggest?: SuggestProps;
+};
 
 export function TextField({
   label,
@@ -337,10 +361,18 @@ export function TextField({
   hint,
   className,
   required,
+  suggest,
   ...rest
 }: BaseProps & InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <Field label={label} error={error} hint={hint} required={required} className={className}>
+    <Field
+      label={label}
+      error={error}
+      hint={hint}
+      required={required}
+      className={className}
+      suggest={suggest}
+    >
       {(p) => <input type="text" enterKeyHint="next" {...p} {...rest} />}
     </Field>
   );
@@ -361,7 +393,9 @@ export function DecimalField({
   placeholder,
   integer,
   onBlur,
+  suggest,
 }: {
+  suggest?: SuggestProps;
   onBlur?: () => void;
   label: string;
   value: string;
@@ -396,6 +430,7 @@ export function DecimalField({
       hint={hint}
       required={required}
       className={className}
+      suggest={suggest}
     >
       {(p) => (
         <span className="with-unit">
@@ -424,11 +459,19 @@ export function SelectField({
   hint,
   className,
   required,
+  suggest,
   children,
   ...rest
 }: BaseProps & SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <Field label={label} error={error} hint={hint} required={required} className={className}>
+    <Field
+      label={label}
+      error={error}
+      hint={hint}
+      required={required}
+      className={className}
+      suggest={suggest}
+    >
       {(p) => (
         <select {...p} {...rest}>
           {children}

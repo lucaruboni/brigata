@@ -1,6 +1,6 @@
 {
   "nome": "Ingredienti da cucina professionale italiana",
-  "versione": "1.0.0",
+  "versione": "1.1.0",
   "lingua": "it",
   "licenza": "CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)",
   "generato_da": "validate.py --export",
@@ -23,7 +23,7 @@
     "ml",
     "pz"
   ],
-  "numero_voci": 1018,
+  "numero_voci": 1621,
   "ingredienti": [
     {
       "codice": "ING-0001",
@@ -11966,6 +11966,6079 @@
         "biscotti in confezione singola"
       ],
       "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1019",
+      "nome": "Zucchina trombetta",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "zucchine trombetta",
+        "zucchina di Albenga"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1020",
+      "nome": "Zucchina tonda",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "zucchine tonde"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1021",
+      "nome": "Cipolla ramata",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "cipolle ramate",
+        "cipolla ramata di Montoro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1022",
+      "nome": "Aglio nero",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "aglio nero fermentato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1023",
+      "nome": "Patata da friggere",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "patate da friggere",
+        "patata per patatine"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1024",
+      "nome": "Patata per purè",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "patate per purè",
+        "patata da purè"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1025",
+      "nome": "Patate pelate sottovuoto",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "patate sbucciate",
+        "patate pelate",
+        "patate sbucciate sottovuoto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1026",
+      "nome": "Manioca",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "yuca",
+        "cassava",
+        "tapioca fresca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1027",
+      "nome": "Taro",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "colocasia",
+        "taro fresco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1028",
+      "nome": "Radicchio di Verona",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "radicchio veronese"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1029",
+      "nome": "Mizuna",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "senape giapponese",
+        "mizuna fresca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1030",
+      "nome": "Insalata lavata in busta",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "insalata di quarta gamma",
+        "insalata pronta",
+        "insalata IV gamma"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1031",
+      "nome": "Spinacino baby",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "spinaci baby",
+        "baby spinach",
+        "spinaci novelli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1032",
+      "nome": "Bietola da costa",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "coste di bietola",
+        "bietole da costa"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1033",
+      "nome": "Cavolo riccio",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "kale",
+        "cavolo kale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1034",
+      "nome": "Broccolini",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "broccolo asparago",
+        "baby broccoli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1035",
+      "nome": "Cavolfiore viola",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "cavolfiori viola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1036",
+      "nome": "Cavolfiore giallo",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "cavolfiori gialli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1037",
+      "nome": "Cavolo di Savoia",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "cavolo savoia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1038",
+      "nome": "Carote baby",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "carotine",
+        "carote novelle",
+        "carota baby"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1039",
+      "nome": "Melanzana tonda",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "melanzane tonde",
+        "melanzana violetta tonda"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1040",
+      "nome": "Melanzana lunga",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "melanzane lunghe",
+        "melanzana nera lunga"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1041",
+      "nome": "Peperoncino jalapeño",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "jalapeño",
+        "peperoncini jalapeño"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1042",
+      "nome": "Peperoncino habanero",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "habanero",
+        "peperoncini habanero"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1043",
+      "nome": "Peperoncino thai",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "peperoncino tailandese",
+        "bird's eye chili"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1044",
+      "nome": "Pomodoro giallo",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "pomodori gialli",
+        "pomodorino giallo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1045",
+      "nome": "Okra",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "gombo",
+        "ocra",
+        "bamia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1046",
+      "nome": "Borragine",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "boraggine",
+        "foglie di borragine"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1047",
+      "nome": "Ortica",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "ortiche",
+        "punte di ortica"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1048",
+      "nome": "Portulaca",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "porcellana",
+        "erba porcellana"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1049",
+      "nome": "Acetosa",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "acetosella",
+        "erba brusca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1050",
+      "nome": "Lampascioni",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "cipolle selvatiche",
+        "lampagioni",
+        "pampasciuoli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1051",
+      "nome": "Carciofo violetto",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "carciofi violetti",
+        "violetto di Toscana",
+        "violetto di Sant'Erasmo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1052",
+      "nome": "Germogli di erba medica",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "alfalfa",
+        "germogli di alfa alfa",
+        "alfa alfa"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1053",
+      "nome": "Germogli di ravanello",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "germogli di rapanello",
+        "ravanello germogli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1054",
+      "nome": "Germogli di piselli",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "shoots di piselli",
+        "germogli di pisello"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1055",
+      "nome": "Microgreens",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "micro ortaggi",
+        "micro erbe",
+        "micro verdure",
+        "micro foglie"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1056",
+      "nome": "Funghi chiodini",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "chiodini",
+        "famigliole",
+        "armillaria"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1057",
+      "nome": "Funghi prugnoli",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "prugnoli",
+        "funghi di San Giorgio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1058",
+      "nome": "Funghi ovuli",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "ovuli",
+        "ovoli",
+        "funghi ovoli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1059",
+      "nome": "Funghi enoki",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "enoki",
+        "funghi aghi d'oro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1060",
+      "nome": "Funghi shimeji",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "shimeji",
+        "funghi shimeji bianchi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1061",
+      "nome": "Tartufo estivo",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "scorzone",
+        "tartufo scorzone",
+        "tartufo nero estivo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1062",
+      "nome": "Tartufo uncinato",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "tartufo nero uncinato",
+        "uncinato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1063",
+      "nome": "Santoreggia",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "santoreggia fresca",
+        "erba amara"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1064",
+      "nome": "Issopo",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "issopo fresco",
+        "issopo officinale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1065",
+      "nome": "Melissa",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "erba cedrina",
+        "cedronella",
+        "melissa fresca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1066",
+      "nome": "Levistico",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "sedano di monte",
+        "levistico fresco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1067",
+      "nome": "Foglie di curry",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "curry leaves",
+        "foglie di curry fresche",
+        "kari patta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1068",
+      "nome": "Shiso",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "perilla",
+        "foglie di shiso",
+        "shiso fresco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1069",
+      "nome": "Mela Fuji",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "mele fuji",
+        "fuji"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1070",
+      "nome": "Pera Kaiser",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "pere kaiser"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1071",
+      "nome": "Pesca percoca",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "percoche",
+        "pesche percoche",
+        "pesca duracina"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1072",
+      "nome": "Susina rossa",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "susine rosse",
+        "prugna rossa",
+        "prugne rosse"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1073",
+      "nome": "Uva senza semi",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "uva sultanina fresca",
+        "uva apirena"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1074",
+      "nome": "Nespole",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "nespola",
+        "nespole del Giappone"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1075",
+      "nome": "Anguria baby",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "mini anguria",
+        "anguria senza semi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1076",
+      "nome": "Bergamotto",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "bergamotti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1077",
+      "nome": "Yuzu",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "yuzu fresco",
+        "agrume giapponese"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1078",
+      "nome": "Arancia Navel",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "arance navel",
+        "navel",
+        "arancia bionda"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1079",
+      "nome": "Litchi",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "lychee",
+        "litchi freschi",
+        "ciliegia della Cina"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1080",
+      "nome": "Rambutan",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "rambutan fresco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1081",
+      "nome": "Carambola",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "star fruit",
+        "frutto stella"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1082",
+      "nome": "Guava",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "guaiava",
+        "guave"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1083",
+      "nome": "Pitaya",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "dragon fruit",
+        "frutto del drago",
+        "pitahaya"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1084",
+      "nome": "Physalis",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "alchechengi",
+        "alchechenge",
+        "uchuva"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1085",
+      "nome": "Annona",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "cherimoya",
+        "cherimola",
+        "frutto dello zucchero"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1086",
+      "nome": "Tamarindo",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "tamarindo fresco",
+        "baccelli di tamarindo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1087",
+      "nome": "Banana plantano",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "platano",
+        "banane da cuocere",
+        "banana da frittura"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1088",
+      "nome": "Arilli di melograno",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "melograno sgranato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1089",
+      "nome": "Uva spina",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "uvaspina",
+        "uva spinosa",
+        "uva spine"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1090",
+      "nome": "Macedonia di frutta fresca",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "frutta fresca tagliata",
+        "insalata di frutta fresca",
+        "frutta mista tagliata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1091",
+      "nome": "Verdure per minestrone",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "misto per minestrone",
+        "minestrone fresco",
+        "minestrone di verdure"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1092",
+      "nome": "Verdure per grigliata",
+      "categoria": "Frutta e verdura",
+      "sinonimi": [
+        "misto verdure da grigliare",
+        "verdure miste per griglia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1093",
+      "nome": "Spalla di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "paletta di manzo",
+        "spalla di bovino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1094",
+      "nome": "Collo di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "collo di bovino",
+        "reale di collo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1095",
+      "nome": "Fianchetto di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "fiocco di manzo",
+        "fianchetto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1096",
+      "nome": "Entrecôte di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "costata disossata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1097",
+      "nome": "Rib eye",
+      "categoria": "Carne",
+      "sinonimi": [
+        "ribeye",
+        "bistecca rib eye"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1098",
+      "nome": "Picanha",
+      "categoria": "Carne",
+      "sinonimi": [
+        "codone di manzo",
+        "punta di groppa"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1099",
+      "nome": "Scottona",
+      "categoria": "Carne",
+      "sinonimi": [
+        "manzo scottona",
+        "carne di scottona"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1100",
+      "nome": "Tagliata di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "carne per tagliata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1101",
+      "nome": "Fesone di spalla",
+      "categoria": "Carne",
+      "sinonimi": [
+        "fesone di spalla di manzo",
+        "fesone"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1102",
+      "nome": "Straccetti di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "straccetti di bovino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1103",
+      "nome": "Cuore di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "cuore di bovino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1104",
+      "nome": "Fegato di manzo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "fegato di bovino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1105",
+      "nome": "Nervetti di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "nervetti",
+        "nervetti di manzo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1106",
+      "nome": "Testina di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "testina",
+        "testina di vitello lessata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1107",
+      "nome": "Noce di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "noce di vitello a fette"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1108",
+      "nome": "Girello di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "girello di vitello a fette"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1109",
+      "nome": "Magatello di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "magatello per vitello tonnato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1110",
+      "nome": "Spalla di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "spalla di vitello disossata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1111",
+      "nome": "Ossa di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "ossa di vitello per fondo",
+        "ossa per fondo bruno"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1112",
+      "nome": "Macinato di vitello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "carne tritata di vitello",
+        "tritato di vitello"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1113",
+      "nome": "Macinato di maiale",
+      "categoria": "Carne",
+      "sinonimi": [
+        "carne tritata di maiale",
+        "tritato di maiale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1114",
+      "nome": "Hamburger di pollo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "burger di pollo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1115",
+      "nome": "Spiedini di carne",
+      "categoria": "Carne",
+      "sinonimi": [
+        "spiedini misti",
+        "spiedini di carne mista"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1116",
+      "nome": "Spiedini di pollo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "spiedini di pollo e peperoni"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1117",
+      "nome": "Arrosticini di pecora",
+      "categoria": "Carne",
+      "sinonimi": [
+        "arrosticini",
+        "arrosticini abruzzesi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1118",
+      "nome": "Cuori di pollo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "cuoricini di pollo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1119",
+      "nome": "Fettine di tacchino",
+      "categoria": "Carne",
+      "sinonimi": [
+        "scaloppine di tacchino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1120",
+      "nome": "Ali di tacchino",
+      "categoria": "Carne",
+      "sinonimi": [
+        "ala di tacchino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1121",
+      "nome": "Piccione",
+      "categoria": "Carne",
+      "sinonimi": [
+        "piccione giovane",
+        "piccioncino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1122",
+      "nome": "Pernice",
+      "categoria": "Carne",
+      "sinonimi": [
+        "pernice rossa",
+        "starna"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1123",
+      "nome": "Anatra selvatica",
+      "categoria": "Carne",
+      "sinonimi": [
+        "germano reale",
+        "germano"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1124",
+      "nome": "Cosce di coniglio",
+      "categoria": "Carne",
+      "sinonimi": [
+        "coscia di coniglio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1125",
+      "nome": "Lombo di agnello",
+      "categoria": "Carne",
+      "sinonimi": [
+        "lombo d'agnello",
+        "lombata di agnello"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1126",
+      "nome": "Coda di maiale",
+      "categoria": "Carne",
+      "sinonimi": [
+        "code di maiale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1127",
+      "nome": "Orecchie di maiale",
+      "categoria": "Carne",
+      "sinonimi": [
+        "orecchio di maiale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1128",
+      "nome": "Fegato di maiale",
+      "categoria": "Carne",
+      "sinonimi": [
+        "fegato suino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1129",
+      "nome": "Ossa di maiale",
+      "categoria": "Carne",
+      "sinonimi": [
+        "ossa di maiale per brodo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1130",
+      "nome": "Cosciotto di cervo",
+      "categoria": "Carne",
+      "sinonimi": [
+        "coscia di cervo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1131",
+      "nome": "Cosce di rana",
+      "categoria": "Carne",
+      "sinonimi": [
+        "rane",
+        "coscette di rana"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1132",
+      "nome": "Lumache",
+      "categoria": "Carne",
+      "sinonimi": [
+        "chiocciole",
+        "lumache di terra",
+        "escargot"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1133",
+      "nome": "Polpette di carne",
+      "categoria": "Carne",
+      "sinonimi": [
+        "polpette crude",
+        "polpette di manzo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1134",
+      "nome": "Merluzzo carbonaro",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "carbonaro",
+        "merluzzo nero"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1135",
+      "nome": "Eglefino",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "haddock",
+        "asinello"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1136",
+      "nome": "Halibut",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "ippoglosso",
+        "halibut fresco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1137",
+      "nome": "Pagello",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "pagro",
+        "pagello fragolino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1138",
+      "nome": "Tonno alalunga",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "alalunga",
+        "tonno bianco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1139",
+      "nome": "Tonnetto",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "tonnetto striato",
+        "palamita",
+        "tonnetto alletterato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1140",
+      "nome": "Lampuga",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "mahi mahi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1141",
+      "nome": "Pesce sciabola",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "spatola",
+        "pesce spatola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1142",
+      "nome": "Luccio",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "luccio fresco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1143",
+      "nome": "Tinca",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "tinca fresca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1144",
+      "nome": "Carpa",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "carpa fresca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1145",
+      "nome": "Salmerino",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "salmerino alpino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1146",
+      "nome": "Tranci di salmone",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "salmone a tranci"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1147",
+      "nome": "Pangasio",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "filetti di pangasio",
+        "pangasius"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1148",
+      "nome": "Tilapia",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "filetti di tilapia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1149",
+      "nome": "Corvina",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "corvina di mare",
+        "corbo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1150",
+      "nome": "Ombrina",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "ombrina fresca",
+        "ombrina boccadoro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1151",
+      "nome": "Congro",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "grongo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1152",
+      "nome": "Murena",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "murena fresca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1153",
+      "nome": "Tonno per sashimi",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "tonno per sushi",
+        "saku di tonno"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1154",
+      "nome": "Salmone per sashimi",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "salmone per sushi",
+        "saku di salmone"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1155",
+      "nome": "Trota affumicata",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "trota affumicata filetti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1156",
+      "nome": "Pesce spada affumicato",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "carpaccio di pesce spada affumicato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1157",
+      "nome": "Anguilla affumicata",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "anguilla marinata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1158",
+      "nome": "Aringa marinata",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "rollmops",
+        "filetti di aringa marinati",
+        "aringhe marinate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1159",
+      "nome": "Latterini",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "acquadelle",
+        "latterino",
+        "aterina"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1160",
+      "nome": "Seppioline",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "seppiolina",
+        "seppie piccole"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1161",
+      "nome": "Moscardini",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "moscardino",
+        "moscardini freschi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1162",
+      "nome": "Polpo bollito",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "polpo lessato",
+        "polpo cotto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1163",
+      "nome": "Gambero imperiale",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "gamberone",
+        "gamberi imperiali"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1164",
+      "nome": "Gambero rosa",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "gamberi rosa",
+        "gambero rosa del Mediterraneo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1165",
+      "nome": "Gambero di fiume",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "gamberi di fiume",
+        "gambero d'acqua dolce"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1166",
+      "nome": "Granchio blu",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "granchi blu",
+        "granchio blu atlantico"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1167",
+      "nome": "Lupini di mare",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "vongole lupino",
+        "lupino di mare"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1168",
+      "nome": "Fasolari",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "fasolaro",
+        "fasolari freschi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1169",
+      "nome": "Noci di capasanta",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "capesante sgusciate",
+        "noce di capasanta",
+        "corallo di capasanta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1170",
+      "nome": "Lumachine di mare",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "lumachine",
+        "murici",
+        "bobbi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1171",
+      "nome": "Uova di lompo",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "lompo",
+        "uova di lompo nero",
+        "caviale di lompo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1172",
+      "nome": "Uova di trota",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "perle di trota",
+        "uova di trota salmonata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1173",
+      "nome": "Bottarga di tonno",
+      "categoria": "Pesce",
+      "sinonimi": [
+        "bottarga di tonno rosso",
+        "tarantello"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1174",
+      "nome": "Prosciutto di Modena",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "prosciutto di Modena DOP",
+        "prosciutto crudo di Modena"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1175",
+      "nome": "Prosciutto di Carpegna",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "prosciutto di Carpegna DOP",
+        "prosciutto crudo di Carpegna"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1176",
+      "nome": "Prosciutto di Sauris",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "prosciutto di Sauris IGP",
+        "prosciutto affumicato di Sauris"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1177",
+      "nome": "Prosciutto cotto con osso",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "prosciutto cotto sull'osso",
+        "prosciutto cotto di spalla"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1178",
+      "nome": "Spalla cotta",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "spalla cotta di San Secondo",
+        "spalla cotta di Parma"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1179",
+      "nome": "Fiocco di prosciutto",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "fiocco",
+        "fiocco di prosciutto crudo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1180",
+      "nome": "Pancetta a cubetti",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "cubetti di pancetta",
+        "dadini di pancetta",
+        "pancetta in dadini"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1181",
+      "nome": "Prosciutto cotto a cubetti",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "cubetti di prosciutto cotto",
+        "dadini di prosciutto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1182",
+      "nome": "Cubetti di speck",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "speck a cubetti",
+        "dadini di speck"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1183",
+      "nome": "Salame Milano",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salame milanese"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1184",
+      "nome": "Salame ungherese",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salame tipo ungherese"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1185",
+      "nome": "Salame di Cremona",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salame cremonese"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1186",
+      "nome": "Salame sardo",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salame di Sardegna",
+        "salame sardo piccante"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1187",
+      "nome": "Salame toscano",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salame di Toscana",
+        "salame toscano con finocchio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1188",
+      "nome": "Salame all'aglio",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salame aromatizzato all'aglio",
+        "salame con aglio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1189",
+      "nome": "Salame di cervo",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salame di selvaggina",
+        "salame di capriolo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1190",
+      "nome": "Strolghino",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "strolghino di culatello",
+        "stroligh"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1191",
+      "nome": "Salsiccia calabrese",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salsiccia calabrese piccante",
+        "salsiccia piccante calabrese"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1192",
+      "nome": "Spianata calabra",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "spianata piccante",
+        "spianata di Calabria"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1193",
+      "nome": "Coppa di testa",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "soppressata di testa",
+        "testa in cassetta",
+        "cappelle di maiale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1194",
+      "nome": "Ciccioli",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "ciccioli di maiale",
+        "cicoli",
+        "frisoli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1195",
+      "nome": "Mocetta",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "mocetta valdostana",
+        "mocetta di bovino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1196",
+      "nome": "Frankfurter",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "wurstel frankfurter",
+        "salsiccia di Francoforte",
+        "würstel di Francoforte"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1197",
+      "nome": "Würstel di pollo",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "würstel di pollo e tacchino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1198",
+      "nome": "Würstel affumicato",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salsiccia affumicata tipo wurstel",
+        "knackwurst"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1199",
+      "nome": "Salsiccia bianca bavarese",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "weisswurst",
+        "salsiccia bianca",
+        "würstel bianco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1200",
+      "nome": "Bratwurst",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "salsiccia tedesca",
+        "salsiccia alla griglia tedesca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1201",
+      "nome": "Pancetta affettata",
+      "categoria": "Salumi e insaccati",
+      "sinonimi": [
+        "pancetta a fette",
+        "pancetta in fette"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1202",
+      "nome": "Latticello",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "buttermilk",
+        "latte di burro"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1203",
+      "nome": "Panna montata in bombola",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "panna spray",
+        "panna montata spray",
+        "panna pronta"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1204",
+      "nome": "Burro fuso",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "burro liquido"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1205",
+      "nome": "Yogurt intero",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "yogurt bianco intero",
+        "yogurt cremoso"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1206",
+      "nome": "Yogurt alla vaniglia",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "yogurt vaniglia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1207",
+      "nome": "Yogurt di soia",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "yogurt vegetale",
+        "yogurt di soia bianco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1208",
+      "nome": "Yogurt di capra",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "yogurt caprino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1209",
+      "nome": "Kefir",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "kefir di latte",
+        "latte kefir",
+        "yogurt kefir"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1210",
+      "nome": "Skyr",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "yogurt islandese",
+        "skyr bianco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1211",
+      "nome": "Labneh",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "formaggio di yogurt"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1212",
+      "nome": "Parmigiano Reggiano 24 mesi",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "parmigiano stagionato 24 mesi",
+        "parmigiano reggiano stagionato 24 mesi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1213",
+      "nome": "Parmigiano Reggiano 36 mesi",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "parmigiano stagionato 36 mesi",
+        "parmigiano reggiano stravecchio",
+        "parmigiano reggiano stagionato 36 mesi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1214",
+      "nome": "Parmigiano Reggiano grattugiato",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "parmigiano reggiano in polvere"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1215",
+      "nome": "Grana Padano grattugiato",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "grana padano in polvere"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1216",
+      "nome": "Pecorino romano grattugiato",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "pecorino romano in polvere"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1217",
+      "nome": "Fiore sardo",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "fiore sardo DOP",
+        "pecorino fiore sardo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1218",
+      "nome": "Canestrato pugliese",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "canestrato",
+        "canestrato di Moliterno"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1219",
+      "nome": "Ragusano",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "ragusano DOP",
+        "caciocavallo ragusano"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1220",
+      "nome": "Montasio",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "montasio DOP",
+        "formaggio montasio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1221",
+      "nome": "Piave",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "piave DOP",
+        "formaggio piave"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1222",
+      "nome": "Bitto",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "bitto DOP",
+        "formaggio bitto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1223",
+      "nome": "Casera",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "casera della Valtellina",
+        "formaggio casera"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1224",
+      "nome": "Quartirolo lombardo",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "quartirolo",
+        "quartirolo lombardo DOP"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1225",
+      "nome": "Raschera",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "raschera DOP",
+        "formaggio raschera"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1226",
+      "nome": "Bra",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "bra DOP",
+        "bra tenero",
+        "bra duro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1227",
+      "nome": "Murazzano",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "murazzano DOP"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1228",
+      "nome": "Robiola di Roccaverano",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "roccaverano"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1229",
+      "nome": "Squacquerone",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "squacquerone di Romagna",
+        "squacquerone di Romagna DOP"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1230",
+      "nome": "Primosale",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "formaggio primosale",
+        "primo sale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1231",
+      "nome": "Formaggio di fossa",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "pecorino di fossa",
+        "formaggio di fossa di Sogliano"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1232",
+      "nome": "Ricotta affumicata",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "ricotta affumicata di pecora",
+        "ricotta affumicata del Friuli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1233",
+      "nome": "Mozzarella affumicata",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "mozzarella di bufala affumicata",
+        "fior di latte affumicato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1234",
+      "nome": "Treccia di mozzarella",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "trecce di mozzarella",
+        "mozzarella a treccia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1235",
+      "nome": "Paneer",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "formaggio indiano",
+        "paneer fresco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1236",
+      "nome": "Camembert",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "camembert di Normandia",
+        "camembert in forma"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1237",
+      "nome": "Edam",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "formaggio edam"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1238",
+      "nome": "Gouda",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "gouda giovane",
+        "gouda stagionato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1239",
+      "nome": "Roquefort",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "formaggio erborinato francese",
+        "roquefort AOP"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1240",
+      "nome": "Stilton",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "stilton blu",
+        "formaggio stilton"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1241",
+      "nome": "Raclette",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "formaggio per raclette",
+        "raclette svizzera"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1242",
+      "nome": "Comté",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "comté AOP",
+        "formaggio comté"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1243",
+      "nome": "Manchego",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "manchego DOP",
+        "formaggio manchego"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1244",
+      "nome": "Formaggio fuso",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "formaggio fuso in fette"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1245",
+      "nome": "Uova da allevamento all'aperto",
+      "categoria": "Latticini e uova",
+      "sinonimi": [
+        "uova all'aperto",
+        "uova ruspanti",
+        "uova di galline all'aperto"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1246",
+      "nome": "Pane in cassetta integrale",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "pan carré integrale",
+        "pane integrale in cassetta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1247",
+      "nome": "Pane di Matera",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "pane di Matera IGP"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1248",
+      "nome": "Pane alle noci",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "pane con noci"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1249",
+      "nome": "Pane alle olive",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "pane con olive"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1250",
+      "nome": "Pane all'uvetta",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "pane con uvetta",
+        "pane uvetta e noci"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1251",
+      "nome": "Panini all'olio",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "panino all'olio",
+        "panini morbidi all'olio"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1252",
+      "nome": "Panini viennesi",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "panino viennese",
+        "viennesine"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1253",
+      "nome": "Pane brioche",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "brioche salata",
+        "pane tipo brioche"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1254",
+      "nome": "Panini brioche per hamburger",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "buns brioche",
+        "panini brioche",
+        "bun brioche"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1255",
+      "nome": "Panini per mini hamburger",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "panini per sliders",
+        "mini buns",
+        "panini mini burger"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1256",
+      "nome": "Pane azzimo",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "azzima",
+        "pane senza lievito"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1257",
+      "nome": "Pane svedese",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "pane croccante svedese",
+        "knäckebröd",
+        "crispbread"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1258",
+      "nome": "Pane per bruschette",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "fette di pane per bruschetta",
+        "bruschette di pane"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1259",
+      "nome": "Sfilatino",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "sfilatini",
+        "sfilatino di pane"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1260",
+      "nome": "Base per pizza precotta",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "base pizza precotta",
+        "dischi di pizza precotti",
+        "basi per pizza precotte"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1261",
+      "nome": "Base per pinsa",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "pinsa romana",
+        "pinsa",
+        "base pinsa"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1262",
+      "nome": "Focaccia barese",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "focaccia pugliese",
+        "focaccia con pomodorini"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1263",
+      "nome": "Cracker integrali",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "crackers integrali"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1264",
+      "nome": "Gallette di riso",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "gallette soffiate di riso",
+        "gallette di riso soffiato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1265",
+      "nome": "Piadina integrale",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "piadine integrali"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1266",
+      "nome": "Tortilla integrale",
+      "categoria": "Panificati",
+      "sinonimi": [
+        "tortilla di grano integrale",
+        "wrap integrale"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1267",
+      "nome": "Cornetto integrale",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "cornetti integrali",
+        "croissant integrale"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1268",
+      "nome": "Brioche alla marmellata",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "cornetto alla marmellata",
+        "croissant alla marmellata"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1269",
+      "nome": "Brioche al cioccolato",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "cornetto al cioccolato",
+        "croissant al cioccolato"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1270",
+      "nome": "Pain au chocolat",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "pan al cioccolato",
+        "rotolo al cioccolato"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1271",
+      "nome": "Pain aux raisins",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "girella all'uvetta",
+        "girella alla crema e uvetta"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1272",
+      "nome": "Danish alla frutta",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "danesi alla frutta",
+        "danish",
+        "danesi"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1273",
+      "nome": "Plumcake",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "plum cake",
+        "plumcake allo yogurt"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1274",
+      "nome": "Torta della nonna",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "torta della nonna con pinoli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1275",
+      "nome": "Torta di carote",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "carrot cake",
+        "torta di carote e mandorle"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1276",
+      "nome": "Torta di ricotta",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "torta di ricotta e pere",
+        "torta ricotta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1277",
+      "nome": "Torta caprese",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "caprese",
+        "torta caprese al cioccolato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1278",
+      "nome": "Crostata di marmellata",
+      "categoria": "Pasticceria",
+      "sinonimi": [],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1279",
+      "nome": "Crostata di ricotta",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "crostata ricotta e cioccolato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1280",
+      "nome": "Brownie",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "brownies",
+        "brownie al cioccolato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1281",
+      "nome": "Sbrisolona",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "torta sbrisolona",
+        "sbrisolona mantovana"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1282",
+      "nome": "Éclair",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "éclair al cioccolato"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1283",
+      "nome": "Cannoncini",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "cannoncino",
+        "cannoncini alla crema",
+        "cannoncini di sfoglia"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1284",
+      "nome": "Millefoglie",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "mille foglie",
+        "millefoglie alla crema"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1285",
+      "nome": "Baci di dama",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "bacio di dama"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1286",
+      "nome": "Brutti ma buoni",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "brutti e buoni"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1287",
+      "nome": "Canestrelli",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "canestrelli di Torriglia",
+        "canestrelli liguri"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1288",
+      "nome": "Biscotti con gocce di cioccolato",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "cookies",
+        "cookie",
+        "biscotti al cioccolato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1289",
+      "nome": "Macarons",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "macaron",
+        "macaron francesi"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1290",
+      "nome": "Madeleine",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "madeleines",
+        "madeleine alla vaniglia"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1291",
+      "nome": "Financier",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "financiers",
+        "financier alle mandorle"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1292",
+      "nome": "Donut",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "donuts",
+        "ciambelle fritte",
+        "ciambella glassata"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1293",
+      "nome": "Chiacchiere",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "frappe",
+        "bugie",
+        "cenci",
+        "crostoli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1294",
+      "nome": "Castagnole",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "castagnole fritte",
+        "frittelle di carnevale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1295",
+      "nome": "Cassata siciliana",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "cassata",
+        "torta cassata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1296",
+      "nome": "Pasta sfoglia al burro",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "sfoglia al burro",
+        "pasta sfoglia con burro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1297",
+      "nome": "Pan di Spagna al cacao",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "pan di Spagna cacao",
+        "base di pan di Spagna al cacao"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1298",
+      "nome": "Wafer",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "cialdine wafer",
+        "wafer alla vaniglia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1299",
+      "nome": "Ostie",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "fogli di ostia",
+        "ostia alimentare",
+        "carta di ostia"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1300",
+      "nome": "Pasta kataifi",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "kadaif",
+        "pasta kadaif",
+        "capelli d'angelo di pasta fillo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1301",
+      "nome": "Pasta di nocciole",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "pasta di nocciola",
+        "pasta pura di nocciole"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1302",
+      "nome": "Pasta di pistacchio",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "pasta pura di pistacchio",
+        "pasta di pistacchi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1303",
+      "nome": "Marron glacé",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "marroni canditi",
+        "marrons glacés",
+        "castagne candite"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1304",
+      "nome": "Glassa al cioccolato",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "glassa cacao",
+        "glassa di cioccolato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1305",
+      "nome": "Glassa bianca",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "glassa al fondente bianco",
+        "glassa a base di zucchero"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1306",
+      "nome": "Codette di zucchero",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "codette colorate",
+        "zuccherini colorati",
+        "confettini di zucchero"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1307",
+      "nome": "Codette di cioccolato",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "vermicelli di cioccolato",
+        "granella di cioccolato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1308",
+      "nome": "Foglia d'oro alimentare",
+      "categoria": "Pasticceria",
+      "sinonimi": [
+        "foglie d'oro commestibili",
+        "oro alimentare",
+        "foglia oro commestibile"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1309",
+      "nome": "Cavolfiori surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "cimette di cavolfiore surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1310",
+      "nome": "Cime di rapa surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "broccoletti di rapa surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1311",
+      "nome": "Cipolle surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "cipolla a fette surgelata",
+        "cipolla a cubetti surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1312",
+      "nome": "Peperoni a falde surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "peperoni surgelati",
+        "peperoni a listarelle surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1313",
+      "nome": "Melanzane a cubetti surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "melanzane surgelate",
+        "melanzane grigliate surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1314",
+      "nome": "Crocchette di patate surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "crocchette surgelate",
+        "crocchè surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1315",
+      "nome": "Misto per minestrone surgelato",
+      "categoria": "Surgelati",
+      "sinonimi": [],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1316",
+      "nome": "Funghi champignon surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "champignon surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1317",
+      "nome": "Edamame surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "fave di soia surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1318",
+      "nome": "Fave surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "fave sgusciate surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1319",
+      "nome": "Asparagi surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "punte di asparago surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1320",
+      "nome": "Prezzemolo tritato surgelato",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "prezzemolo surgelato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1321",
+      "nome": "More surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "more di rovo surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1322",
+      "nome": "Ciliegie surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "ciliegie denocciolate surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1323",
+      "nome": "Pesche a fette surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "pesche surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1324",
+      "nome": "Ananas a pezzi surgelato",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "ananas surgelato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1325",
+      "nome": "Purea di frutto della passione surgelata",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "purea di maracuja surgelata",
+        "purea di passion fruit surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1326",
+      "nome": "Purea di albicocca surgelata",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "purea di albicocche surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1327",
+      "nome": "Purea di fragola surgelata",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "purea di fragole surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1328",
+      "nome": "Filetti di salmone surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "salmone in filetti surgelato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1329",
+      "nome": "Filetti di platessa surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "platessa surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1330",
+      "nome": "Filetti di pangasio surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "pangasio surgelato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1331",
+      "nome": "Tranci di pesce spada surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "pesce spada surgelato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1332",
+      "nome": "Scampi surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "scampi interi surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1333",
+      "nome": "Cotolette di pollo surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "cotolette di pollo impanate surgelate",
+        "milanesine di pollo surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1334",
+      "nome": "Nuggets di pollo surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "nuggets surgelati",
+        "bocconcini di pollo impanati surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1335",
+      "nome": "Hamburger surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "hamburger di manzo surgelati",
+        "burger surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1336",
+      "nome": "Polpette surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "polpette di carne surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1337",
+      "nome": "Arancini surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "arancini di riso surgelati",
+        "arancine surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1338",
+      "nome": "Olive ascolane surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "olive all'ascolana surgelate",
+        "olive ripiene fritte surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1339",
+      "nome": "Mozzarelline impanate surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "bocconcini di mozzarella impanati surgelati",
+        "mozzarella in carrozza surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1340",
+      "nome": "Anelli di cipolla impanati surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "onion rings surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1341",
+      "nome": "Lasagne pronte surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "lasagne alla bolognese surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1342",
+      "nome": "Stuzzichini salati surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "finger food surgelati",
+        "mignon salati surgelati",
+        "salatini surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1343",
+      "nome": "Pizzette surgelate",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "mini pizze surgelate",
+        "pizzette mignon surgelate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1344",
+      "nome": "Pain au chocolat surgelati",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "cornetti al cioccolato surgelati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1345",
+      "nome": "Pasta frolla surgelata",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "frolla surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1346",
+      "nome": "Pasta fillo surgelata",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "pasta fillo congelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1347",
+      "nome": "Impasto per pizza surgelato",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "panetti per pizza surgelati",
+        "pasta per pizza surgelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1348",
+      "nome": "Tiramisù surgelato",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "tiramisù monoporzione surgelato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1349",
+      "nome": "Cheesecake surgelata",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "cheesecake congelata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1350",
+      "nome": "Gelato alla crema",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "gelato alla panna"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1351",
+      "nome": "Gelato al pistacchio",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "gelato di pistacchio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1352",
+      "nome": "Gelato alla nocciola",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "gelato di nocciola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1353",
+      "nome": "Sorbetto al mango",
+      "categoria": "Surgelati",
+      "sinonimi": [
+        "sorbetto di mango"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1354",
+      "nome": "Cereali monoporzione",
+      "categoria": "Altro",
+      "sinonimi": [
+        "cereali monodose",
+        "cereali in coppetta",
+        "cereali in vaschetta singola"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1355",
+      "nome": "Formaggio fresco monoporzione",
+      "categoria": "Altro",
+      "sinonimi": [
+        "formaggino monoporzione",
+        "formaggio spalmabile monodose",
+        "formaggino"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1356",
+      "nome": "Cioccolatino da caffè",
+      "categoria": "Altro",
+      "sinonimi": [
+        "cioccolatino monoporzione",
+        "cioccolatini da caffè",
+        "cioccolatino per caffè"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1357",
+      "nome": "Biscotto da caffè",
+      "categoria": "Altro",
+      "sinonimi": [
+        "biscotto per caffè",
+        "biscottino da caffè",
+        "biscotti da caffè"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1358",
+      "nome": "Fette biscottate monoporzione",
+      "categoria": "Altro",
+      "sinonimi": [
+        "fette biscottate monodose",
+        "fette biscottate in bustina",
+        "fette biscottate confezionate"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1359",
+      "nome": "Ketchup monoporzione",
+      "categoria": "Altro",
+      "sinonimi": [
+        "ketchup monodose",
+        "ketchup in bustina"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1360",
+      "nome": "Senape monoporzione",
+      "categoria": "Altro",
+      "sinonimi": [
+        "senape monodose",
+        "senape in bustina"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1361",
+      "nome": "Zucchero in stick",
+      "categoria": "Altro",
+      "sinonimi": [
+        "stick di zucchero",
+        "zucchero in bustine stick",
+        "stick zucchero"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1362",
+      "nome": "Bustine di tè",
+      "categoria": "Altro",
+      "sinonimi": [
+        "tè in bustina",
+        "tè in filtro",
+        "filtri di tè"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1363",
+      "nome": "Bustine di tisana",
+      "categoria": "Altro",
+      "sinonimi": [
+        "tisana in bustina",
+        "tisane in filtro",
+        "infusi in bustina"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1364",
+      "nome": "Cioccolata calda monoporzione",
+      "categoria": "Altro",
+      "sinonimi": [
+        "cioccolata istantanea in bustina",
+        "cioccolata in bustina"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1365",
+      "nome": "Ghiaccio tritato",
+      "categoria": "Altro",
+      "sinonimi": [
+        "ghiaccio frantumato",
+        "crushed ice"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1366",
+      "nome": "Ghiaccio in scaglie",
+      "categoria": "Altro",
+      "sinonimi": [
+        "ghiaccio a scaglie",
+        "ghiaccio fiocchi",
+        "flaked ice"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1367",
+      "nome": "Ghiaccio secco",
+      "categoria": "Altro",
+      "sinonimi": [
+        "ghiaccio secco in pellet",
+        "neve carbonica",
+        "dry ice"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1368",
+      "nome": "Bicchieri in plastica trasparente",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "bicchieri rigidi trasparenti"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1369",
+      "nome": "Bicchieri di carta per caffè",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "bicchieri da caffè in carta",
+        "bicchieri take away"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1370",
+      "nome": "Bicchierini da caffè",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "bicchierini monouso",
+        "bicchierini per caffè"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1371",
+      "nome": "Coperchi per bicchieri",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "coperchi per bicchieri da asporto",
+        "tappi per bicchieri"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1372",
+      "nome": "Palette per caffè",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "palettine per caffè",
+        "palette in legno per caffè",
+        "mescolatori per caffè"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1373",
+      "nome": "Cucchiaini monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "cucchiaini di plastica",
+        "cucchiaini usa e getta"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1374",
+      "nome": "Forchette monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "forchette di plastica",
+        "forchette usa e getta"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1375",
+      "nome": "Coltelli monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "coltelli di plastica",
+        "coltelli usa e getta"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1376",
+      "nome": "Vassoi monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "vassoi in cartone",
+        "vassoi usa e getta",
+        "vassoi per banchetto"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1377",
+      "nome": "Centrini di carta",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "sottopiatti di carta",
+        "centrini in carta",
+        "doilies"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1378",
+      "nome": "Tovaglie di carta",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "tovaglia monouso",
+        "tovaglie monouso"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1379",
+      "nome": "Salviette umidificate",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "salviettine rinfrescanti",
+        "salviette rinfrescanti",
+        "salviettine umidificate"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1380",
+      "nome": "Pirottini in alluminio",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "pirottini di alluminio",
+        "pirottini monouso in alluminio"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1381",
+      "nome": "Coperchi per vaschette",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "coperchi per contenitori",
+        "coperchi per vaschette in alluminio"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1382",
+      "nome": "Contenitori per microonde",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "contenitori microondabili",
+        "vaschette per microonde"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1383",
+      "nome": "Insalatiere monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "contenitori per insalata",
+        "ciotole per insalata monouso",
+        "vaschette per insalata"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1384",
+      "nome": "Bicchierini per degustazione",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "bicchierini per finger food",
+        "verrine monouso",
+        "bicchierini per assaggi"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1385",
+      "nome": "Cucchiai per finger food",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "mini cucchiai monouso",
+        "cucchiaini per degustazione",
+        "cucchiai per assaggi"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1386",
+      "nome": "Carta alluminio in fogli",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "fogli di alluminio",
+        "alluminio interfogliato",
+        "fogli di alluminio interfogliati"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1387",
+      "nome": "Carta da imballo alimentare",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "carta per alimenti"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1388",
+      "nome": "Sacchetti di carta per pane",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "sacchetti per panini",
+        "sacchetti per pane",
+        "sacchetti in carta per alimenti"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1389",
+      "nome": "Sacchetti per asporto",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "shopper per asporto",
+        "borse per asporto",
+        "sacchetti take away"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1390",
+      "nome": "Sacchetti per cottura sottovuoto",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "buste per cottura sottovuoto",
+        "sacchetti per cottura a bassa temperatura",
+        "cook in bags"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1391",
+      "nome": "Guanti in lattice",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "guanti monouso in lattice"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1392",
+      "nome": "Guanti in polietilene",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "guanti monouso in polietilene",
+        "guanti HDPE"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1393",
+      "nome": "Guanti antitaglio",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "guanti a maglia metallica",
+        "guanti in maglia d'acciaio",
+        "guanti di protezione antitaglio"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1394",
+      "nome": "Cuffie monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "cuffia monouso",
+        "copricapo monouso",
+        "cuffie per capelli monouso"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1395",
+      "nome": "Copriscarpe monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "copriscarpe",
+        "calzari monouso"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1396",
+      "nome": "Cerotti per alimenti",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "cerotti blu",
+        "cerotti detectabili",
+        "cerotti per cucina"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1397",
+      "nome": "Paglietta metallica",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "paglietta di acciaio",
+        "paglietta inox",
+        "spugne in acciaio"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1398",
+      "nome": "Panni monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "panni in TNT",
+        "panni multiuso monouso",
+        "panni usa e getta"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1399",
+      "nome": "Carta in bobina industriale",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "bobina di carta asciugatutto",
+        "rotoloni industriali",
+        "carta industriale"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1400",
+      "nome": "Salviette igienizzanti",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "salviette disinfettanti",
+        "salviette per superfici"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1401",
+      "nome": "Pastiglie per lavastoviglie",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "tabs per lavastoviglie",
+        "pastiglie detersivo lavastoviglie"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1402",
+      "nome": "Etichette removibili",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "etichette adesive removibili",
+        "etichette lavabili",
+        "etichette scadenza removibili"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1403",
+      "nome": "Combustibile per scaldavivande",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "gel combustibile",
+        "fornelletti combustibili",
+        "combustibile per chafing dish"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1404",
+      "nome": "Candeline per torta",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "candeline",
+        "candeline di compleanno"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1405",
+      "nome": "Sac à poche monouso",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "sac à poche",
+        "sacche da pasticcere",
+        "sacche da pasticcere monouso"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1406",
+      "nome": "Scatole per torte",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "scatole per pasticceria",
+        "scatole per dolci",
+        "scatole per torte in cartone"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1407",
+      "nome": "Cartoni per pizza",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "scatole per pizza",
+        "scatole pizza"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1408",
+      "nome": "Sottotorta",
+      "categoria": "Materiali di consumo e igiene",
+      "sinonimi": [
+        "sottotorte",
+        "cartoncini sottotorta",
+        "vassoi sottotorta"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1409",
+      "nome": "Farina 1",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "farina tipo 1",
+        "farina di tipo 1"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1410",
+      "nome": "Farina 2",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "farina tipo 2",
+        "farina di tipo 2",
+        "semintegrale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1411",
+      "nome": "Semola rimacinata di grano duro",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "rimacinata di semola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1412",
+      "nome": "Farina di avena",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "farina d'avena"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1413",
+      "nome": "Crusca di frumento",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "crusca",
+        "crusca di grano",
+        "crusca di grano tenero"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1414",
+      "nome": "Tofu",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "formaggio di soia",
+        "tofu fresco",
+        "tofu naturale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1415",
+      "nome": "Gomma di xantano",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "xantana",
+        "xantano",
+        "xanthan gum"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1416",
+      "nome": "Zucchero invertito",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "zucchero invertito in pasta",
+        "sciroppo di zucchero invertito"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1417",
+      "nome": "Zucchero di cocco",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "zucchero di palma da cocco",
+        "zucchero di fiori di cocco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1418",
+      "nome": "Zollette di zucchero",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "zucchero in zollette",
+        "zucchero in cubetti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1419",
+      "nome": "Miele d'acacia",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1420",
+      "nome": "Sciroppo di zucchero",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sciroppo semplice",
+        "sciroppo di zucchero per dolci",
+        "bagna per dolci"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1421",
+      "nome": "Granatina",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sciroppo di melograno",
+        "sciroppo di granatina"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1422",
+      "nome": "Orzata",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sciroppo d'orzata",
+        "sciroppo di mandorla"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1423",
+      "nome": "Cioccolato fondente 55%",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cioccolato fondente al 55",
+        "copertura fondente 55"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1424",
+      "nome": "Cioccolato fondente 70%",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cioccolato fondente al 70",
+        "copertura fondente 70",
+        "fondente 70"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1425",
+      "nome": "Cioccolato gianduia",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cioccolato gianduja",
+        "gianduja",
+        "gianduia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1426",
+      "nome": "Copertura al latte",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cioccolato al latte da copertura",
+        "copertura di cioccolato al latte"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1427",
+      "nome": "Copertura bianca",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "copertura di cioccolato bianco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1428",
+      "nome": "Gocce di cioccolato bianco",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "gocce bianche",
+        "chips di cioccolato bianco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1429",
+      "nome": "Cioccolata calda istantanea",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "preparato per cioccolata calda",
+        "cioccolata in polvere per bevanda"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1430",
+      "nome": "Crema di pistacchio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "crema spalmabile al pistacchio",
+        "crema al pistacchio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1431",
+      "nome": "Crema spalmabile al cioccolato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "crema al cioccolato",
+        "crema di cioccolato",
+        "crema alla gianduia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1432",
+      "nome": "Nocciole pelate",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "nocciole spellate",
+        "nocciole senza buccia"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1433",
+      "nome": "Mandorle tostate",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "mandorle tostate sgusciate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1434",
+      "nome": "Noci pecan",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pecan",
+        "noci di pecan"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1435",
+      "nome": "Arachidi salate",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "arachidi tostate salate",
+        "noccioline salate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1436",
+      "nome": "Frutta secca mista",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "frutta secca assortita",
+        "frutta secca da aperitivo",
+        "frutta secca mista sgusciata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1437",
+      "nome": "Mix di semi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "semi misti",
+        "mix di semi per insalata",
+        "miscela di semi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1438",
+      "nome": "Chips di cocco",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cocco a scaglie",
+        "cocco a fette"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1439",
+      "nome": "Mango essiccato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "mango disidratato",
+        "mango secco"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1440",
+      "nome": "Mirtilli rossi secchi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cranberries",
+        "cranberry secchi",
+        "mirtilli rossi essiccati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1441",
+      "nome": "Castagne al naturale",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "castagne lessate",
+        "castagne cotte sottovuoto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1442",
+      "nome": "Crema di marroni",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "crema di castagne",
+        "purea di castagne",
+        "purea di marroni"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1443",
+      "nome": "Semi di papavero",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "papavero",
+        "semi di papavero blu"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1444",
+      "nome": "Cicerchie secche",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cicerchie"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1445",
+      "nome": "Lenticchie nere",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "lenticchie beluga",
+        "lenticchie nere beluga"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1446",
+      "nome": "Fave secche",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "fave secche decorticate",
+        "fave secche sgusciate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1447",
+      "nome": "Piselli secchi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "piselli secchi spezzati",
+        "piselli spezzati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1448",
+      "nome": "Fagioli dall'occhio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "fagioli dell'occhio",
+        "fagioli occhio nero",
+        "fagioli dall'occhio nero"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1449",
+      "nome": "Fagioli di Spagna",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "fagioli bianchi giganti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1450",
+      "nome": "Lupini in salamoia",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "lupini",
+        "lupini al naturale",
+        "lupini ammollati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1451",
+      "nome": "Zuppa di legumi e cereali",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "misto per zuppa",
+        "mix di legumi e cereali secchi",
+        "zuppa di cereali e legumi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1452",
+      "nome": "Farro intero",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1453",
+      "nome": "Miglio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "miglio decorticato",
+        "miglio in chicchi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1454",
+      "nome": "Kamut",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "kamut in chicchi",
+        "grano khorasan in chicchi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1455",
+      "nome": "Mais per popcorn",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "mais da pop corn",
+        "chicchi di mais per popcorn"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1456",
+      "nome": "Riso Baldo",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "baldo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1457",
+      "nome": "Riso originario",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "riso comune",
+        "riso balilla",
+        "riso per dolci"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1458",
+      "nome": "Riso rosso",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "riso rosso integrale",
+        "riso rosso della Camargue"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1459",
+      "nome": "Riso soffiato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "riso soffiato per colazione",
+        "riso tostato soffiato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1460",
+      "nome": "Riso lungo",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "riso a grana lunga",
+        "riso lungo A",
+        "riso lungo per contorni"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1461",
+      "nome": "Riso bomba",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "riso per paella",
+        "riso paella",
+        "riso spagnolo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1462",
+      "nome": "Spaghetti alla chitarra",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "chitarrine",
+        "tonnarelli secchi",
+        "tonnarelli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1463",
+      "nome": "Capellini",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "capelli d'angelo",
+        "capellini secchi",
+        "capellini di semola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1464",
+      "nome": "Trenette",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "trenette secche",
+        "trenette liguri"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1465",
+      "nome": "Pici",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pici secchi",
+        "pici senesi",
+        "pici toscani"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1466",
+      "nome": "Strozzapreti",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "strozzapreti secchi",
+        "strozzapreti di semola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1467",
+      "nome": "Casarecce",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "caserecce",
+        "casarecce secche"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1468",
+      "nome": "Cavatelli",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cavatelli secchi",
+        "cavatelli pugliesi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1469",
+      "nome": "Cavatappi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cavatappi secchi",
+        "cellentani"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1470",
+      "nome": "Tubettini",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "tubettini rigati",
+        "tubetti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1471",
+      "nome": "Maccheroni",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "maccheroni secchi",
+        "maccheroni di grano duro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1472",
+      "nome": "Pizzoccheri",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pizzoccheri della Valtellina",
+        "pizzoccheri secchi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1473",
+      "nome": "Pasta di farro",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pasta di farro integrale",
+        "spaghetti di farro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1474",
+      "nome": "Pasta di legumi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pasta di ceci",
+        "pasta di lenticchie",
+        "pasta di piselli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1475",
+      "nome": "Noodles all'uovo",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "mie",
+        "mie noodles",
+        "tagliatelle cinesi all'uovo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1476",
+      "nome": "Carta di riso",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "fogli di riso",
+        "fogli di carta di riso",
+        "rice paper"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1477",
+      "nome": "Pasta per wonton",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sfoglie per wonton",
+        "wonton wrapper",
+        "fogli per wonton"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1478",
+      "nome": "Pasta per gyoza",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sfoglie per gyoza",
+        "dischi per gyoza",
+        "gyoza wrapper"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1479",
+      "nome": "Cappelletti",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cappelletti freschi",
+        "cappelletti romagnoli",
+        "cappelletti di carne"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1480",
+      "nome": "Cappellacci di zucca",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cappellacci ferraresi",
+        "cappellacci di zucca ferraresi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1481",
+      "nome": "Tortelli di zucca",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "tortelli mantovani",
+        "tortelli di zucca mantovani"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1482",
+      "nome": "Casoncelli",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "casoncelli bergamaschi",
+        "casoncelli alla bergamasca",
+        "casonsei"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1483",
+      "nome": "Ravioli di carne",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "ravioli al brasato",
+        "ravioli ripieni di carne"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1484",
+      "nome": "Ravioli di pesce",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "ravioli al branzino",
+        "ravioli ripieni di pesce"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1485",
+      "nome": "Ravioli di formaggio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "ravioli ai formaggi",
+        "ravioli di pecorino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1486",
+      "nome": "Culurgiones",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "culurgionis",
+        "culurgiones sardi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1487",
+      "nome": "Gnocchi alla romana",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "gnocchi di semolino"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1488",
+      "nome": "Polenta istantanea",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "polenta precotta in polvere",
+        "farina per polenta istantanea"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1489",
+      "nome": "Polenta pronta",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "polenta precotta",
+        "polenta in panetto",
+        "polenta confezionata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1490",
+      "nome": "Sugo di pomodoro",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salsa di pomodoro pronta",
+        "sugo al pomodoro"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1491",
+      "nome": "Ragù di carne",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "ragù alla bolognese",
+        "ragù",
+        "ragù pronto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1492",
+      "nome": "Pesto rosso",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pesto alla siciliana",
+        "pesto di pomodori secchi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1493",
+      "nome": "Pesto di pistacchio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "crema di pistacchio salata",
+        "pesto al pistacchio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1494",
+      "nome": "Crema di carciofi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salsa di carciofi",
+        "patè di carciofi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1495",
+      "nome": "Salsa ai formaggi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "fonduta",
+        "salsa al formaggio",
+        "fonduta di formaggi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1496",
+      "nome": "Salsa rosa",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salsa cocktail",
+        "salsa per gamberi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1497",
+      "nome": "Salsa allo yogurt",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salsa yogurt",
+        "salsa yogurt e menta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1498",
+      "nome": "Tzatziki",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salsa tzatziki",
+        "tzaziki"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1499",
+      "nome": "Hummus",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "hummus di ceci",
+        "crema di ceci"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1500",
+      "nome": "Salsa teriyaki",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "teriyaki",
+        "salsa di soia teriyaki"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1501",
+      "nome": "Salsa hoisin",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "hoisin",
+        "salsa hoi sin"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1502",
+      "nome": "Salsa sriracha",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sriracha",
+        "salsa piccante sriracha"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1503",
+      "nome": "Salsa chili dolce",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sweet chili",
+        "salsa dolce al peperoncino",
+        "sweet chili sauce"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1504",
+      "nome": "Salsa di soia chiara",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "soia chiara",
+        "salsa di soia light"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1505",
+      "nome": "Salsa di soia scura",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "soia scura",
+        "salsa di soia dark"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1506",
+      "nome": "Tamari",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salsa tamari",
+        "salsa di soia tamari"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1507",
+      "nome": "Gochujang",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pasta di peperoncino coreana",
+        "pasta coreana piccante"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1508",
+      "nome": "Sambal oelek",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sambal",
+        "sambal oelek piccante"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1509",
+      "nome": "Pasta di curry rosso",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "curry rosso thai",
+        "curry rosso in pasta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1510",
+      "nome": "Pasta di curry verde",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "curry verde thai",
+        "curry verde in pasta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1511",
+      "nome": "Pasta di acciughe",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pasta d'acciughe",
+        "crema di acciughe"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1512",
+      "nome": "Jalapeño sott'aceto",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "jalapeño in salamoia",
+        "peperoncini jalapeño sott'aceto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1513",
+      "nome": "Peperoncini sott'olio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "peperoncini piccanti sott'olio",
+        "peperoncini in olio"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1514",
+      "nome": "Olive farcite",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "olive ripiene",
+        "olive con peperone",
+        "olive verdi ripiene"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1515",
+      "nome": "Olive snocciolate",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "olive denocciolate",
+        "olive senza nocciolo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1516",
+      "nome": "Crauti",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "crauti in vasetto",
+        "crauti al naturale",
+        "crauti sott'aceto"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1517",
+      "nome": "Cuori di carciofo",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cuori di carciofo al naturale",
+        "carciofi al naturale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1518",
+      "nome": "Cuori di palma",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "palmito",
+        "cuori di palma in scatola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1519",
+      "nome": "Mais in scatola",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "mais al naturale",
+        "mais dolce in scatola",
+        "granturco in scatola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1520",
+      "nome": "Piselli in scatola",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "piselli al naturale",
+        "piselli fini in scatola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1521",
+      "nome": "Champignon in scatola",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "funghi champignon in scatola",
+        "champignon al naturale",
+        "funghi champignon al naturale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1522",
+      "nome": "Germogli di bambù",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "germogli di bambù in scatola",
+        "bambù in scatola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1523",
+      "nome": "Verdure grigliate sott'olio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "verdure alla griglia sott'olio",
+        "grigliata di verdure sott'olio",
+        "antipasto di verdure grigliate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1524",
+      "nome": "Pomodorini semisecchi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pomodorini confit",
+        "pomodori semisecchi",
+        "pomodorini semi dry"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1525",
+      "nome": "Acqua di cocco",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "acqua di noce di cocco",
+        "coconut water"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1526",
+      "nome": "Bevanda di riso",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "latte di riso",
+        "drink di riso"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1527",
+      "nome": "Succo di pera",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "succo di pere",
+        "nettare di pera"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1528",
+      "nome": "Succo di pesca",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "succo di pesche",
+        "nettare di pesca"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1529",
+      "nome": "Aranciata",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "bibita all'arancia",
+        "aranciata in bottiglia"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1530",
+      "nome": "Limonata",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "bibita al limone",
+        "limonata in bottiglia"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1531",
+      "nome": "Bibita alla cola",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cola",
+        "bevanda alla cola"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1532",
+      "nome": "Tè freddo al limone",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "tè freddo",
+        "ice tea al limone",
+        "tè freddo limone"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1533",
+      "nome": "Birra di frumento",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "birra weiss",
+        "weizen",
+        "birra bianca"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1534",
+      "nome": "Vino bianco frizzante",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "vino frizzante",
+        "bianco frizzante",
+        "frizzante"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1535",
+      "nome": "Madeira",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "vino madera",
+        "vino di Madeira"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1536",
+      "nome": "Sherry",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "xeres",
+        "jerez",
+        "vino sherry"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1537",
+      "nome": "Whisky",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "whiskey",
+        "scotch",
+        "distillato di malto"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1538",
+      "nome": "Gin",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "gin dry",
+        "distillato di ginepro"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1539",
+      "nome": "Vodka",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "vodka liscia"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1540",
+      "nome": "Liquore maraschino",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "maraschino",
+        "maraschino liquore"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1541",
+      "nome": "Amaro",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "amaro digestivo",
+        "liquore amaro"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1542",
+      "nome": "Saba",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "mosto cotto",
+        "vincotto",
+        "mosto d'uva cotto"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1543",
+      "nome": "Aceto di alcol",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "aceto di alcool",
+        "aceto bianco di alcol"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1544",
+      "nome": "Olio di mais",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "olio di semi di mais"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1545",
+      "nome": "Olio di cocco",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "olio di cocco raffinato",
+        "olio di noce di cocco"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1546",
+      "nome": "Spray staccante",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "olio spray per teglie",
+        "olio spray",
+        "spray distaccante"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1547",
+      "nome": "Sale affumicato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sale al fumo",
+        "sale affumicato al legno"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1548",
+      "nome": "Sale nero",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "kala namak",
+        "sale nero indiano"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1549",
+      "nome": "Sale marino integrale",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sale integrale",
+        "sale marino non raffinato",
+        "sale integrale di mare"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1550",
+      "nome": "Sale aromatico",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sale alle erbe",
+        "sale aromatizzato",
+        "sale aromatico per arrosti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1551",
+      "nome": "Pepe di Sichuan",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pepe del Sichuan",
+        "pepe cinese",
+        "pepe di Szechuan"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1552",
+      "nome": "Pepe di Giamaica",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pimento",
+        "pepe garofanato",
+        "allspice"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1553",
+      "nome": "Zenzero candito",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "zenzero candito a cubetti",
+        "zenzero zuccherato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1554",
+      "nome": "Gari",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "zenzero per sushi",
+        "zenzero sottaceto",
+        "zenzero marinato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1555",
+      "nome": "Alga wakame",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "wakame",
+        "alghe wakame",
+        "wakame secca"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1556",
+      "nome": "Scaglie di bonito",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "katsuobushi",
+        "bonito essiccato",
+        "bonito a scaglie"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1557",
+      "nome": "Mirin",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "mirin da cucina",
+        "vino di riso dolce"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1558",
+      "nome": "Pastella per tempura",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "farina per tempura",
+        "preparato per tempura",
+        "tempura"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1559",
+      "nome": "Pastella per fritture",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pastella",
+        "preparato per pastella",
+        "preparato per fritture"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1560",
+      "nome": "Sumac",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "sommacco",
+        "sumac in polvere"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1561",
+      "nome": "Zaatar",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "za'atar",
+        "zatar",
+        "miscela di spezie mediorientale"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1562",
+      "nome": "Ras el hanout",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "miscela di spezie marocchina"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1563",
+      "nome": "Chili in polvere",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "chile in polvere",
+        "chili powder",
+        "miscela di peperoncino per chili"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1564",
+      "nome": "Paprika piccante",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "paprica piccante",
+        "paprika forte"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1565",
+      "nome": "Cinque spezie",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cinque spezie cinesi",
+        "five spice",
+        "miscela cinque spezie"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1566",
+      "nome": "Mix di spezie per tacos",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "spezie per tacos",
+        "taco seasoning",
+        "spezie messicane"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1567",
+      "nome": "Polvere di vaniglia",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "vaniglia in polvere",
+        "vaniglia macinata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1568",
+      "nome": "Pasta di vaniglia",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pasta di vaniglia con semi",
+        "vaniglia in pasta"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1569",
+      "nome": "Aroma di mandorla amara",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "aroma mandorla",
+        "essenza di mandorla"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1570",
+      "nome": "Aroma di limone",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "aroma limone",
+        "essenza di limone"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1571",
+      "nome": "Aroma di arancia",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "aroma arancia",
+        "essenza di arancia"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1572",
+      "nome": "Colorante alimentare",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "coloranti alimentari",
+        "colorante per dolci"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1573",
+      "nome": "Acqua di rose",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "acqua di rosa",
+        "idrolato di rose"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1574",
+      "nome": "Salvia secca",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salvia essiccata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1575",
+      "nome": "Maggiorana secca",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "maggiorana essiccata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1576",
+      "nome": "Menta secca",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "menta essiccata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1577",
+      "nome": "Erbe aromatiche miste",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "erbe aromatiche secche miste",
+        "mix di erbe aromatiche",
+        "erbe miste secche"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1578",
+      "nome": "Funghi shiitake secchi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "shiitake secchi",
+        "shiitake essiccati",
+        "funghi shiitake essiccati"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1579",
+      "nome": "Morchelle secche",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "spugnole secche",
+        "morchelle essiccate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1580",
+      "nome": "Funghi misti secchi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "misto di funghi secchi",
+        "funghi secchi misti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1581",
+      "nome": "Glace di carne",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "glace",
+        "glace di vitello",
+        "glasse di carne"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1582",
+      "nome": "Bisque di crostacei",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "bisque",
+        "fondo di crostacei",
+        "salsa bisque"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1583",
+      "nome": "Salsa olandese",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "hollandaise",
+        "salsa hollandaise"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1584",
+      "nome": "Aioli",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salsa aioli",
+        "maionese all'aglio",
+        "alioli"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1585",
+      "nome": "Senape in polvere",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "farina di senape"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1586",
+      "nome": "Senape americana",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "senape gialla",
+        "senape dolce",
+        "yellow mustard"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1587",
+      "nome": "Chutney di mango",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "chutney",
+        "chutney di frutta",
+        "salsa chutney"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1588",
+      "nome": "Marmellata di cipolle",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "confettura di cipolle",
+        "cipolle caramellate",
+        "cipolla caramellata"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1589",
+      "nome": "Marmellata di arance",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "marmellata d'arance",
+        "confettura di arance",
+        "marmellata di agrumi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1590",
+      "nome": "Marmellata di ciliegie",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "confettura di ciliegie",
+        "marmellata di amarene",
+        "confettura di amarene"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1591",
+      "nome": "Marmellata di fichi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "confettura di fichi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1592",
+      "nome": "Marmellata di lamponi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "confettura di lamponi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1593",
+      "nome": "Pere allo sciroppo",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "pere sciroppate",
+        "pere in sciroppo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1594",
+      "nome": "Albicocche allo sciroppo",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "albicocche sciroppate",
+        "albicocche in sciroppo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1595",
+      "nome": "Cocktail di frutta allo sciroppo",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "macedonia allo sciroppo",
+        "frutta mista sciroppata",
+        "macedonia in scatola"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1596",
+      "nome": "Preparato per crêpes",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "miscela per crêpes"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1597",
+      "nome": "Preparato per waffle",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "preparato per cialde",
+        "miscela per waffle"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1598",
+      "nome": "Preparato per panna cotta",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "miscela per panna cotta",
+        "preparato per panna cotta a freddo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1599",
+      "nome": "Preparato per bavarese",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "preparato per bavarese a freddo",
+        "miscela per bavarese"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1600",
+      "nome": "Preparato per mousse al cioccolato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "preparato per mousse",
+        "mousse al cioccolato in polvere"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1601",
+      "nome": "Base per gelato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "preparato per gelato",
+        "base per gelato neutra",
+        "neutro per gelato"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1602",
+      "nome": "Lievito istantaneo per salati",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "lievito per torte salate",
+        "lievito per rustici"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1603",
+      "nome": "Tè Earl Grey",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "earl grey",
+        "tè al bergamotto"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1604",
+      "nome": "Matcha",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "tè matcha",
+        "tè verde in polvere",
+        "matcha in polvere"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1605",
+      "nome": "Rooibos",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "tè rosso africano",
+        "rooibos in foglie"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1606",
+      "nome": "Tisana alla menta",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "infuso di menta",
+        "tisana di menta"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1607",
+      "nome": "Tisana al tiglio",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "infuso di tiglio",
+        "tiglio",
+        "fiori di tiglio"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1608",
+      "nome": "Tisana digestiva",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "infuso digestivo",
+        "miscela digestiva"
+      ],
+      "unita_predefinita": "pz"
+    },
+    {
+      "codice": "ING-1609",
+      "nome": "Cereali integrali",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cereali integrali per colazione",
+        "fiocchi integrali"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1610",
+      "nome": "Cereali al cioccolato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "cereali al cacao",
+        "cereali cioccolatosi"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1611",
+      "nome": "Fiocchi di cereali misti",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "fiocchi misti",
+        "fiocchi cinque cereali",
+        "fiocchi multicereali"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1612",
+      "nome": "Muesli con frutta",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "muesli alla frutta",
+        "muesli frutta e noci"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1613",
+      "nome": "Barrette di cereali",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "barretta di cereali",
+        "barrette ai cereali"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1614",
+      "nome": "Salsa al cioccolato",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "topping al cioccolato",
+        "sciroppo di cioccolato",
+        "salsa di cioccolato"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1615",
+      "nome": "Salsa al caramello",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "topping al caramello",
+        "caramello liquido",
+        "salsa caramello"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1616",
+      "nome": "Salsa ai frutti di bosco",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "topping ai frutti di bosco",
+        "coulis di frutti di bosco"
+      ],
+      "unita_predefinita": "ml"
+    },
+    {
+      "codice": "ING-1617",
+      "nome": "Patatine in sacchetto",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "patatine in busta",
+        "patatine confezionate",
+        "chips di patate"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1618",
+      "nome": "Tortilla chips",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "nachos",
+        "chips di mais",
+        "tortilla croccanti"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1619",
+      "nome": "Salatini assortiti",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "salatini",
+        "salatini da aperitivo",
+        "stuzzichini da aperitivo"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1620",
+      "nome": "Burro di arachidi",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "crema di arachidi",
+        "burro di noccioline",
+        "peanut butter"
+      ],
+      "unita_predefinita": "g"
+    },
+    {
+      "codice": "ING-1621",
+      "nome": "Uovo intero in polvere",
+      "categoria": "Dispensa e prodotti secchi",
+      "sinonimi": [
+        "uova in polvere",
+        "uova disidratate"
+      ],
+      "unita_predefinita": "g"
     }
   ]
 }

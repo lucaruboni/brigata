@@ -31,8 +31,9 @@ vincoli che si estendano al resto del progetto.
    Le uniche chiaramente permissive (Wikidata, USDA: CC0) non sono adeguate nei contenuti; le più pertinenti
    come struttura (tassonomia Open Food Facts) hanno vincoli share-alike ODbL o licenza non verificata.
 2. **Catalogo originale** scritto da zero per Brigata: nomi generici senza marchi, sinonimi controllati, categorie e
-   unità decise dal team. Alla prima versione erano 245 voci; con la v1.0.0 del dataset (2026-12-11) sono **1018**
-   (ING-0001...ING-1018; le prime 245 invariate per codice e nome), per coprire in modo equilibrato le 11 categorie.
+   unità decise dal team. Alla prima versione erano 245 voci; con la v1.0.0 del dataset (2026-12-11) erano 1018
+   (ING-0001...ING-1018; le prime 245 invariate per codice e nome), per coprire in modo equilibrato le 11 categorie;
+   con la v1.1.0 (2026-12-12) sono **1621** (ING-1019...ING-1621 nuove, le precedenti invariate).
    Vedi `backend/apps/catalog/data/catalogo_ingredienti.csv` e il comando `python manage.py load_catalog`.
    Il catalogo (dati) è rilasciato con CC0 1.0 Universal (decisione del 2026-12-11, vedi punto 4), anche se si
    trova nel repository AGPL-3.0: la licenza è dichiarata in `dataset/ingredienti/LICENSE`.
@@ -59,9 +60,9 @@ vincoli che si estendano al resto del progetto.
 
 ## Attribuzioni
 
-- **Catalogo (`catalogo_ingredienti.csv`, 1018 voci alla v1.0.0)**: contenuto originale del progetto Brigata, compilato
+- **Catalogo (`catalogo_ingredienti.csv`, 1621 voci alla v1.1.0)**: contenuto originale del progetto Brigata, compilato
   a mano dal lessico comune italiano; nessuna attribuzione a terzi richiesta. Campo `source` = `brigata-originale`.
-  Wikidata (CC0) **non** è stato consultato né usato per la v1.0.0: nessun dato di terzi è incluso.
+  Wikidata (CC0) **non** è stato consultato né usato per la v1.0.0 né per la v1.1.0: nessun dato di terzi è incluso.
 - **Fonti esterne**: nessun dato di terzi è incluso nel repository alla data del 2026-12-11.
 - Se in futuro venissero incluse:
   - Open Food Facts: "Contiene dati di Open Food Facts (<https://openfoodfacts.org>), licenza ODbL 1.0; contenuti DbCL 1.0"
