@@ -10,7 +10,7 @@ import { useStructure } from "../../hooks/auth";
 import { keys, useCycles, useRecipes, useSettings } from "../../hooks/queries";
 import { useSave } from "../../hooks/save";
 import { formatDateShort, todayISO } from "../../lib/dates";
-import { SERVICE_TYPES } from "../../lib/labels";
+import { SERVICE_TYPES, buffetOptions } from "../../lib/labels";
 import { ApplyCycleDialog } from "../plan/ServiceDialogs";
 import { CycleDialog } from "./CycleForm";
 import { CycleGrid } from "./CycleGrid";
@@ -91,6 +91,7 @@ export function CycleDetailPage() {
               services={services}
               recipes={recipes.data ?? []}
               canWrite={canWrite}
+              buffet={buffetOptions(settings.data)}
             />
             {canWrite && (
               <p>

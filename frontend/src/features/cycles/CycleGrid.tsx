@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cycles as api } from "../../api/resources";
-import type { Course, CycleDish, MenuCycle, Recipe, ServiceType, Serving } from "../../api/types";
+import type {
+  BuffetOptions,
+  Course,
+  CycleDish,
+  MenuCycle,
+  Recipe,
+  ServiceType,
+  Serving,
+} from "../../api/types";
 import { errorMessage } from "../../api/client";
 import { ConfirmDialog } from "../../components/Dialog";
-import { Badge, Banner, Button, DecimalField, SelectField } from "../../components/ui";
+import { Badge, Banner, Button, DecimalField, SelectField, TextField } from "../../components/ui";
 import { keys } from "../../hooks/queries";
 import { useDirtyFlag, useSave } from "../../hooks/save";
 import { todayISO } from "../../lib/dates";
@@ -12,6 +20,7 @@ import { formatDayMonth, upcomingDatesForDay } from "../../lib/cycles";
 import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
 import {
   BUFFET_SHARE_HINT,
+  NO_BUFFET_OPTIONS,
   COURSES,
   COURSE_LABEL,
   COURSE_SINGULAR,
@@ -26,6 +35,8 @@ interface GridProps {
   services: ServiceType[];
   recipes: Recipe[];
   canWrite: boolean;
+  /** Opzioni buffet della struttura (campi in più nei piatti a buffet). */
+  buffet?: BuffetOptions;
   /** Data di riferimento per "prossime date" (di norma oggi). */
   today?: string;
 }
@@ -37,6 +48,7 @@ export function CycleGrid({
   services,
   recipes,
   canWrite,
+  buffet = NO_BUFFET_OPTIONS,
   today = todayISO(),
 }: GridProps) {
   const days = Array.from({ length: cycle.length_days }, (_, i) => i + 1);
@@ -70,6 +82,7 @@ export function CycleGrid({
                   service={svc}
                   recipes={recipes}
                   canWrite={canWrite}
+                  buffet={buffet}
                 />
               ))}
             </div>
@@ -87,6 +100,7 @@ function CycleCell({
   service,
   recipes,
   canWrite,
+  buffet,
 }: {
   sid: number;
   cycle: MenuCycle;
@@ -94,6 +108,7 @@ function CycleCell({
   service: ServiceType;
   recipes: Recipe[];
   canWrite: boolean;
+  buffet: BuffetOptions;
 }) {
   const { save } = useSave();
   const qc = useQueryClient();
@@ -141,6 +156,7 @@ function CycleCell({
           course={g.course}
           dishes={g.dishes}
           canWrite={canWrite}
+          buffet={buffet}
           onChanged={refresh}
         />
       ))}
@@ -195,6 +211,7 @@ function CellCourse({
   course,
   dishes,
   canWrite,
+  buffet,
   onChanged,
 }: {
   sid: number;
@@ -204,6 +221,7 @@ function CellCourse({
   course: Course;
   dishes: CycleDish[];
   canWrite: boolean;
+  buffet: BuffetOptions;
   onChanged: () => void;
 }) {
   const { save } = useSave();
@@ -217,6 +235,37 @@ function CellCourse({
   const parsed = parseDecimal(part);
   const dirty = parsed !== null && Number(parsed) !== Number(stored ?? 100);
   useDirtyFlag(`cycle-course-${cycle.id}-${day}-${service}-${course}`, dirty);
+
+  // Buffet «grammi a testa» della portata.
+  const storedGrams = cycle.courses.find(
+    (c) => c.day_index === day && c.service_type === service && c.course === course,
+  )?.grams_per_head;
+  const gramsText = decimalToInput(storedGrams ?? null);
+  const [grams, setGrams] = useState(gramsText);
+  useEffect(() => setGrams(gramsText), [gramsText]);
+  const gramsParsed = grams.trim() === "" ? null : parseDecimal(grams);
+  const gramsDirty =
+    (grams.trim() === "" || gramsParsed !== null) &&
+    (gramsParsed === null ? null : Number(gramsParsed)) !==
+      (storedGrams == null ? null : Number(storedGrams));
+  useDirtyFlag(`cycle-grams-${cycle.id}-${day}-${service}-${course}`, gramsDirty);
+  const showGrams = buffet.buffet_grams_per_head && dishes.some((d) => d.serving === "buffet");
+  const saveGrams = async () => {
+    setError(null);
+    const r = await save(() =>
+      api.putCourses(sid, cycle.id, [
+        {
+          day_index: day,
+          service_type: service,
+          course,
+          participation_percent: parsed ?? stored ?? "100",
+          grams_per_head: gramsParsed,
+        },
+      ]),
+    );
+    if (r.ok) onChanged();
+    else setError(errorMessage(r.error));
+  };
 
   const alts = dishes.filter((d) => d.serving === "alternativa");
   const sum = alts.reduce(
@@ -260,6 +309,23 @@ function CellCourse({
           )}
         </span>
       </div>
+      {showGrams && (
+        <span className="row">
+          <DecimalField
+            label={`Grammi a testa ${COURSE_LABEL[course]} (giorno ${day}, ${SERVICE_LABEL[service]})`}
+            unit="g"
+            className="cell-field"
+            value={grams}
+            disabled={!canWrite}
+            onChange={setGrams}
+          />
+          {gramsDirty && (
+            <Button size="sm" variant="primary" onClick={() => void saveGrams()}>
+              Salva g
+            </Button>
+          )}
+        </span>
+      )}
       {error && (
         <p className="field-error" role="alert">
           {error}
@@ -276,6 +342,7 @@ function CellCourse({
             cycleId={cycle.id}
             dish={d}
             canWrite={canWrite}
+            buffet={buffet}
             onChanged={onChanged}
           />
         ))}
@@ -289,39 +356,55 @@ function CycleDishRow({
   cycleId,
   dish,
   canWrite,
+  buffet,
   onChanged,
 }: {
   sid: number;
   cycleId: number;
   dish: CycleDish;
   canWrite: boolean;
+  buffet: BuffetOptions;
   onChanged: () => void;
 }) {
   const { save } = useSave();
   const [serving, setServing] = useState(dish.serving);
   const [share, setShare] = useState(decimalToInput(dish.share_percent));
+  const [minP, setMinP] = useState(dish.min_portions === null ? "" : String(dish.min_portions));
+  const [station, setStation] = useState(dish.station);
   const [error, setError] = useState<string | null>(null);
   const [del, setDel] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setServing(dish.serving);
     setShare(decimalToInput(dish.share_percent));
-  }, [dish.serving, dish.share_percent]);
+    setMinP(dish.min_portions === null ? "" : String(dish.min_portions));
+    setStation(dish.station);
+  }, [dish.serving, dish.share_percent, dish.min_portions, dish.station]);
   const shareNum = share.trim() === "" ? null : parseDecimal(share);
   const same = (a: string | null, b: string | null) =>
     (a === null && b === null) || (a !== null && b !== null && Number(a) === Number(b));
-  const changed = serving !== dish.serving || !same(shareNum, dish.share_percent);
+  const minNum =
+    minP.trim() === "" ? null : /^\d+$/.test(minP.trim()) ? Number(minP.trim()) : undefined;
+  const showMin = serving === "buffet" && buffet.buffet_min_display;
+  const showStation = serving === "buffet" && buffet.buffet_trays;
+  const minChanged = showMin && (minNum ?? null) !== dish.min_portions;
+  const stationChanged = showStation && station.trim() !== dish.station;
+  const changed =
+    serving !== dish.serving || !same(shareNum, dish.share_percent) || minChanged || stationChanged;
   useDirtyFlag(`cycle-dish-${dish.id}`, changed);
 
   const commit = async () => {
     if (!changed || busy) return;
     if (shareNum === null && share.trim() !== "") return setError("Percentuale non valida");
+    if (minNum === undefined) return setError("Il minimo in esposizione è un numero intero");
     setBusy(true);
     setError(null);
     const r = await save(() =>
       api.updateDish(sid, cycleId, dish.id, {
         serving,
         share_percent: serving === "tutti" ? null : shareNum,
+        ...(minChanged ? { min_portions: minNum } : {}),
+        ...(stationChanged ? { station: station.trim() } : {}),
       }),
     );
     setBusy(false);
@@ -390,6 +473,26 @@ function CycleDishRow({
             value={share}
             disabled={!canWrite}
             onChange={setShare}
+            onBlur={() => void commit()}
+          />
+        )}
+        {showMin && (
+          <DecimalField
+            integer
+            label={`Minimo in esposizione di ${dish.recipe_name}`}
+            value={minP}
+            disabled={!canWrite}
+            onChange={setMinP}
+            onBlur={() => void commit()}
+          />
+        )}
+        {showStation && (
+          <TextField
+            label={`Banco di ${dish.recipe_name}`}
+            value={station}
+            maxLength={40}
+            disabled={!canWrite}
+            onChange={(e) => setStation(e.target.value)}
             onBlur={() => void commit()}
           />
         )}

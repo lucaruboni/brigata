@@ -99,12 +99,23 @@ export const recipes = {
   get: (sid: number, id: number) => api.get<T.Recipe>(S(sid, `recipes/${id}/`)),
   create: (
     sid: number,
-    b: { name: string; category: T.Course; is_base?: boolean } & T.RecipeVersionInput,
+    b: {
+      name: string;
+      category: T.Course;
+      is_base?: boolean;
+      portions_per_tray?: number | null;
+      tray_label?: string;
+    } & T.RecipeVersionInput,
   ) => api.post<T.Recipe>(S(sid, "recipes/"), b),
   update: (
     sid: number,
     id: number,
-    b: Partial<Pick<T.Recipe, "name" | "category" | "active" | "is_base">>,
+    b: Partial<
+      Pick<
+        T.Recipe,
+        "name" | "category" | "active" | "is_base" | "portions_per_tray" | "tray_label"
+      >
+    >,
   ) => api.patch<T.Recipe>(S(sid, `recipes/${id}/`), b),
   versions: (sid: number, id: number) =>
     api.get<T.RecipeVersion[]>(S(sid, `recipes/${id}/versions/`)),
@@ -203,6 +214,8 @@ export const services = {
       serving: T.Serving;
       share_percent?: string | null;
       confirmed_portions?: number | null;
+      min_portions?: number | null;
+      station?: string;
     },
   ) => api.post<T.ServiceDish>(S(sid, `services/${id}/dishes/`), b),
   updateDish: (sid: number, id: number, dishId: number, b: Partial<T.ServiceDish>) =>
@@ -233,6 +246,13 @@ export const plan = {
     b: { date_from: string; date_to: string; supplier?: number },
     idempotencyKey: string,
   ) => api.post<T.GenerateOrdersResult>(S(sid, "plan/generate-orders/"), b, { idempotencyKey }),
+  /** Scheda «Produzione buffet» del giorno (serve l'opzione «Banchi e teglie»). */
+  buffetSheet: (sid: number, date: string, service_type?: string) =>
+    api.get<T.BuffetSheet>(S(sid, "plan/buffet-sheet/"), { date, service_type }),
+  buffetSheetPdfUrl: (sid: number, date: string, service_type?: string) =>
+    S(sid, "plan/buffet-sheet/pdf/") +
+    "?" +
+    new URLSearchParams({ date, ...(service_type ? { service_type } : {}) }).toString(),
   /** Riepilogo interno «Da ordinare» (PDF a tabella, per fornitore): non è un ordine. */
   pdfUrl: (sid: number, date_from: string, date_to: string, supplier?: number) =>
     S(sid, "plan/pdf/") +

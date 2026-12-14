@@ -1,4 +1,5 @@
 import type {
+  BuffetOptions,
   Course,
   OrderStatus,
   PlanWarning,
@@ -54,6 +55,48 @@ export const SERVING_LABEL: Record<Serving, string> = {
   alternativa: "Alternativa (scelta)",
   buffet: "Buffet",
 };
+export const BUFFET_OPTIONS: {
+  key: "buffet_min_display" | "buffet_learn_leftovers" | "buffet_trays" | "buffet_grams_per_head";
+  label: string;
+  hint: string;
+}[] = [
+  {
+    key: "buffet_min_display",
+    label: "Minimo in esposizione",
+    hint: "Per ogni piatto a buffet indichi quante porzioni devono esserci almeno: il calcolo non scende sotto.",
+  },
+  {
+    key: "buffet_grams_per_head",
+    label: "Grammi a testa",
+    hint: "Per portata indichi i grammi per ospite: le porzioni si calcolano dal peso della porzione della ricetta.",
+  },
+  {
+    key: "buffet_learn_leftovers",
+    label: "Avanzi e quota proposta",
+    hint: "A fine servizio registri le porzioni avanzate: l'app propone la quota in base agli ultimi servizi (non la cambia da sola).",
+  },
+  {
+    key: "buffet_trays",
+    label: "Banchi e teglie",
+    hint: "Raggruppi i piatti per banco e stampi la scheda «Produzione buffet» con porzioni, teglie e peso.",
+  },
+];
+export const NO_BUFFET_OPTIONS: BuffetOptions = {
+  buffet_min_display: false,
+  buffet_learn_leftovers: false,
+  buffet_trays: false,
+  buffet_grams_per_head: false,
+};
+export function buffetOptions(s: BuffetOptions | undefined): BuffetOptions {
+  return s
+    ? {
+        buffet_min_display: !!s.buffet_min_display,
+        buffet_learn_leftovers: !!s.buffet_learn_leftovers,
+        buffet_trays: !!s.buffet_trays,
+        buffet_grams_per_head: !!s.buffet_grams_per_head,
+      }
+    : NO_BUFFET_OPTIONS;
+}
 export const BUFFET_SHARE_HINT =
   "% dei partecipanti che ne prende una porzione; vuoto = ripartita fra i piatti a buffet";
 

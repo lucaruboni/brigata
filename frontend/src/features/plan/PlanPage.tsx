@@ -11,7 +11,7 @@ import { WIDE_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import { useHorizontalSwipe } from "../../components/Swipe";
 import { keys, useCycles, useRecipes, useSettings, useSuppliers } from "../../hooks/queries";
 import { addDays, isISODate, todayISO, weekStart } from "../../lib/dates";
-import { SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
+import { SERVICE_LABEL, SERVICE_TYPES, buffetOptions } from "../../lib/labels";
 import { DayList } from "./DayList";
 import { NeedsPanel } from "./NeedsPanel";
 import { ServiceCard } from "./ServiceCard";
@@ -182,6 +182,7 @@ export function PlanPage() {
                 recipes={recipes.data ?? []}
                 canWrite={canWrite}
                 defaultMode={settings.data?.default_planning_mode ?? "misto"}
+                buffet={buffetOptions(settings.data)}
               />
             )}
           </section>

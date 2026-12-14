@@ -7,6 +7,7 @@ import { ConfirmDialog } from "../../components/Dialog";
 import {
   Banner,
   Button,
+  CheckField,
   DecimalField,
   FormError,
   PageHeader,
@@ -23,7 +24,14 @@ import { useDirtyFlag, useSave, type SaveResult } from "../../hooks/save";
 import { formatDateTime } from "../../lib/dates";
 import { decimalToInput, parseDecimal } from "../../lib/decimal";
 import { ThemeSwitch } from "../../components/ThemeSwitch";
-import { MODE_HELP, MODE_LABEL, ROLE_LABEL, SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
+import {
+  BUFFET_OPTIONS,
+  MODE_HELP,
+  MODE_LABEL,
+  ROLE_LABEL,
+  SERVICE_LABEL,
+  SERVICE_TYPES,
+} from "../../lib/labels";
 
 export function SettingsPage() {
   const { sid, canWrite, isAdmin } = useStructure();
@@ -82,7 +90,15 @@ export function SettingsPage() {
   );
 }
 
-function StructureForm({ sid, s, canEdit }: { sid: number; s: Structure; canEdit: boolean }) {
+export function StructureForm({
+  sid,
+  s,
+  canEdit,
+}: {
+  sid: number;
+  s: Structure;
+  canEdit: boolean;
+}) {
   const { save } = useSave();
   const qc = useQueryClient();
   const init = {
@@ -97,6 +113,12 @@ function StructureForm({ sid, s, canEdit }: { sid: number; s: Structure; canEdit
     known: s.covers_known_when,
     choose: s.guests_choose_in_advance,
     conf: s.quantities_confirmed_when,
+    buffet: {
+      buffet_min_display: !!s.buffet_min_display,
+      buffet_learn_leftovers: !!s.buffet_learn_leftovers,
+      buffet_trays: !!s.buffet_trays,
+      buffet_grams_per_head: !!s.buffet_grams_per_head,
+    },
   };
   const [f, setF] = useState(init);
   const [busy, setBusy] = useState(false);
@@ -130,6 +152,7 @@ function StructureForm({ sid, s, canEdit }: { sid: number; s: Structure; canEdit
             covers_known_when: f.known,
             guests_choose_in_advance: f.choose,
             quantities_confirmed_when: f.conf,
+            ...f.buffet,
             row_version: s.row_version,
           }),
         settle,
@@ -157,6 +180,7 @@ function StructureForm({ sid, s, canEdit }: { sid: number; s: Structure; canEdit
           "covers_known_when",
           "guests_choose_in_advance",
           "quantities_confirmed_when",
+          ...BUFFET_OPTIONS.map((o) => o.key),
         ]}
       />
       <TextField
@@ -230,6 +254,23 @@ function StructureForm({ sid, s, canEdit }: { sid: number; s: Structure; canEdit
           ))}
         </SelectField>
       </div>
+      <fieldset className="fieldset" aria-label="Buffet">
+        <legend>Buffet</legend>
+        <p className="field-hint">
+          Funzioni in più per i piatti a buffet: ognuna si accende solo se ti serve, altrimenti i
+          campi restano nascosti.
+        </p>
+        {BUFFET_OPTIONS.map((o) => (
+          <CheckField
+            key={o.key}
+            label={o.label}
+            hint={o.hint}
+            checked={f.buffet[o.key]}
+            disabled={!canEdit}
+            onChange={(v) => set("buffet", { ...f.buffet, [o.key]: v })}
+          />
+        ))}
+      </fieldset>
       <TextField
         label="Quando si conoscono i coperti"
         value={f.known}

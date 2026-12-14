@@ -29,6 +29,8 @@ const cycle: MenuCycle = {
       recipe_name: "Risotto alle zucchine",
       serving: "alternativa",
       share_percent: "50.00",
+      min_portions: null,
+      station: "",
       sort: 0,
     },
     {
@@ -40,6 +42,8 @@ const cycle: MenuCycle = {
       recipe_name: "Spaghetti ai gamberi",
       serving: "alternativa",
       share_percent: "30.00",
+      min_portions: null,
+      station: "",
       sort: 1,
     },
     {
@@ -51,13 +55,22 @@ const cycle: MenuCycle = {
       recipe_name: "Patate arrosto",
       serving: "buffet",
       share_percent: null,
+      min_portions: null,
+      station: "",
       sort: 0,
     },
   ],
   courses: [],
 };
 
-function renderGrid(canWrite = true) {
+const ALL_OPTIONS = {
+  buffet_min_display: true,
+  buffet_learn_leftovers: true,
+  buffet_trays: true,
+  buffet_grams_per_head: true,
+};
+
+function renderGrid(canWrite = true, buffet?: typeof ALL_OPTIONS) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
@@ -70,6 +83,7 @@ function renderGrid(canWrite = true) {
             services={["pranzo", "cena"]}
             recipes={recipesFx as unknown as Recipe[]}
             canWrite={canWrite}
+            buffet={buffet}
             today="2026-12-30"
           />
         </SaveProvider>
@@ -130,6 +144,38 @@ describe("griglia del ciclo", () => {
     const call = fetchMock.mock.calls.find(([, i]) => i?.method === "PATCH")!;
     expect(call[0]).toBe(`/api/s/1/cycles/${cycle.id}/dishes/3/`);
     expect(JSON.parse(call[1].body)).toEqual({ serving: "buffet", share_percent: "40" });
+  });
+
+  it("opzioni buffet spente: nessun minimo, banco o grammi a testa", () => {
+    renderGrid();
+    expect(screen.queryByLabelText(/Minimo in esposizione/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Banco di/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Grammi a testa/)).not.toBeInTheDocument();
+  });
+
+  it("opzioni buffet accese: minimo e banco del piatto, grammi a testa della portata", async () => {
+    fetchMock.mockImplementation(async () => json({ id: 3 }));
+    renderGrid(true, ALL_OPTIONS);
+    await userEvent.type(screen.getByLabelText("Minimo in esposizione di Patate arrosto"), "25");
+    await userEvent.type(screen.getByLabelText("Banco di Patate arrosto"), "Banco freddo");
+    await userEvent.click(screen.getByRole("button", { name: "Salva piatto" }));
+    // il campo si salva già uscendo dalla casella: conta l'ultimo salvataggio
+    const patch = fetchMock.mock.calls.filter(([, i]) => i?.method === "PATCH").at(-1)!;
+    expect(JSON.parse(patch[1].body)).toMatchObject({ min_portions: 25, station: "Banco freddo" });
+    // solo la portata con piatti a buffet (i contorni) ha i grammi a testa
+    expect(screen.getAllByLabelText(/Grammi a testa/)).toHaveLength(1);
+    await userEvent.type(screen.getByLabelText(/Grammi a testa Contorni/), "120");
+    await userEvent.click(screen.getByRole("button", { name: "Salva g" }));
+    const put = fetchMock.mock.calls.find(([, i]) => i?.method === "PUT")!;
+    expect(JSON.parse(put[1].body)).toEqual([
+      {
+        day_index: 1,
+        service_type: "cena",
+        course: "contorno",
+        participation_percent: "100",
+        grams_per_head: "120",
+      },
+    ]);
   });
 
   it("il buffet non entra nella somma delle alternative", () => {

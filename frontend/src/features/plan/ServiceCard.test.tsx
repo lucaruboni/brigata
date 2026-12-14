@@ -3,7 +3,13 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { PlanServiceInfo, PlanningMode, Recipe, Service } from "../../api/types";
+import type {
+  BuffetOptions,
+  PlanServiceInfo,
+  PlanningMode,
+  Recipe,
+  Service,
+} from "../../api/types";
 import { SaveProvider } from "../../hooks/save";
 import { ServiceCard } from "./ServiceCard";
 import servicesFx from "../../test/fixtures/services.json";
@@ -29,6 +35,9 @@ function makeService(mode: PlanningMode): Service {
         serving: "alternativa",
         share_percent: "60.00",
         confirmed_portions: 25,
+        min_portions: null,
+        station: "",
+        leftover_portions: null,
         notes: "",
         sort: 0,
       },
@@ -43,6 +52,9 @@ function makeService(mode: PlanningMode): Service {
         serving: "buffet",
         share_percent: "50.00",
         confirmed_portions: null,
+        min_portions: null,
+        station: "",
+        leftover_portions: null,
         notes: "",
         sort: 0,
       },
@@ -75,12 +87,32 @@ const planService: PlanServiceInfo = {
       margin_percent: "5",
       status: "stimato",
       explanation: "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42",
+      suggested_share_percent: "42",
+      suggestion_basis: [1, 2, 3, 4].map((n) => ({
+        date: `2026-11-0${n}`,
+        planned: 40,
+        leftover: "5",
+        participants: 80,
+      })),
       warnings: [],
     },
   ],
 };
 
-function renderCard(mode: PlanningMode, canWrite = true) {
+const ALL_OPTIONS: BuffetOptions = {
+  buffet_min_display: true,
+  buffet_learn_leftovers: true,
+  buffet_trays: true,
+  buffet_grams_per_head: true,
+};
+
+function renderCard(
+  mode: PlanningMode,
+  canWrite = true,
+  buffet?: BuffetOptions,
+  patch?: (s: Service) => Service,
+  defaultMode: PlanningMode = "misto",
+) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
@@ -90,12 +122,13 @@ function renderCard(mode: PlanningMode, canWrite = true) {
             sid={1}
             date="2026-12-09"
             serviceType="cena"
-            service={makeService(mode)}
+            service={patch ? patch(makeService(mode)) : makeService(mode)}
+            buffet={buffet}
             planService={planService}
             cycles={[]}
             recipes={recipesFx as unknown as Recipe[]}
             canWrite={canWrite}
-            defaultMode="misto"
+            defaultMode={defaultMode}
           />
         </SaveProvider>
       </MemoryRouter>
@@ -199,5 +232,82 @@ describe("piatti a buffet nel servizio", () => {
     ).toEqual(["Scelta anticipata", "Stima", "Misto", "Solo buffet"]);
     await userEvent.selectOptions(select, "solo_buffet");
     expect(screen.getByText(/Tutti i piatti sono a buffet/)).toBeInTheDocument();
+  });
+
+  it("senza opzioni buffet i campi in più restano nascosti", async () => {
+    renderCard("confermato");
+    await openDish("Patate arrosto");
+    for (const l of ["Minimo in esposizione", "Banco", "Porzioni avanzate", "Grammi a testa"])
+      expect(screen.queryByLabelText(l)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Proposta:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Produzione buffet" })).not.toBeInTheDocument();
+  });
+
+  it("con le opzioni accese mostra minimo, banco, avanzi, grammi a testa e la scheda", async () => {
+    renderCard("confermato", true, ALL_OPTIONS);
+    expect(screen.getByLabelText("Grammi a testa")).toBeInTheDocument(); // portata del buffet
+    expect(screen.getByRole("link", { name: "Produzione buffet" })).toHaveAttribute(
+      "href",
+      "/s/1/pianifica/buffet?data=2026-12-09",
+    );
+    await openDish("Patate arrosto");
+    await userEvent.type(screen.getByLabelText("Minimo in esposizione"), "30");
+    await userEvent.type(screen.getByLabelText("Banco"), "Banco caldo");
+    expect(screen.getByLabelText("Porzioni avanzate")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Salva piatto" }));
+    const call = fetchMock.mock.calls.filter(([, i]) => i?.method === "PATCH").at(-1)!;
+    expect(JSON.parse(call[1].body)).toMatchObject({ min_portions: 30, station: "Banco caldo" });
+    expect(JSON.parse(call[1].body)).not.toHaveProperty("leftover_portions");
+  });
+
+  it("gli avanzi si registrano solo a servizio concluso", async () => {
+    renderCard("confermato", true, ALL_OPTIONS, (s) => ({ ...s, date: "2999-01-01" }));
+    await openDish("Patate arrosto");
+    expect(screen.queryByLabelText("Porzioni avanzate")).not.toBeInTheDocument();
+  });
+
+  it("registra gli avanzi: PATCH con la sola quantità avanzata", async () => {
+    renderCard("confermato", true, ALL_OPTIONS);
+    await openDish("Patate arrosto");
+    await userEvent.type(screen.getByLabelText("Porzioni avanzate"), "6,5");
+    await userEvent.click(screen.getByRole("button", { name: "Salva piatto" }));
+    const call = fetchMock.mock.calls.filter(([, i]) => i?.method === "PATCH").at(-1)!;
+    expect(JSON.parse(call[1].body)).toMatchObject({ leftover_portions: "6.5" });
+  });
+
+  it("propone la quota dagli avanzi e «Usa» la mette nel campo senza salvare", async () => {
+    renderCard("confermato", true, ALL_OPTIONS);
+    await openDish("Patate arrosto");
+    const hint = screen.getByText(/Proposta:/);
+    expect(hint.textContent).toMatch(/42%.*media di 4 servizi/);
+    await userEvent.click(screen.getByRole("button", { name: "Usa" }));
+    expect(screen.getByLabelText("Quota ospiti")).toHaveValue("42");
+    expect(fetchMock.mock.calls.some(([, i]) => i?.method === "PATCH")).toBe(false);
+    expect(screen.queryByText(/Proposta:/)).not.toBeInTheDocument(); // ora coincide con la quota
+  });
+
+  it("salva i grammi a testa della portata mantenendo la partecipazione", async () => {
+    renderCard("confermato", true, ALL_OPTIONS);
+    const g = screen.getByLabelText("Grammi a testa");
+    await userEvent.type(g, "150");
+    await userEvent.click(screen.getByRole("button", { name: "Salva g" }));
+    const call = fetchMock.mock.calls.find(([, i]) => i?.method === "PUT")!;
+    expect(call[0]).toBe("/api/s/1/services/2/courses/");
+    expect(JSON.parse(call[1].body)).toContainEqual(
+      expect.objectContaining({ course: "contorno", grams_per_head: "150" }),
+    );
+  });
+
+  it("struttura solo buffet senza «Banchi e teglie»: la portata del nuovo piatto si chiama «Banco»", () => {
+    renderCard("solo_buffet", true, undefined, undefined, "solo_buffet");
+    const add = screen.getByRole("group", { name: "Aggiungi un piatto" });
+    expect(within(add).getByLabelText("Banco")).toBeInTheDocument();
+    expect(within(add).queryByLabelText("Portata")).not.toBeInTheDocument();
+  });
+
+  it("negli altri casi resta «Portata»", () => {
+    renderCard("misto");
+    const add = screen.getByRole("group", { name: "Aggiungi un piatto" });
+    expect(within(add).getByLabelText("Portata")).toBeInTheDocument();
   });
 });

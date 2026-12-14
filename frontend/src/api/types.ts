@@ -37,9 +37,20 @@ export interface Structure {
   covers_known_when: string;
   guests_choose_in_advance: string;
   quantities_confirmed_when: string;
+  /** Opzioni buffet della struttura (docs/calcolo-fabbisogni.md §1-bis). */
+  buffet_min_display: boolean;
+  buffet_learn_leftovers: boolean;
+  buffet_trays: boolean;
+  buffet_grams_per_head: boolean;
   is_demo: boolean;
   row_version: number;
 }
+
+/** Interruttori buffet della struttura (§1-bis): ognuno attiva dei campi in più. */
+export type BuffetOptions = Pick<
+  Structure,
+  "buffet_min_display" | "buffet_learn_leftovers" | "buffet_trays" | "buffet_grams_per_head"
+>;
 
 export interface OnboardingState {
   path: "rapido" | "completo" | null;
@@ -199,6 +210,9 @@ export interface Recipe {
   active: boolean;
   /** «Preparazione di base»: si può usare come sotto-ricetta. */
   is_base?: boolean;
+  /** Buffet: porzioni per teglia e come si chiama («GN 1/1»). */
+  portions_per_tray?: number | null;
+  tray_label?: string;
   photo_url?: string | null;
   photo_updated_at?: string | null;
   /** Ricette che la usano come base. */
@@ -288,6 +302,8 @@ export interface CycleDish {
   recipe_name: string;
   serving: Serving;
   share_percent: Dec | null;
+  min_portions: number | null;
+  station: string;
   sort: number;
 }
 export interface CycleCourse {
@@ -296,6 +312,7 @@ export interface CycleCourse {
   service_type: ServiceType;
   course: Course;
   participation_percent: Dec;
+  grams_per_head?: Dec | null;
 }
 export interface MenuCycle {
   id: number;
@@ -313,6 +330,8 @@ export interface MenuCycle {
 export interface ServiceCourse {
   course: Course;
   participation_percent: Dec;
+  /** Buffet «grammi a testa»: grammi della portata per partecipante (vuoto = si usa la quota). */
+  grams_per_head?: Dec | null;
 }
 export interface ServiceDish {
   id: number;
@@ -325,6 +344,10 @@ export interface ServiceDish {
   serving: Serving;
   share_percent: Dec | null;
   confirmed_portions: number | null;
+  min_portions: number | null;
+  station: string;
+  /** Porzioni avanzate a fine servizio (opzione «Avanzi e quota proposta»). */
+  leftover_portions: Dec | null;
   notes: string;
   sort: number;
 }
@@ -371,7 +394,41 @@ export interface PlanDish {
   status: DishStatus;
   /** Formula delle porzioni dei piatti a buffet («Buffet: 80 partecipanti × 50% = 40 porzioni, …»); vuota per gli altri. */
   explanation?: string;
+  /** Quota proposta dagli avanzi (solo suggerimento) e servizi su cui si basa. */
+  suggested_share_percent?: Dec | null;
+  suggestion_basis?: SuggestionSample[];
   warnings: (string | PlanWarning)[];
+}
+export interface SuggestionSample {
+  date: string;
+  planned: number;
+  leftover: Dec;
+  participants: number;
+}
+/** GET plan/buffet-sheet/ */
+export interface BuffetSheetDish {
+  dish_id: number;
+  recipe_name: string;
+  course: Course;
+  portions: number;
+  portions_per_tray: number | null;
+  tray_label: string;
+  trays: number | null;
+  weight_g: string | null;
+  explanation: string;
+}
+export interface BuffetSheet {
+  date: string;
+  structure: string;
+  services: {
+    service_id: number;
+    service_type: ServiceType;
+    covers: number | null;
+    stations: { station: string; dishes: BuffetSheetDish[] }[];
+    total_weight_g: string | null;
+    weight_complete: boolean;
+    warnings: PlanWarning[];
+  }[];
 }
 export interface PlanServiceInfo {
   service_id: number;

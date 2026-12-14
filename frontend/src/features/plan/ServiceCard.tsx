@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { ChevronRight, Copy, CopyPlus, Ellipsis, Repeat, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { services as api } from "../../api/resources";
 import type {
@@ -8,6 +9,7 @@ import type {
   PlanDish,
   PlanServiceInfo,
   Recipe,
+  BuffetOptions,
   Service,
   ServiceDish,
   ServiceType,
@@ -27,10 +29,11 @@ import {
   FormError,
   SelectField,
   TextAreaField,
+  TextField,
   fieldError,
 } from "../../components/ui";
 import { useDirtyFlag, useSave, type SaveResult } from "../../hooks/save";
-import { formatDateLong } from "../../lib/dates";
+import { formatDateLong, formatDateShort, todayISO } from "../../lib/dates";
 import { plural } from "../../lib/plural";
 import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
 import {
@@ -38,6 +41,7 @@ import {
   COURSE_LABEL,
   COURSE_SINGULAR,
   BUFFET_SHARE_HINT,
+  NO_BUFFET_OPTIONS,
   MODE_HELP,
   MODE_LABEL,
   SERVICE_LABEL,
@@ -62,6 +66,8 @@ interface Props {
   recipes: Recipe[];
   canWrite: boolean;
   defaultMode: PlanningMode;
+  /** Opzioni buffet della struttura (campi in più nei piatti a buffet). */
+  buffet?: BuffetOptions;
 }
 
 function useRefresh(sid: number) {
@@ -153,6 +159,9 @@ export function ServiceCard(p: Props) {
       .sort((a, b) => a.sort - b.sort || a.id - b.id),
   })).filter((g) => g.dishes.length > 0);
   const participants = p.planService?.participants;
+  const buffet = p.buffet ?? NO_BUFFET_OPTIONS;
+  const hasBuffet =
+    service.planning_mode === "solo_buffet" || service.dishes.some((d) => d.serving === "buffet");
 
   return (
     <section className="pl-service" aria-label={title}>
@@ -189,6 +198,13 @@ export function ServiceCard(p: Props) {
         onSaved={refresh}
       />
       <WarningList warnings={p.planService?.warnings} />
+      {buffet.buffet_trays && hasBuffet && (
+        <div className="pl-actions">
+          <Link className="btn btn-secondary btn-sm" to={`/s/${sid}/pianifica/buffet?data=${date}`}>
+            Produzione buffet
+          </Link>
+        </div>
+      )}
 
       {byCourse.length === 0 && (
         <p className="pl-empty">Nessun piatto: aggiungine uno qui sotto.</p>
@@ -204,6 +220,7 @@ export function ServiceCard(p: Props) {
           participants={participants?.[course]}
           canWrite={canWrite}
           recipes={p.recipes}
+          buffet={buffet}
           onChanged={refresh}
         />
       ))}
@@ -213,6 +230,7 @@ export function ServiceCard(p: Props) {
         service={service}
         recipes={p.recipes}
         canWrite={canWrite}
+        stationLabel={!buffet.buffet_trays && p.defaultMode === "solo_buffet"}
         onAdded={refresh}
       />
 
@@ -421,6 +439,7 @@ function CourseSection({
   participants,
   canWrite,
   recipes,
+  buffet,
   onChanged,
 }: {
   sid: number;
@@ -431,6 +450,7 @@ function CourseSection({
   participants: number | null | undefined;
   canWrite: boolean;
   recipes: Recipe[];
+  buffet: BuffetOptions;
   onChanged: () => void;
 }) {
   const { save } = useSave();
@@ -439,6 +459,36 @@ function CourseSection({
   const [error, setError] = useState<unknown>(null);
   const dirty = parseDecimal(part) !== null && Number(parseDecimal(part)) !== Number(current);
   useDirtyFlag(`course-${service.id}-${course}`, dirty);
+
+  // Buffet «grammi a testa»: grammi della portata per partecipante.
+  const storedGrams = service.courses.find((c) => c.course === course)?.grams_per_head;
+  const [grams, setGrams] = useState(decimalToInput(storedGrams ?? null));
+  useEffect(() => setGrams(decimalToInput(storedGrams ?? null)), [storedGrams]);
+  const gramsParsed = grams.trim() === "" ? null : parseDecimal(grams);
+  const gramsDirty =
+    (grams.trim() === "" || gramsParsed !== null) &&
+    (gramsParsed === null ? null : Number(gramsParsed)) !==
+      (storedGrams == null ? null : Number(storedGrams));
+  useDirtyFlag(`course-grams-${service.id}-${course}`, gramsDirty);
+  const showGrams =
+    buffet.buffet_grams_per_head &&
+    (service.planning_mode === "solo_buffet" || dishes.some((d) => d.serving === "buffet"));
+  const saveGrams = async () => {
+    setError(null);
+    const all = [
+      ...service.courses.filter((c) => c.course !== course),
+      {
+        course,
+        participation_percent: parseDecimal(part) ?? current,
+        grams_per_head: gramsParsed,
+      },
+    ];
+    const settle = (r: SaveResult<unknown>) => {
+      if (r.ok) onChanged();
+      else setError(r.error);
+    };
+    settle(await save(() => api.putCourses(sid, service.id, all), settle));
+  };
 
   const alts = dishes.filter((d) => d.serving === "alternativa");
   const shareSum = alts.reduce(
@@ -495,7 +545,28 @@ function CourseSection({
           )}
         </div>
       </div>
-      {error != null && <FormError error={error} known={["participation_percent"]} />}
+      {showGrams && (
+        <div className="pl-part-edit pl-grams">
+          <DecimalField
+            label="Grammi a testa"
+            unit="g"
+            className="pl-part"
+            value={grams}
+            onChange={setGrams}
+            disabled={!canWrite}
+            error={fieldError(error, "grams_per_head")}
+            hint="Vuoto = si usa la quota di ogni piatto"
+          />
+          {gramsDirty && (
+            <Button size="sm" onClick={() => void saveGrams()}>
+              Salva g
+            </Button>
+          )}
+        </div>
+      )}
+      {error != null && (
+        <FormError error={error} known={["participation_percent", "grams_per_head"]} />
+      )}
       {localInconsistent && (
         <Banner tone="warn" role="status">
           Le percentuali delle alternative sommano a {formatNumber(shareSum)}% invece di 100%.
@@ -511,6 +582,7 @@ function CourseSection({
             plan={planDishes.get(d.id)}
             canWrite={canWrite}
             recipes={recipes}
+            buffet={buffet}
             onChanged={onChanged}
           />
         ))}
@@ -564,6 +636,7 @@ function DishRow({
   plan,
   canWrite,
   recipes,
+  buffet,
   onChanged,
 }: {
   sid: number;
@@ -572,6 +645,7 @@ function DishRow({
   plan: PlanDish | undefined;
   canWrite: boolean;
   recipes: Recipe[];
+  buffet: BuffetOptions;
   onChanged: () => void;
 }) {
   const { save } = useSave();
@@ -582,13 +656,26 @@ function DishRow({
   const [conf, setConf] = useState(
     dish.confirmed_portions === null ? "" : String(dish.confirmed_portions),
   );
+  const [minP, setMinP] = useState(dish.min_portions === null ? "" : String(dish.min_portions));
+  const [station, setStation] = useState(dish.station);
+  const [left, setLeft] = useState(decimalToInput(dish.leftover_portions));
   const [error, setError] = useState<unknown>(null);
   // Allinea i campi ai valori del server solo quando questi cambiano (es. dopo un salvataggio riuscito).
   useEffect(() => {
     setServing(dish.serving);
     setShare(decimalToInput(dish.share_percent));
     setConf(dish.confirmed_portions === null ? "" : String(dish.confirmed_portions));
-  }, [dish.serving, dish.share_percent, dish.confirmed_portions]);
+    setMinP(dish.min_portions === null ? "" : String(dish.min_portions));
+    setStation(dish.station);
+    setLeft(decimalToInput(dish.leftover_portions));
+  }, [
+    dish.serving,
+    dish.share_percent,
+    dish.confirmed_portions,
+    dish.min_portions,
+    dish.station,
+    dish.leftover_portions,
+  ]);
   const [confirmDel, setConfirmDel] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -598,10 +685,27 @@ function DishRow({
     conf.trim() === "" ? null : /^\d+$/.test(conf.trim()) ? Number(conf.trim()) : undefined;
   const sameNum = (x: string | null, y: string | null) =>
     (x === null && y === null) || (x !== null && y !== null && Number(x) === Number(y));
+  const minNum =
+    minP.trim() === "" ? null : /^\d+$/.test(minP.trim()) ? Number(minP.trim()) : undefined;
+  const leftNum = left.trim() === "" ? null : parseDecimal(left);
+  const isBuffet = solo || serving_ === "buffet";
+  const showMin = isBuffet && buffet.buffet_min_display;
+  const showStation = isBuffet && buffet.buffet_trays;
+  // Gli avanzi si registrano a servizio concluso (oggi o passato).
+  const showLeft =
+    (solo || dish.serving === "buffet") &&
+    buffet.buffet_learn_leftovers &&
+    service.date <= todayISO();
+  const minChanged = showMin && (minNum ?? null) !== dish.min_portions;
+  const stationChanged = showStation && station.trim() !== dish.station;
+  const leftChanged = showLeft && !sameNum(leftNum, dish.leftover_portions);
   const changed =
     (!solo && serving_ !== dish.serving) ||
     !sameNum(shareNum, dish.share_percent) ||
-    (!solo && (confNum ?? null) !== dish.confirmed_portions);
+    (!solo && (confNum ?? null) !== dish.confirmed_portions) ||
+    minChanged ||
+    stationChanged ||
+    leftChanged;
   useDirtyFlag(`dish-${dish.id}`, changed);
 
   const commit = async () => {
@@ -609,11 +713,18 @@ function DishRow({
     if (shareNum === null && share.trim() !== "")
       return setError(new Error("Percentuale non valida"));
     if (confNum === undefined) return setError(new Error("Inserisci un numero intero di porzioni"));
+    if (minNum === undefined)
+      return setError(new Error("Il minimo in esposizione è un numero intero"));
+    if (leftNum === null && left.trim() !== "") return setError(new Error("Avanzi non validi"));
     setBusy(true);
     setError(null);
     const body: Partial<ServiceDish> = solo
       ? { share_percent: shareNum }
       : { serving: serving_, share_percent: shareNum, confirmed_portions: confNum };
+    // I campi buffet si inviano solo se modificati: l'operatore può registrare gli avanzi ma non il resto.
+    if (minChanged) body.min_portions = minNum;
+    if (stationChanged) body.station = station.trim();
+    if (leftChanged) body.leftover_portions = leftNum;
     const settle = (r: SaveResult<unknown>) => {
       setBusy(false);
       if (r.ok) onChanged();
@@ -652,6 +763,8 @@ function DishRow({
           serving: dish.serving,
           share_percent: dish.share_percent,
           confirmed_portions: dish.confirmed_portions,
+          min_portions: dish.min_portions,
+          station: dish.station,
         });
         await api.removeDish(sid, service.id, dish.id);
       }, settle),
@@ -675,9 +788,9 @@ function DishRow({
   const editId = useId();
   const warns = plan?.warnings ?? [];
   const sharePart = dish.share_percent !== null ? ` ${formatNumber(dish.share_percent)}%` : "";
-  const isBuffet = solo || dish.serving === "buffet";
-  const serving = isBuffet
-    ? `Buffet${sharePart ? ` · quota${sharePart}` : ""}`
+  const isBuffetNow = solo || dish.serving === "buffet";
+  const serving = isBuffetNow
+    ? `Buffet${sharePart ? ` · quota${sharePart}` : ""}${dish.station ? ` · ${dish.station}` : ""}`
     : dish.serving === "alternativa"
       ? `Alternativa${sharePart}`
       : "Per tutti";
@@ -774,6 +887,36 @@ function DishRow({
                 onBlur={() => void commit()}
               />
             )}
+            {showMin && (
+              <DecimalField
+                integer
+                label="Minimo in esposizione"
+                hint="Porzioni minime sempre pronte sul buffet"
+                value={minP}
+                onChange={setMinP}
+                onBlur={() => void commit()}
+                disabled={!canWrite}
+              />
+            )}
+            {showStation && (
+              <TextField
+                label="Banco"
+                value={station}
+                maxLength={40}
+                onChange={(e) => setStation(e.target.value)}
+                onBlur={() => void commit()}
+                disabled={!canWrite}
+              />
+            )}
+            {showLeft && (
+              <DecimalField
+                label="Porzioni avanzate"
+                hint="A servizio finito: quante porzioni sono rimaste"
+                value={left}
+                onChange={setLeft}
+                onBlur={() => void commit()}
+              />
+            )}
             {!solo && serving_ !== "buffet" && (
               <DecimalField
                 integer
@@ -785,6 +928,30 @@ function DishRow({
             )}
           </div>
           {plan?.explanation && <p className="pd-explain">{plan.explanation}</p>}
+          {buffet.buffet_learn_leftovers &&
+            isBuffet &&
+            plan?.suggested_share_percent != null &&
+            Number(plan.suggested_share_percent) !== Number(shareNum ?? NaN) && (
+              <p className="pd-suggest">
+                <span
+                  title={(plan.suggestion_basis ?? [])
+                    .map(
+                      (b) =>
+                        `${formatDateShort(b.date)}: ${b.planned} pianificate, ${formatNumber(b.leftover)} avanzate su ${b.participants} partecipanti`,
+                    )
+                    .join("\n")}
+                >
+                  Proposta: <strong>{formatNumber(plan.suggested_share_percent)}%</strong> (media di{" "}
+                  {plural(plan.suggestion_basis?.length ?? 0, "servizio", "servizi")})
+                </span>
+                <Button
+                  size="sm"
+                  onClick={() => setShare(decimalToInput(plan.suggested_share_percent ?? null))}
+                >
+                  Usa
+                </Button>
+              </p>
+            )}
           {plan && (
             <p className="pd-detail">
               {plan.confirmed_portions != null && (
@@ -886,8 +1053,11 @@ function AddDish({
   service,
   recipes,
   canWrite,
+  stationLabel,
   onAdded,
 }: {
+  /** Struttura «solo buffet»: la portata del nuovo piatto si chiama «Banco». */
+  stationLabel?: boolean;
   sid: number;
   service: Service;
   recipes: Recipe[];
@@ -924,7 +1094,7 @@ function AddDish({
       <h3 className="pl-sechead">Aggiungi un piatto</h3>
       <div className="pl-group pl-add-rows">
         <SelectField
-          label="Portata"
+          label={stationLabel ? "Banco" : "Portata"}
           value={course}
           onChange={(e) => setCourse(e.target.value as Course)}
         >

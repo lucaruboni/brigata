@@ -15,7 +15,7 @@ import {
   FormError,
 } from "../../components/ui";
 import { SuggestRow, toChips } from "../../components/Suggestions";
-import { useRecipes } from "../../hooks/queries";
+import { useRecipes, useSettings } from "../../hooks/queries";
 import { useDirtyFlag, useSave } from "../../hooks/save";
 import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
 import { COURSES, COURSE_SINGULAR, UNITS } from "../../lib/labels";
@@ -44,6 +44,9 @@ interface FormState {
   name: string;
   category: Course;
   is_base: boolean;
+  /** Buffet: porzioni per teglia e nome della teglia (opzione «Banchi e teglie»). */
+  tray_per: string;
+  tray_label: string;
   reference_portions: string;
   approx: boolean;
   procedure: string;
@@ -73,6 +76,8 @@ function fromRecipe(
     name: r?.name ?? init?.name ?? "",
     category: r?.category ?? init?.category ?? "primo",
     is_base: r?.is_base ?? false,
+    tray_per: r?.portions_per_tray ? String(r.portions_per_tray) : "",
+    tray_label: r?.tray_label ?? "",
     reference_portions: ver ? decimalToInput(ver.reference_portions) : "10",
     approx: ver?.quantities_approximate ?? false,
     procedure: sanitizeHtml(ver?.procedure),
@@ -142,6 +147,7 @@ export function RecipeForm({
   );
   const [f, setF] = useState<FormState>(initial);
   const allRecipes = useRecipes(sid).data;
+  const showTrays = useSettings(sid).data?.buffet_trays === true;
   const [applyFuture, setApplyFuture] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -189,6 +195,11 @@ export function RecipeForm({
     setBusy(true);
     setError(null);
     const yq = f.is_base ? parseDecimal(f.yield_quantity) : null;
+    const perTray = /^\d+$/.test(f.tray_per.trim()) ? Number(f.tray_per.trim()) : null;
+    const trayInput =
+      showTrays || f.tray_per || f.tray_label
+        ? { portions_per_tray: perTray || null, tray_label: f.tray_label.trim() }
+        : {};
     const versionInput = {
       reference_portions: parseDecimal(f.reference_portions)!,
       quantities_approximate: f.approx,
@@ -213,6 +224,7 @@ export function RecipeForm({
             name: f.name.trim(),
             category: f.category,
             is_base: f.is_base,
+            ...trayInput,
             ...versionInput,
           }),
           updated_service_dishes: 0,
@@ -221,12 +233,15 @@ export function RecipeForm({
       if (
         f.name.trim() !== recipe.name ||
         f.category !== recipe.category ||
-        f.is_base !== (recipe.is_base ?? false)
+        f.is_base !== (recipe.is_base ?? false) ||
+        f.tray_per !== initial.tray_per ||
+        f.tray_label !== initial.tray_label
       ) {
         current = await recipes.update(sid, recipe.id, {
           name: f.name.trim(),
           category: f.category,
           is_base: f.is_base,
+          ...trayInput,
         });
       }
       if (versionKey(f) === versionKey(initial))
@@ -263,6 +278,8 @@ export function RecipeForm({
           "name",
           "category",
           "is_base",
+          "portions_per_tray",
+          "tray_label",
           "reference_portions",
           "quantities_approximate",
           "procedure",
@@ -314,6 +331,27 @@ export function RecipeForm({
             disabled={readOnly}
             onChange={(v) => set("is_base", v)}
           />
+          {showTrays && (
+            <>
+              <DecimalField
+                integer
+                label="Porzioni per teglia"
+                value={f.tray_per}
+                disabled={readOnly}
+                onChange={(v) => set("tray_per", v)}
+                error={fieldError(error, "portions_per_tray")}
+                hint="Buffet: quante porzioni stanno in una teglia o vaschetta."
+              />
+              <TextField
+                label="Teglia"
+                value={f.tray_label}
+                disabled={readOnly}
+                onChange={(e) => set("tray_label", e.target.value)}
+                error={fieldError(error, "tray_label")}
+                hint="Es. GN 1/1, GN 1/2."
+              />
+            </>
+          )}
         </div>
       </section>
 

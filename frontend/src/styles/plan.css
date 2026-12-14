@@ -537,6 +537,18 @@
   font-size: 13px;
   color: var(--label-2);
 }
+.plan .pd-suggest {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: 0;
+  padding: var(--s2) 14px;
+  font-size: 13px;
+  color: var(--label);
+}
+.plan .pl-grams {
+  padding: 0 14px var(--s2);
+}
 .plan .pd-explain {
   margin: 0;
   padding: var(--s2) 14px;
@@ -1256,4 +1268,20 @@
 }
 .plan .pl-empty-card > * + * {
   border-top: 0;
+}
+
+/* Scheda «Produzione buffet» */
+.bs-service {
+  margin-bottom: var(--s5);
+}
+.bs-station-name {
+  margin: var(--s4) 0 var(--s2);
+  font-size: 15px;
+  font-weight: 600;
+  border-top: 2px solid var(--label);
+  padding-top: var(--s2);
+}
+.bs-station .table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

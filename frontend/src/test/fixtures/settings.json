@@ -4,12 +4,19 @@
   "timezone": "Europe/Rome",
   "language": "it",
   "services": ["pranzo", "cena"],
-  "usual_covers": { "cena": 60, "pranzo": 40 },
+  "usual_covers": {
+    "cena": 60,
+    "pranzo": 40
+  },
   "default_margin_percent": "5.00",
   "default_planning_mode": "misto",
   "covers_known_when": "La mattina stessa",
   "guests_choose_in_advance": "in_parte",
   "quantities_confirmed_when": "Il giorno prima",
   "is_demo": true,
-  "row_version": 2
+  "row_version": 2,
+  "buffet_min_display": false,
+  "buffet_learn_leftovers": false,
+  "buffet_trays": false,
+  "buffet_grams_per_head": false
 }
