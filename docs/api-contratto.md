@@ -251,7 +251,7 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 
 `MenuCycle`: `{id, name, kind: "giornaliero"|"settimanale"|"8"|"15"|"personalizzato", length_days, start_date, notes, active, row_version, dishes: [CycleDish], courses: [CycleCourse]}`
 `CycleDish`: `{id, day_index, service_type, course, recipe, recipe_name, serving: "alternativa"|"tutti"|"buffet", share_percent|null, min_portions|null, station, sort}`
-`CycleCourse`: `{id, day_index, service_type, course, participation_percent, grams_per_head|null}`
+`CycleCourse`: `{id, day_index, service_type, course, participation_percent, grams_per_head|null}` (`PUT cycles/{id}/courses/` come per i servizi: `grams_per_head` cambia solo se presente)
 
 - CRUD su `cycles/`; nested: `cycles/{id}/dishes/` (CRUD), `cycles/{id}/courses/` (PUT upsert lista).
 - `GET cycles/{id}/day-for/?date=2027-01-01` → `{day_index}`.

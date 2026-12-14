@@ -11,6 +11,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   non chiedono quantità confermate. Nuova modalità di servizio e predefinita della struttura **Solo buffet**: ogni
   piatto è calcolato come buffet. Il «Perché» mostra la formula (es. «Buffet: 80 partecipanti × 50% = 40 porzioni,
   + margine 5% = 42»). Regole in `docs/calcolo-fabbisogni.md` §1-bis.
+- **Opzioni buffet per struttura** (Impostazioni → Buffet, tutte spente di default): *minimo in esposizione* per
+  piatto, *grammi a testa* per portata (porzioni dal peso della porzione della ricetta), *avanzi e quota proposta*
+  (porzioni avanzate registrate a servizio concluso; quota proposta = media degli ultimi 5 servizi, solo suggerimento
+  con «Usa»), *banchi e teglie* (banco per piatto, porzioni per teglia nella ricetta, scheda «Produzione buffet» a
+  schermo e in PDF). I menu ciclici copiano banco, minimo e grammi a testa. Nuovi avvisi `buffet_shares_over_100` e
+  `buffet_portion_weight_missing`. Migrazioni `core`, `menus`, `recipes` 0003.
 - PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
   l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
 - Catalogo comune ampliato da 245 a 1621 ingredienti (dataset v1.1.0: 603 voci nuove tra tagli di carne, pesce,

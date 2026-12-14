@@ -58,3 +58,6 @@ cancellare build e worktree finiti.
 - Nessun invio automatico ai fornitori; nessun nome degli ospiti; nessuna certificazione su allergeni.
 - Commit con l'email noreply del proprietario; mai push forzati su `main`; CI verde prima dell'integrazione.
 - Dopo ogni build del frontend, riavviare gunicorn di prova (WhiteNoise indicizza i file all'avvio).
+- Buffet: i piatti `serving=buffet` (o ogni piatto in `solo_buffet`) sono sempre stimati; le opzioni extra (minimo in
+  esposizione, grammi a testa, avanzi/quota proposta, banchi e teglie) sono interruttori per struttura, spenti di default;
+  la quota proposta dagli avanzi è solo un suggerimento, mai applicata da sola (`calcolo-fabbisogni.md` §1-bis).

@@ -128,3 +128,111 @@ test("solo buffet: tutti i piatti calcolati a buffet, in Pianifica resta solo la
   const { row: patate } = await openIngredient(page, "Patate gialle");
   await expect(patate).toContainText("Da acquistare 22 kg = 22 confezioni");
 });
+
+test("opzioni buffet: minimo in esposizione, quota proposta dagli avanzi e scheda Produzione buffet", async ({
+  page,
+}) => {
+  const api = new Api(page);
+  const { sid } = await api.registerAndCreateStructure("Hotel Buffet Opzioni");
+  const w = await seedBuffetWorld(api, sid);
+  const base = `/api/s/${sid}`;
+
+  // le opzioni si accendono dalle Impostazioni (sezione Buffet): qui si verifica la sezione, poi si usa l'API
+  await page.goto(`/s/${sid}/impostazioni`);
+  const group = page.getByRole("group", { name: "Buffet" });
+  await expect(group.getByRole("checkbox")).toHaveCount(4);
+  await group.getByRole("checkbox", { name: /Minimo in esposizione/ }).check();
+  await group.getByRole("checkbox", { name: /Avanzi e quota proposta/ }).check();
+  await group.getByRole("checkbox", { name: /Banchi e teglie/ }).check();
+  await page.getByRole("button", { name: "Salva impostazioni" }).click();
+  await expect(page.getByRole("button", { name: "Salva impostazioni" })).toBeDisabled();
+  const settings = await api.get(`${base}/settings/`);
+  expect([settings.buffet_min_display, settings.buffet_learn_leftovers, settings.buffet_trays]).toEqual([
+    true,
+    true,
+    true,
+  ]);
+  expect(settings.buffet_grams_per_head).toBe(false);
+
+  await api.patch(`${base}/recipes/${w.patate.id}/`, { portions_per_tray: 15, tray_label: "GN 1/1" });
+
+  // tre servizi passati: 100 partecipanti, quota 50% → 50 porzioni; avanzi 10, 20, 30 → quota proposta 30%
+  for (const [i, left] of [[3, "10"], [2, "20"], [1, "30"]] as const) {
+    const past = await api.post(`${base}/services/`, {
+      date: isoDate(-i),
+      service_type: "cena",
+      covers: 100,
+      planning_mode: "stima",
+    });
+    const d = await api.post(`${base}/services/${past.id}/dishes/`, {
+      course: "contorno",
+      recipe: w.patate.id,
+      serving: "buffet",
+      share_percent: "50",
+    });
+    await api.patch(`${base}/services/${past.id}/dishes/${d.id}/`, { leftover_portions: left });
+  }
+
+  const date = isoDate(4);
+  const service = await api.post(`${base}/services/`, {
+    date,
+    service_type: "cena",
+    covers: 80,
+    planning_mode: "stima",
+    margin_percent: "5",
+  });
+  await api.post(`${base}/services/${service.id}/dishes/`, {
+    course: "contorno",
+    recipe: w.patate.id,
+    serving: "buffet",
+    share_percent: "10",
+    min_portions: 30,
+    station: "Banco caldo",
+  });
+
+  await page.goto(`/s/${sid}/pianifica?data=${date}&servizio=cena&periodo=giorno`);
+  const menu = page.getByRole("region", { name: "Menu del giorno" });
+  await menu.getByRole("button", { name: /Patate al forno/ }).click();
+  // 80 × 10% = 8, +5% = 9: il minimo (30) prevale
+  await expect(menu.getByLabel("Minimo in esposizione")).toHaveValue("30");
+  await expect(menu.getByLabel("Banco")).toHaveValue("Banco caldo");
+  await expect(menu.getByText(/minimo in esposizione 30 → 30/)).toBeVisible();
+  // il servizio è in futuro: gli avanzi non si registrano
+  await expect(menu.getByLabel("Porzioni avanzate")).toHaveCount(0);
+  // la quota proposta è solo un suggerimento: «Usa» la mette nel campo, il salvataggio resta a chi la conferma
+  await expect(menu.getByText(/Proposta:/)).toContainText("30%");
+  await expect(menu.getByText(/Proposta:/)).toContainText("media di 3 servizi");
+  await menu.getByRole("button", { name: "Usa" }).click();
+  await expect(menu.getByLabel("Quota ospiti")).toHaveValue("30");
+  expect((await api.get(`${base}/services/?date_from=${date}&date_to=${date}`))[0].dishes[0].share_percent).toBe("10.00");
+  await menu.getByRole("button", { name: "Salva piatto" }).click();
+  await expect(menu.getByRole("button", { name: "Salva piatto" })).toHaveCount(0);
+
+  // 80 × 30% = 24, +5% = 26: ancora sotto il minimo → 30 porzioni × 200 g = 6 kg
+  const { row } = await openIngredient(page, "Patate gialle");
+  await expect(row).toContainText("Da acquistare 6 kg = 6 confezioni");
+
+  // scheda Produzione buffet: banco, porzioni, teglie (30 / 15 = 2) e peso
+  await page.goto(`/s/${sid}/pianifica?data=${date}&servizio=cena&periodo=giorno`);
+  await page.getByRole("link", { name: "Produzione buffet" }).click();
+  await expect(page).toHaveURL(/pianifica\/buffet\?data=/);
+  const station = page.getByRole("group", { name: "Banco caldo" });
+  const dishRow = station.getByRole("row", { name: /Patate al forno/ });
+  await expect(dishRow).toContainText("30");
+  await expect(dishRow).toContainText("2 GN 1/1");
+  await expect(dishRow).toContainText("6 kg");
+  const pdf = await page.request.get(`${base}/plan/buffet-sheet/pdf/?date=${date}`);
+  expect(pdf.ok()).toBeTruthy();
+  expect(pdf.headers()["content-type"]).toContain("application/pdf");
+
+  // a servizio concluso gli avanzi si registrano dal piatto
+  await page.goto(`/s/${sid}/pianifica?data=${isoDate(-1)}&servizio=cena&periodo=giorno`);
+  const past = page.getByRole("region", { name: "Menu del giorno" });
+  await past.getByRole("button", { name: /Patate al forno/ }).click();
+  await expect(past.getByLabel("Porzioni avanzate")).toHaveValue("30");
+  await past.getByLabel("Porzioni avanzate").fill("25");
+  await past.getByRole("button", { name: "Salva piatto" }).click();
+  await expect(past.getByRole("button", { name: "Salva piatto" })).toHaveCount(0);
+  const saved = await api.get(`${base}/services/?date_from=${isoDate(-1)}&date_to=${isoDate(-1)}`);
+  expect(saved[0].dishes[0].leftover_portions).toBe("25.00");
+});

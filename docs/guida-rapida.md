@@ -61,6 +61,18 @@ Per ogni servizio inserisci i **coperti**. Quando ci sono piatti alternativi (du
   stima, anche nel servizio a «Scelta anticipata»: non chiede quantità confermate. Se tutto il servizio è un buffet
   scegli la modalità **Solo buffet** (in «Calcolo e note»): ogni piatto mostra solo la quota.
 
+- **Opzioni buffet** (Impostazioni → Buffet, ognuna si accende solo se ti serve):
+  - *Minimo in esposizione*: per un piatto a buffet indichi le porzioni che devono esserci almeno; il calcolo non
+    scende sotto (8 porzioni + margine = 9, minimo 30 → **30**).
+  - *Grammi a testa*: per una portata indichi i grammi per ospite (es. 150 g di contorni); le porzioni si calcolano dal
+    peso della porzione scritto nella ricetta (le righe in g/kg). Se il peso non si può calcolare, vale la quota.
+  - *Avanzi e quota proposta*: a servizio finito scrivi le porzioni avanzate. L'app propone la quota dei servizi
+    successivi (media degli ultimi 5): la vedi nel piatto con «Usa»; **non cambia mai nulla da sola**.
+  - *Banchi e teglie*: assegni un banco a ogni piatto, indichi nella ricetta quante porzioni stanno in una teglia
+    e da Pianifica apri la scheda **Produzione buffet** (banco → piatto → porzioni, teglie, peso) da stampare o
+    scaricare in PDF. Non riporta indicazioni sugli allergeni.
+  Se la modalità predefinita è «Solo buffet» i piatti nuovi nascono a buffet e restano solo i campi del buffet.
+
 Il **margine** (es. 10%) aumenta le porzioni per prudenza e arrotonda per eccesso: 40 porzioni con margine 10% → **44**.
 
 ## 7. Leggere i fabbisogni
