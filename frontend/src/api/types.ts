@@ -201,6 +201,8 @@ export interface RecipeVersion {
   /** Resa calcolata dalle righe (sola lettura). */
   yield_computed?: YieldValue | null;
   yield_is_computed?: boolean;
+  /** Provenienza scritta dal sistema (es. «Copiata da «Hotel» il 14/12/2026»); sola lettura. */
+  note?: string;
   created_at: string;
   lines: RecipeLine[];
 }

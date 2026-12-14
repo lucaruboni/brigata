@@ -135,6 +135,7 @@ ricettario»**: è uno spazio solo tuo con Ricette, Ingredienti e Menu ciclici (
   già una ricetta con lo stesso nome, scegli se usarla, aggiungere una nuova versione o creare una copia.
 - **Salva nel mio ricettario**: lo stesso nel verso opposto, dalle Ricette di un albergo in cui sei amministratore o
   responsabile cucina. **Importa dal mio ricettario** dall'albergo fa il percorso inverso scegliendo le ricette lì.
+- Le ricette copiate mostrano sotto il titolo una riga grigia «Copiata da … il …» (anche nello storico delle versioni).
 - L'albergo riceve una **copia**: modificarla non cambia il tuo ricettario e viceversa. Se te ne vai, la copia resta
   all'albergo (puoi eliminarla prima, se sei amministratore o responsabile cucina).
 

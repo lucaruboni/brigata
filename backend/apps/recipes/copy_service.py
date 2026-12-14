@@ -481,6 +481,7 @@ def _create_recipes(
                 "yield_quantity": version.yield_quantity,
                 "yield_unit": version.yield_unit,
                 "procedure": version.procedure,
+                "note": note,  # scritta di nuovo: la nota della sorgente non si copia
                 "lines": lines,
             },
             user,
@@ -509,7 +510,7 @@ def _line(ln: RecipeLine, **target: Any) -> dict[str, Any]:
 
 
 def _record_note(plan: CopyPlan, user: User, recipe: Recipe, rp: RecipePlan, note: str) -> None:
-    """La provenienza resta nella cronologia della ricetta (la versione non ha un campo nota)."""
+    """La provenienza è anche nella cronologia della ricetta (oltre che nella nota della versione)."""
     action = "create" if rp.action == COPIA else "new_version"
     ChangeEvent.objects.create(
         structure=plan.dest,

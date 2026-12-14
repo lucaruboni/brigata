@@ -31,6 +31,7 @@ def create_version(recipe: Recipe, data: dict[str, Any], user: AbstractBaseUser 
             yield_quantity=data.get("yield_quantity"),
             yield_unit=data.get("yield_unit") if data.get("yield_quantity") is not None else None,
             procedure=normalize_procedure(data.get("procedure", data.get("prep_notes", "")))[:PROCEDURE_MAX_CHARS],
+            note=str(data.get("note", ""))[:300],
             created_by=user if user is not None and user.is_authenticated else None,
         )
         RecipeLine.objects.bulk_create(

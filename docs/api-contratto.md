@@ -98,7 +98,7 @@ target_name}], ingredients: {matched: n, created: [{name, matched_by: null}], ma
 matched_by: "catalogo"|"nome"|"sinonimo"}]}, photos: n, warnings: [str], totals: {recipes_created, versions_added,
 cycles}}`. In anteprima `target_id` è l'id esistente (o `null` per le copie); dopo la copia contiene gli id creati.
 Audit nella destinazione: evento `copy_from` con soli conteggi; ogni ricetta creata/versionata ha un evento
-«Copiata da «<sorgente>» il <data>».
+«Copiata da «<sorgente>» il <data>» e la stessa frase nella `note` della versione creata.
 
 ## Catalogo struttura — `/api/s/{sid}/`
 
@@ -167,9 +167,13 @@ Le preparazioni di base (pasta frolla, fondo bruno…) sono ricette normali con 
  "procedure": "<p>Stendere la <strong>frolla</strong>.</p><ol><li>Cuocere</li></ol>",
  "yield_quantity": "1000.0000", "yield_unit": "g",
  "yield_computed": {"quantity": "750", "unit": "g"}, "yield_is_computed": false,
+ "note": "Copiata da «Ricettario di Anna» il 14/12/2026",
  "created_at": "2026-12-12T10:00:00Z", "lines": [RecipeLine]}
 ```
 - `procedure`: HTML ripulito dal server (vedi sotto). `prep_notes` non è più restituito.
+- `note`: **sola lettura**, provenienza scritta dal sistema (max 300 caratteri; `""` di norma). La scrive solo la copia fra
+  strutture («Copiata da «<sorgente>» il <data>» sulla versione 1 della copia o sulla nuova versione di `nuova_versione`);
+  le versioni create dall'utente e le importazioni la lasciano vuota e la richiesta non la accetta.
 - `yield_quantity` / `yield_unit`: resa **dichiarata** di una dose (`g|kg|ml|l|pz`), sempre insieme o entrambi `null`.
 - `yield_computed`: `{quantity, unit}` oppure `null`. Se la resa non è dichiarata è la somma delle righe quando tutte
   sono pesi (in g) o tutte volumi (in ml); `null` se ci sono pezzi, dosi o righe non quantificate. Se la resa è dichiarata

@@ -789,6 +789,48 @@ def test_provenance_is_recorded_per_recipe(kit):
     assert event.summary.startswith("Copiata da «Ricettario di Anna Rossi» il ")
 
 
+def test_version_note_records_provenance_and_is_written_fresh(kit):
+    # la versione sorgente ha già una nota (es. una copia di una copia): non si ripete alla lettera
+    kit.base.current_version.note = "Copiata da «Altro albergo» il 01/01/2020"
+    kit.base.current_version.save()
+    assert kit.tart.current_version.note == ""
+    post(kit, recipes=[kit.tart.pk])
+    tart = Recipe.objects.get(structure=kit.hotel, name="Crostata alla confettura")
+    base = Recipe.objects.get(structure=kit.hotel, name="Pasta frolla")
+    for copied in (tart, base):
+        note = copied.current_version.note
+        assert note.startswith("Copiata da «Ricettario di Anna Rossi» il ") and "Altro albergo" not in note
+    # la sorgente non cambia
+    kit.base.current_version.refresh_from_db()
+    assert kit.base.current_version.note == "Copiata da «Altro albergo» il 01/01/2020"
+    # l'API espone la nota nella versione corrente e nello storico
+    r = kit.c.get(f"/api/s/{kit.hotel.pk}/recipes/{tart.pk}/")
+    assert r.data["current_version"]["note"] == tart.current_version.note
+    versions = kit.c.get(f"/api/s/{kit.hotel.pk}/recipes/{tart.pk}/versions/").data
+    assert versions[0]["note"] == tart.current_version.note
+
+
+def test_version_note_on_new_version_conflict_and_not_writable(kit):
+    existing = add_recipe(kit.hotel, "Pasta frolla", [(f.make_ingredient(kit.hotel, "Margarina"), "1", "g")], base=True)
+    post(kit, recipes=[kit.base.pk], conflicts={str(kit.base.pk): "nuova_versione"})
+    existing.refresh_from_db()
+    assert existing.versions.get(number=1).note == ""
+    assert existing.current_version.number == 2
+    assert existing.current_version.note.startswith("Copiata da «Ricettario di Anna Rossi» il ")
+    # una nuova versione scritta a mano non eredita né accetta la nota
+    sale = f.make_ingredient(kit.hotel, "Sale")
+    body = {
+        "reference_portions": "8",
+        "quantities_approximate": False,
+        "note": "Scritta da me",
+        "lines": [{"ingredient": sale.pk, "quantity": "5", "unit": "g"}],
+    }
+    r = kit.c.post(f"/api/s/{kit.hotel.pk}/recipes/{existing.pk}/versions/", body, format="json")
+    assert r.status_code == 201, r.data
+    existing.refresh_from_db()
+    assert existing.current_version.number == 3 and existing.current_version.note == ""
+
+
 def test_events_endpoint_shows_copy_in_destination(kit):
     post(kit, recipes=[kit.base.pk])
     r = kit.c.get(f"/api/s/{kit.hotel.pk}/events/")

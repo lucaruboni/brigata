@@ -68,7 +68,11 @@ export function RecipeDetailPage() {
                   <Badge>versione {q.data.current_version.number}</Badge>
                 </>
               }
-            />
+            >
+              {q.data.current_version.note ? (
+                <p className="muted rec-note">{q.data.current_version.note}</p>
+              ) : null}
+            </PageHeader>
             <ReadOnlyNotice />
             {info && (
               <Banner tone="ok" role="status">
@@ -126,6 +130,7 @@ export function RecipeDetailPage() {
                             </>
                           }
                         >
+                          {v.note ? <p className="muted rec-note">{v.note}</p> : null}
                           <p className="muted">
                             {formatNumber(v.reference_portions)}{" "}
                             {pluralWord(Number(v.reference_portions), "porzione", "porzioni")}

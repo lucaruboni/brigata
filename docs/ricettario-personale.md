@@ -55,7 +55,7 @@ Unico servizio, nei due sensi (personale → albergo, albergo → personale, e a
 - `recipes` e `cycles` sono gli id nella sorgente. Le **preparazioni di base** usate (anche a più livelli) e le
   ricette dei menu ciclici selezionati sono incluse automaticamente.
 - Si copia solo la **versione corrente** di ogni ricetta, come versione 1 della copia, con nota
-  «Copiata da <sorgente> il <data>». Righe, quantità, note, procedimento, resa, `is_base`, categoria, porzioni di
+  (`RecipeVersion.note`) «Copiata da «<sorgente>» il <data>». Righe, quantità, note, procedimento, resa, `is_base`, categoria, porzioni di
   riferimento e **foto** (file duplicato) sono copiati.
 - **Ingredienti**: nella destinazione si cerca, nell'ordine, lo stesso `catalog_code`, poi lo stesso nome
   normalizzato, poi un sinonimo. Se non c'è, si crea copiando nome, categoria (per nome; se manca, nessuna),
@@ -108,9 +108,11 @@ pagamenti nell'app.
 - **Filtro centrale**: lista di ammessi in `StructureRolePermission` (`personal_allowed` sulla vista, azioni escluse in
   `personal_blocked_actions`); elenco completo in `api-contratto.md`. `supplier-categories/` resta aperto perché
   classifica gli ingredienti; `cycles/{id}/apply/` è chiuso (genera servizi); `settings/` accetta solo nome, fuso e lingua.
-- **Nota «Copiata da…»**: la versione di ricetta non ha un campo nota e non si sono create migrazioni; la provenienza
-  è nella cronologia (evento della ricetta «Copiata da «<sorgente>» il <data>»). Se serve vederla sulla scheda,
-  basta un campo `note` su `RecipeVersion` (migrazione del coordinatore).
+- **Nota «Copiata da…»**: la versione di ricetta ha un campo `note` (max 300 caratteri, migrazione `recipes` 0004),
+  scritto dal sistema e sola lettura nell'API. La copia scrive «Copiata da «<sorgente>» il <data>» sulla versione 1
+  della ricetta copiata e sulla nuova versione di `nuova_versione`; la nota della versione sorgente non si copia (si
+  scrive sempre quella nuova). Resta anche l'evento nella cronologia della ricetta. L'interfaccia la mostra come riga
+  grigia sotto il titolo della scheda e nello storico delle versioni.
 - **Campi copiati**: tutti i campi semplici di `Recipe`, `MenuCycle`, `CycleDish`, `CycleCourse` (esclusi id,
   relazioni, date automatiche, `row_version`, foto) passano da soli: i campi aggiunti in futuro (es. buffet) si
   copiano senza modifiche al servizio. Per gli ingredienti l'elenco è esplicito (niente note interne).

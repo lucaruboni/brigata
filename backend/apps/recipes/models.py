@@ -91,6 +91,8 @@ class RecipeVersion(models.Model):
     yield_unit = models.CharField(max_length=4, choices=Unit.choices, null=True, blank=True)
     # HTML ristretto (p, br, strong, em, u, ul, ol, li, h3), sempre sanificato lato server.
     procedure = models.TextField(blank=True)
+    # Provenienza (es. «Copiata da «Hotel» il 14/12/2026»): scritta dal sistema, mai dall'utente.
+    note = models.CharField("nota", max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
 

@@ -25,6 +25,13 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   ricettario» e «Importa dal mio ricettario». Le basi usate si aggiungono da sole, gli ingredienti si riconoscono per
   codice catalogo, nome o sinonimo (altrimenti si creano, mai prodotti né prezzi), conflitti di nome con scelta per
   riga (usa quella esistente, nuova versione, copia), foto duplicate, una sola transazione, `Idempotency-Key`.
+- **Importazione CSV delle ricette**: colonne facoltative `porzioni_teglia` ed `etichetta_teglia` (teglie per la scheda
+  «Produzione buffet»), validate; il modello CSV le contiene e la scheda PDF da stampare ha i campi «Per il buffet».
+- **Demo con buffet**: l'ambiente dimostrativo comprende una colazione a buffet («Solo buffet») con quote, minimo in
+  esposizione, banchi, grammi a testa per i dessert e teglie nelle ricette, con le opzioni buffet già accese.
+- **Provenienza delle ricette copiate**: la versione ha una `note` in sola lettura («Copiata da «<sorgente>» il <data>»)
+  scritta dalla copia fra strutture; compare come riga grigia sotto il titolo della ricetta e nello storico delle
+  versioni. Migrazione `recipes` 0004.
 - PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
   l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
 - Catalogo comune ampliato da 245 a 1621 ingredienti (dataset v1.1.0: 603 voci nuove tra tagli di carne, pesce,

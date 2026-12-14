@@ -95,9 +95,11 @@ class RecipeVersionSerializer(serializers.ModelSerializer[RecipeVersion]):
             "yield_unit",
             "yield_computed",
             "yield_is_computed",
+            "note",
             "created_at",
             "lines",
         )
+        read_only_fields = ("note",)
 
     def get_yield_computed(self, obj: RecipeVersion) -> dict[str, str] | None:
         computed = _yield_computed(obj)
