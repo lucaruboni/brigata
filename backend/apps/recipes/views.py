@@ -53,6 +53,7 @@ class RecipeViewSet(BaseViewSet):
     )
     serializer_class = RecipeSerializer
     audit_entity = "recipe"
+    personal_allowed = True
     protected_message = (
         "La ricetta è usata in menu o servizi, oppure come preparazione di base in altre ricette, "
         "e non può essere eliminata. Disattivala invece."

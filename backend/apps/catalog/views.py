@@ -35,6 +35,7 @@ class SupplierCategoryViewSet(BaseViewSet):
     queryset = SupplierCategory.objects.all()
     serializer_class = SupplierCategorySerializer
     audit_entity = "supplier_category"
+    personal_allowed = True  # classificano gli ingredienti anche nel ricettario personale
     protected_message = "La categoria è in uso."
 
 
@@ -66,6 +67,7 @@ class IngredientViewSet(BaseViewSet):
     )
     serializer_class = IngredientSerializer
     audit_entity = "ingredient"
+    personal_allowed = True
     protected_message = "L'ingrediente è usato in ricette o prodotti e non può essere eliminato. Disattivalo invece."
 
     def get_queryset(self) -> QuerySet[Any]:

@@ -53,6 +53,8 @@ class CycleViewSet(BaseViewSet):
     )
     serializer_class = CycleSerializer
     audit_entity = "cycle"
+    personal_allowed = True
+    personal_blocked_actions = ("apply",)  # i servizi non esistono nel ricettario personale
     action_roles: ClassVar[dict[str, frozenset[str]]] = {}
     protected_message = "Il ciclo è in uso e non può essere eliminato."
 
@@ -127,6 +129,7 @@ class CycleDishViewSet(ChildViewSet):
     parent_kwarg = "cycle_id"
     parent_field = "cycle"
     audit_entity = "cycle_dish"
+    personal_allowed = True
 
 
 class ServiceViewSet(BaseViewSet):
