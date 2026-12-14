@@ -210,6 +210,8 @@ SPECTACULAR_SETTINGS = {
         "UnitEnum": "apps.core.units.Unit",
         "RecipeLineUnitEnum": "apps.recipes.models.LINE_UNIT_CHOICES",
         "PlanningModeEnum": "apps.core.models.PlanningMode",
+        "StructureKindEnum": "apps.core.models.StructureKind",
+        "CycleKindEnum": "apps.menus.models.CycleKind",
     },
 }
 

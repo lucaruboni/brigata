@@ -58,6 +58,13 @@ cancellare build e worktree finiti.
 - Nessun invio automatico ai fornitori; nessun nome degli ospiti; nessuna certificazione su allergeni.
 - Commit con l'email noreply del proprietario; mai push forzati su `main`; CI verde prima dell'integrazione.
 - Dopo ogni build del frontend, riavviare gunicorn di prova (WhiteNoise indicizza i file all'avvio).
+- Prima di ogni push, oltre a test e lint, eseguire anche il controllo di produzione che fa la CI (pytest non lo copre):
+  `cd backend && DJANGO_DEBUG=0 DJANGO_SECRET_KEY=solo-controllo-locale-0123456789abcdefghijklmnopqrstuvwxyz
+  DJANGO_ALLOWED_HOSTS=brigata.example.org DJANGO_HSTS_SECONDS=31536000 .venv/bin/python manage.py check --deploy
+  --fail-level WARNING`. Due campi con lo stesso nome e scelte diverse (es. `kind`) richiedono una voce in
+  `SPECTACULAR_SETTINGS["ENUM_NAME_OVERRIDES"]`.
+- Con la macchina carica (più agenti che eseguono test insieme) alcuni test Vitest possono superare i 5 s: prima di
+  considerarli rotti, rieseguire il solo file.
 - Buffet: i piatti `serving=buffet` (o ogni piatto in `solo_buffet`) sono sempre stimati; le opzioni extra (minimo in
   esposizione, grammi a testa, avanzi/quota proposta, banchi e teglie) sono interruttori per struttura, spenti di default;
   la quota proposta dagli avanzi è solo un suggerimento, mai applicata da sola (`calcolo-fabbisogni.md` §1-bis).
