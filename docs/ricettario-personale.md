@@ -1,4 +1,4 @@
-# Ricettario personale dello chef e «Porta in un nuovo albergo» (specifica v0.1)
+# Ricettario personale dello chef e «Porta in un nuovo albergo» (specifica v0.2)
 
 Decisione del proprietario del prodotto (2026-12-12): lo chef cambia spesso albergo (anche a ogni stagione) e
 deve poter portare con sé ricette, preparazioni di base e menu ciclici, senza rifarli da zero. Fornitori,
@@ -101,3 +101,27 @@ Unico servizio, nei due sensi (personale → albergo, albergo → personale, e a
 
 Sincronizzazione automatica fra copie, condivisione del ricettario fra chef, ricettari a pagamento già compilati,
 pagamenti nell'app.
+
+## 7. Scelte fatte in implementazione (dove la specifica lasciava aperto)
+
+- **Percorso**: `POST /api/me/ricettario-personale/` (anche `/api/auth/me/ricettario-personale/`, accanto a `auth/me/`).
+- **Filtro centrale**: lista di ammessi in `StructureRolePermission` (`personal_allowed` sulla vista, azioni escluse in
+  `personal_blocked_actions`); elenco completo in `api-contratto.md`. `supplier-categories/` resta aperto perché
+  classifica gli ingredienti; `cycles/{id}/apply/` è chiuso (genera servizi); `settings/` accetta solo nome, fuso e lingua.
+- **Nota «Copiata da…»**: la versione di ricetta non ha un campo nota e non si sono create migrazioni; la provenienza
+  è nella cronologia (evento della ricetta «Copiata da «<sorgente>» il <data>»). Se serve vederla sulla scheda,
+  basta un campo `note` su `RecipeVersion` (migrazione del coordinatore).
+- **Campi copiati**: tutti i campi semplici di `Recipe`, `MenuCycle`, `CycleDish`, `CycleCourse` (esclusi id,
+  relazioni, date automatiche, `row_version`, foto) passano da soli: i campi aggiunti in futuro (es. buffet) si
+  copiano senza modifiche al servizio. Per gli ingredienti l'elenco è esplicito (niente note interne).
+- **Sinonimi**: un ingrediente sorgente corrisponde se il suo nome è un sinonimo di un ingrediente della destinazione, o
+  se un suo sinonimo coincide con il nome di un ingrediente della destinazione. Gli ingredienti trovati non si modificano.
+- **Categoria dell'ingrediente creato**: per nome (senza distinzione di maiuscole) fra le categorie della destinazione; mai
+  create nuove categorie.
+- **`nuova_versione`**: foto copiata solo se la ricetta esistente non ne ha; i servizi già pianificati restano sulla
+  versione precedente. Se la nuova versione creerebbe un ciclo o oltre 5 livelli di basi → 400 con il percorso.
+- **Doppioni nella sorgente** (due ricette con lo stesso nome): la seconda diventa sempre «(copia)».
+- **Ruolo nella sorgente**: operatore → 403 (la sorgente esiste per lui, quindi non 404).
+- **Menu ciclici nell'interfaccia**: «Porta in un albergo» e «Salva nel mio ricettario» anche dal dettaglio di un
+  menu ciclico; «Importa dal mio ricettario» permette di scegliere anche i menu.
+- **Sezioni**: nel ricettario personale l'interfaccia reindirizza alle Ricette se si apre una sezione non disponibile.
