@@ -16,7 +16,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .api import BaseViewSet
-from .models import ChangeEvent, Membership, Role, Structure
+from .exceptions import CodedError
+from .models import ChangeEvent, Membership, Role, Structure, StructureKind
 from .params import require_dict
 from .serializers import (
     ADMIN_ONLY_FIELDS,
@@ -82,6 +83,7 @@ class DemoStructureView(APIView):
 class StructureScopedAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated, StructureRolePermission]
     write_roles = MANAGE_ROLES
+    personal_allowed = False  # ricettario personale: vedi StructureRolePermission
 
     @property
     def structure(self) -> Structure:
@@ -90,6 +92,8 @@ class StructureScopedAPIView(APIView):
 
 @extend_schema(request=StructureSerializer, responses=StructureSerializer)
 class SettingsView(StructureScopedAPIView):
+    personal_allowed = True
+
     def get(self, request: Request, sid: int) -> Response:
         return Response(StructureSerializer(self.structure).data)
 
@@ -98,7 +102,12 @@ class SettingsView(StructureScopedAPIView):
         payload = {k: v for k, v in require_dict(request.data).items() if k != "row_version"}
         if role != Role.ADMIN and any(k in ADMIN_ONLY_FIELDS for k in payload):
             raise PermissionDenied("Solo l'amministratore può modificare nome, fuso orario e lingua.")
-        unknown = [k for k in payload if k not in (*KITCHEN_FIELDS, *ADMIN_ONLY_FIELDS)]
+        allowed = (
+            ADMIN_ONLY_FIELDS
+            if self.structure.kind == StructureKind.PERSONALE
+            else (*KITCHEN_FIELDS, *ADMIN_ONLY_FIELDS)
+        )
+        unknown = [k for k in payload if k not in allowed]
         if unknown:
             raise ValidationError({k: ["Campo non modificabile."] for k in unknown})
         with transaction.atomic():
@@ -142,6 +151,7 @@ class OnboardingView(StructureScopedAPIView):
 
 
 class MembershipViewSet(BaseViewSet):
+    personal_allowed = True
     serializer_class = MembershipSerializer
     queryset = Membership.objects.select_related("user").order_by("user__email", "id")
     write_roles = ADMIN_ROLES
@@ -149,6 +159,13 @@ class MembershipViewSet(BaseViewSet):
     # Aggiungere membri per email rivela se un indirizzo è registrato: limitiamo la frequenza.
     throttle_scope = "members"
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        if self.structure.kind == StructureKind.PERSONALE:
+            raise CodedError(
+                "Il ricettario personale è solo tuo: non si possono invitare altre persone.", "personal_structure"
+            )
+        return super().create(request, *args, **kwargs)
 
     def _other_admins_exist(self, membership: Membership) -> bool:
         return (
@@ -179,6 +196,7 @@ class MembershipViewSet(BaseViewSet):
 
 
 class EventViewSet(BaseViewSet):
+    personal_allowed = True
     serializer_class = ChangeEventSerializer
     queryset = ChangeEvent.objects.select_related("user")
     http_method_names = ["get", "head", "options"]
@@ -194,6 +212,8 @@ class EventViewSet(BaseViewSet):
 @extend_schema(responses={(200, "application/json"): dict})
 class ExportView(StructureScopedAPIView):
     """JSON completo dei dati della struttura (solo amministratore)."""
+
+    personal_allowed = True
 
     def get(self, request: Request, sid: int) -> HttpResponse:
         if request.membership.role not in ADMIN_ROLES:  # type: ignore[attr-defined]

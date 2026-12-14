@@ -26,6 +26,12 @@ MAX_XML_PART = 60 * 1024 * 1024
 MAX_IMAGE_PART = 30 * 1024 * 1024
 # Somma massima delle immagini lette davvero (le intestazioni ZIP possono dichiarare meno del reale).
 MAX_IMAGES_TOTAL = 300 * 1024 * 1024
+# Limiti sulla struttura XML. Il tempo e la memoria dipendono dal NUMERO di elementi, non dai byte: un
+# document.xml di 12 MB di «<w:p/>» (18 KB zippati) occupava oltre 1 GB. Un ricettario reale di 400 ricette ha
+# poche centinaia di migliaia di elementi.
+MAX_ELEMENTS = 1_000_000
+MAX_PARAGRAPHS = 200_000
+MAX_XML_DEPTH = 100
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -134,10 +140,25 @@ def _read_part(zf: zipfile.ZipFile, name: str, limit: int) -> bytes | None:
 
 
 def _parse_xml(data: bytes, label: str) -> Element:
+    """Legge l'XML con defusedxml (niente DTD né entità) e con limiti di elementi e di profondità."""
+    count = depth = 0
+    root: Element | None = None
     try:
-        return SafeET.fromstring(data, forbid_dtd=True)
+        for event, el in SafeET.iterparse(io.BytesIO(data), events=("start", "end"), forbid_dtd=True):
+            if event == "start":
+                count += 1
+                depth += 1
+                if root is None:
+                    root = el
+                if count > MAX_ELEMENTS or depth > MAX_XML_DEPTH:
+                    raise DocxError(f"Il file Word è troppo complesso ({label}: troppi elementi o troppo annidati).")
+            else:
+                depth -= 1
     except (SafeET.ParseError, DefusedXmlException, ValueError) as exc:
         raise DocxError(f"Il file Word non è valido ({label} illeggibile).") from exc
+    if root is None:
+        raise DocxError(f"Il file Word non è valido ({label} illeggibile).")
+    return root
 
 
 def _styles(zf: zipfile.ZipFile) -> dict[str, str]:
@@ -203,10 +224,14 @@ class _Reader:
     def __init__(self, styles: dict[str, str], numbering: dict[tuple[str, int], str]) -> None:
         self.styles = styles
         self.numbering = numbering
+        self.paragraphs = 0
 
     # -- paragrafi ---------------------------------------------------------------------------------------------
     def paragraph(self, p: Element) -> list[BodyItem]:
         """Un paragrafo, spezzato dove contiene interruzioni di pagina (si restituiscono più elementi)."""
+        self.paragraphs += 1
+        if self.paragraphs > MAX_PARAGRAPHS:
+            raise DocxError("Il file Word è troppo complesso (troppi paragrafi).")
         out: list[BodyItem] = []
         cur = self._new_paragraph(p)
         if cur.page_break_before:

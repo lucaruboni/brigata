@@ -52,7 +52,8 @@ export const useIngredients = (sid: number, q = "") =>
 export const useProducts = (
   sid: number,
   p: { supplier?: number; ingredient?: number; q?: string } = {},
-) => useQuery({ queryKey: keys.products(sid, p), queryFn: () => products.list(sid, p) });
+  enabled = true,
+) => useQuery({ queryKey: keys.products(sid, p), queryFn: () => products.list(sid, p), enabled });
 export const useRecipes = (sid: number) =>
   useQuery({ queryKey: keys.recipes(sid), queryFn: () => recipes.list(sid) });
 export const useCycles = (sid: number) =>

@@ -53,6 +53,7 @@ class RecipeViewSet(BaseViewSet):
     )
     serializer_class = RecipeSerializer
     audit_entity = "recipe"
+    personal_allowed = True
     protected_message = (
         "La ricetta è usata in menu o servizi, oppure come preparazione di base in altre ricette, "
         "e non può essere eliminata. Disattivala invece."
@@ -210,7 +211,13 @@ class RecipeViewSet(BaseViewSet):
             (200, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"): OpenApiTypes.BINARY,
         },
     )
-    @action(detail=False, methods=["get"], url_path="ricettario", renderer_classes=RICETTARIO_RENDERERS)
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="ricettario",
+        renderer_classes=RICETTARIO_RENDERERS,
+        throttle_scope="heavy",
+    )
     def ricettario(self, request: Request, sid: int) -> HttpResponse:
         params = request.query_params
         fmt = params.get("formato", "pdf")
@@ -317,7 +324,13 @@ class RecipeViewSet(BaseViewSet):
         parameters=[OpenApiParameter("dry_run", OpenApiTypes.BOOL)],
         responses=_IMPORT_SCHEMA,
     )
-    @action(detail=False, methods=["post"], url_path="import-docx", parser_classes=[MultiPartParser])
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="import-docx",
+        parser_classes=[MultiPartParser],
+        throttle_scope="heavy",
+    )
     def import_docx(self, request: Request, sid: int) -> Response:
         upload = request.FILES.get("file")
         if upload is None:
@@ -352,7 +365,13 @@ class RecipeViewSet(BaseViewSet):
         parameters=[OpenApiParameter("dry_run", OpenApiTypes.BOOL)],
         responses=_IMPORT_SCHEMA,
     )
-    @action(detail=False, methods=["post"], url_path="import-csv", parser_classes=[MultiPartParser])
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="import-csv",
+        parser_classes=[MultiPartParser],
+        throttle_scope="heavy",
+    )
     def import_csv(self, request: Request, sid: int) -> Response:
         upload = request.FILES.get("file")
         if upload is None:

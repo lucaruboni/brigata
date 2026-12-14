@@ -19,7 +19,7 @@ from rest_framework import permissions, serializers, viewsets
 from rest_framework.request import Request
 
 from .exceptions import ConflictError
-from .models import ChangeEvent, Membership, Role, Structure
+from .models import ChangeEvent, Membership, Role, Structure, StructureKind
 
 READ_ROLES = frozenset({Role.ADMIN, Role.CHEF, Role.OPERATORE})
 MANAGE_ROLES = frozenset({Role.ADMIN, Role.CHEF})
@@ -41,7 +41,15 @@ def get_membership(request: Request, structure_id: Any) -> Membership:
 
 
 class StructureRolePermission(permissions.BasePermission):
-    """Lettura: tutti i membri. Scrittura: i ruoli in view.write_roles (default admin+chef)."""
+    """Lettura: tutti i membri. Scrittura: i ruoli in view.write_roles (default admin+chef).
+
+    Ricettario personale (``Structure.kind = personale``): vale una lista di **ammessi**. Una vista è raggiungibile
+    in un ricettario personale solo se dichiara ``personal_allowed = True`` (ricette, ingredienti, menu ciclici,
+    impostazioni, membri, eventi, esportazione, copia); le singole azioni escluse stanno in
+    ``personal_blocked_actions``. Tutto il resto (fornitori, prodotti, servizi, piano, ordini, ricezioni,
+    conteggi, onboarding) risponde 404 come una risorsa inesistente. Una vista nuova è quindi chiusa per
+    impostazione predefinita nel ricettario personale.
+    """
 
     message = "Il tuo ruolo non consente questa operazione."
 
@@ -49,12 +57,20 @@ class StructureRolePermission(permissions.BasePermission):
         membership = get_membership(request, view.kwargs.get("sid"))
         request.membership = membership  # type: ignore[attr-defined]
         request.structure = membership.structure  # type: ignore[attr-defined]
+        if membership.structure.kind == StructureKind.PERSONALE and not personal_view_allowed(view):
+            raise Http404
         if request.method in permissions.SAFE_METHODS:
             return membership.role in READ_ROLES
         action = getattr(view, "action", None)
         action_roles = getattr(view, "action_roles", {}) or {}
         allowed = action_roles.get(action, getattr(view, "write_roles", MANAGE_ROLES))
         return membership.role in allowed
+
+
+def personal_view_allowed(view: Any) -> bool:
+    if not getattr(view, "personal_allowed", False):
+        return False
+    return getattr(view, "action", None) not in getattr(view, "personal_blocked_actions", ())
 
 
 class ScopedRelatedField(serializers.PrimaryKeyRelatedField):
@@ -87,6 +103,9 @@ class StructureScopedViewSet(viewsets.ModelViewSet):
     # Percorso del campo struttura sul modello (es. "service__structure" per modelli figli).
     structure_path: ClassVar[str] = "structure"
     audit_entity: ClassVar[str] = ""
+    # Ricettario personale: vedi StructureRolePermission.
+    personal_allowed: ClassVar[bool] = False
+    personal_blocked_actions: ClassVar[tuple[str, ...]] = ()
 
     @property
     def structure(self) -> Structure:

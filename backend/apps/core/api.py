@@ -31,6 +31,8 @@ class BaseViewSet(StructureScopedViewSet):
     """Aggiunge: eliminazione sicura (record in uso -> 400) e aggiornamento con blocco di riga."""
 
     protected_message: ClassVar[str] = "L'elemento è in uso e non può essere eliminato. Disattivalo invece."
+    # Ambito del limite di frequenza (ScopedRateThrottle); le azioni costose lo impostano con @action(throttle_scope=…).
+    throttle_scope: ClassVar[str | None] = None
 
     def perform_destroy(self, instance: models.Model) -> None:
         try:

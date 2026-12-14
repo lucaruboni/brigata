@@ -122,6 +122,20 @@ Se la stessa merce serve a due servizi, viene usata una volta sola, dal primo se
   riconnettiti e controlla.
 - Se tocchi due volte "Conferma" o "Registra ricezione" con rete lenta, l'app evita i duplicati.
 
+## 10-bis. Il mio ricettario (se cambi albergo)
+
+Le ricette sono tue, i fornitori sono dell'albergo. Dal nome della struttura in alto scegli **«Crea il mio
+ricettario»**: è uno spazio solo tuo con Ricette, Ingredienti e Menu ciclici (niente fornitori, ordini o scorte).
+
+- **Porta in un albergo**: in *Il mio ricettario* → Ricette, tocca **Seleziona**, scegli le ricette (o «Seleziona
+  tutte»), poi **Porta in un albergo**. Vedi un'anteprima: le preparazioni di base usate si aggiungono da sole, gli
+  ingredienti già presenti nell'albergo vengono riconosciuti (gli altri si creano, senza prodotti né prezzi) e, se esiste
+  già una ricetta con lo stesso nome, scegli se usarla, aggiungere una nuova versione o creare una copia.
+- **Salva nel mio ricettario**: lo stesso nel verso opposto, dalle Ricette di un albergo in cui sei amministratore o
+  responsabile cucina. **Importa dal mio ricettario** dall'albergo fa il percorso inverso scegliendo le ricette lì.
+- L'albergo riceve una **copia**: modificarla non cambia il tuo ricettario e viceversa. Se te ne vai, la copia resta
+  all'albergo (puoi eliminarla prima, se sei amministratore o responsabile cucina).
+
 ## 11. Installare l'app e altre impostazioni
 
 **Installa l'app** mostra come aggiungere Brigata alla schermata Home (dettagli in `docs/installazione-pwa.md`).

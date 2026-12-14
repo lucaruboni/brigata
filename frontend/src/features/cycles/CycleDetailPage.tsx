@@ -11,6 +11,7 @@ import { keys, useCycles, useRecipes, useSettings } from "../../hooks/queries";
 import { useSave } from "../../hooks/save";
 import { formatDateShort, todayISO } from "../../lib/dates";
 import { SERVICE_TYPES, buffetOptions } from "../../lib/labels";
+import { BringToHotelButton, SaveToPersonalButton } from "../copy/CopyActions";
 import { ApplyCycleDialog } from "../plan/ServiceDialogs";
 import { CycleDialog } from "./CycleForm";
 import { CycleGrid } from "./CycleGrid";
@@ -18,7 +19,8 @@ import { KINDS } from "./kinds";
 import { plural } from "../../lib/plural";
 
 export function CycleDetailPage() {
-  const { sid, canWrite } = useStructure();
+  const { sid, canWrite, structure } = useStructure();
+  const personal = structure.kind === "personale";
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -55,9 +57,30 @@ export function CycleDetailPage() {
                   <Button disabled={!canWrite} onClick={() => setDialog("edit")}>
                     Modifica
                   </Button>
-                  <Button variant="primary" disabled={!canWrite} onClick={() => setDialog("apply")}>
-                    Applica alle date
-                  </Button>
+                  {personal ? (
+                    <BringToHotelButton
+                      from={{ sid, name: structure.name }}
+                      recipeIds={[]}
+                      cycleIds={[cycle.id]}
+                    />
+                  ) : (
+                    <>
+                      <Button
+                        variant="primary"
+                        disabled={!canWrite}
+                        onClick={() => setDialog("apply")}
+                      >
+                        Applica alle date
+                      </Button>
+                      {canWrite && (
+                        <SaveToPersonalButton
+                          from={{ sid, name: structure.name }}
+                          recipeIds={[]}
+                          cycleIds={[cycle.id]}
+                        />
+                      )}
+                    </>
+                  )}
                 </>
               }
             >
@@ -76,14 +99,16 @@ export function CycleDetailPage() {
               {cycle.notes && <p>{cycle.notes}</p>}
             </PageHeader>
             <ReadOnlyNotice />
-            <Banner tone="info">
-              <span>
-                <strong>Modificare il ciclo non cambia le date già generate.</strong> Per
-                aggiornarle usa «Applica alle date» con «Rigenera quelli non modificati a mano»: i
-                servizi modificati a mano (eccezioni) e quelli con ordini confermati non vengono
-                toccati.
-              </span>
-            </Banner>
+            {!personal && (
+              <Banner tone="info">
+                <span>
+                  <strong>Modificare il ciclo non cambia le date già generate.</strong> Per
+                  aggiornarle usa «Applica alle date» con «Rigenera quelli non modificati a mano»: i
+                  servizi modificati a mano (eccezioni) e quelli con ordini confermati non vengono
+                  toccati.
+                </span>
+              </Banner>
+            )}
             {error && <Banner tone="err">{error}</Banner>}
             <CycleGrid
               sid={sid}

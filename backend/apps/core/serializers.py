@@ -54,6 +54,7 @@ class StructureSerializer(serializers.ModelSerializer[Structure]):
         fields = (
             "id",
             "name",
+            "kind",
             "timezone",
             "language",
             "services",
@@ -70,7 +71,7 @@ class StructureSerializer(serializers.ModelSerializer[Structure]):
             "is_demo",
             "row_version",
         )
-        read_only_fields = ("id", "is_demo", "row_version")
+        read_only_fields = ("id", "kind", "is_demo", "row_version")
 
     def validate_name(self, value: str) -> str:
         value = value.strip()

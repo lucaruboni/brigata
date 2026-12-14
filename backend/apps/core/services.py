@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from django.contrib.auth.models import User
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from apps.catalog.models import DEFAULT_SUPPLIER_CATEGORIES, SupplierCategory
 
-from .models import ChangeEvent, Membership, Role, Structure
+from .models import ChangeEvent, Membership, Role, Structure, StructureKind
 
 DEFAULT_SERVICES = ["pranzo", "cena"]
 
@@ -32,3 +32,29 @@ def create_structure(user: User, *, name: str, **fields: Any) -> Structure:
         summary=f"Struttura creata: {structure.name}"[:300],
     )
     return structure
+
+
+def personal_ricettario_name(user: User) -> str:
+    return f"Ricettario di {user.first_name.strip() or user.email}"[:200]
+
+
+def get_or_create_personal_structure(user: User) -> tuple[Structure, bool]:
+    """Ricettario personale dello chef: una sola struttura per utente, l'utente ne è l'unico membro (admin).
+
+    Idempotente: se esiste la restituisce. Le categorie servono a classificare gli ingredienti (nessun fornitore).
+    """
+    existing = Structure.objects.filter(personal_owner=user, kind=StructureKind.PERSONALE).first()
+    if existing is not None:
+        return existing, False
+    try:
+        with transaction.atomic():
+            structure = create_structure(
+                user,
+                name=personal_ricettario_name(user),
+                kind=StructureKind.PERSONALE,
+                personal_owner=user,
+                services=[],
+            )
+    except IntegrityError:  # richiesta concorrente: l'altra ha vinto
+        return Structure.objects.get(personal_owner=user), False
+    return structure, True

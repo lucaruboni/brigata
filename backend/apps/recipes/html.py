@@ -17,6 +17,13 @@ import nh3
 ALLOWED_TAGS = {"p", "br", "strong", "em", "u", "ul", "ol", "li", "h3"}
 _ALIASES = {"b": "strong", "i": "em", "h1": "h3", "h2": "h3", "h4": "h3", "h5": "h3", "h6": "h3", "div": "p"}
 _SPACES = re.compile(r"\s+")
+# Caratteri di controllo non ammessi in XML 1.0 (né nei testi di Word): fanno fallire l'esportazione in .docx.
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def xml_safe(text: str) -> str:
+    """Toglie i caratteri di controllo (tranne tab, a capo) che XML/Word non accettano."""
+    return _CONTROL.sub("", text or "")
 
 
 def _canonical_tags(html: str) -> str:
@@ -32,7 +39,7 @@ def _canonical_tags(html: str) -> str:
 def sanitize(html: str) -> str:
     """HTML ristretto e sicuro. Idempotente."""
     cleaned = nh3.clean(
-        _canonical_tags(html or ""),
+        _canonical_tags(xml_safe(html or "")),
         tags=ALLOWED_TAGS,
         attributes={},
         strip_comments=True,

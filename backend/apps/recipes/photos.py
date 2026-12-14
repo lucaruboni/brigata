@@ -93,6 +93,33 @@ def set_photo(recipe: Recipe, raw: bytes) -> None:
         delete_photo_files(old, recipe.photo.storage)
 
 
+def copy_photo(source: Recipe, target: Recipe) -> str | None:
+    """Duplica il file della foto (e la miniatura) di ``source`` su ``target``, che ne ha uno proprio.
+
+    Restituisce il nome del file creato (per poterlo ripulire se l'operazione viene annullata) o None se
+    ``source`` non ha foto o il file non è leggibile. Il file originale non viene toccato.
+    """
+    if not source.photo:
+        return None
+    try:
+        raw = _read(str(source.photo.name), source.photo.storage)
+    except OSError:
+        return None
+    target.photo.save("foto.jpg", ContentFile(raw), save=False)
+    thumb = read_photo(source, thumb=True)
+    if thumb is not None:
+        storage = target.photo.storage
+        name = thumb_name(str(target.photo.name))
+        if storage.exists(name):
+            storage.delete(name)
+        storage.save(name, ContentFile(thumb))
+    else:
+        _save_thumb(target, raw)
+    target.photo_updated_at = timezone.now()
+    target.save(update_fields=["photo", "photo_updated_at"])
+    return str(target.photo.name)
+
+
 def clear_photo(recipe: Recipe) -> None:
     if recipe.photo:
         delete_photo_files(str(recipe.photo.name), recipe.photo.storage)

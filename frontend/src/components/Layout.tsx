@@ -67,6 +67,12 @@ const INGREDIENTI: NavDef = { to: "ingredienti", label: "Ingredienti", icon: Car
 const FORNITORI: NavDef = { to: "fornitori", label: "Fornitori", icon: Store };
 const IMPOSTAZIONI: NavDef = { to: "impostazioni", label: "Impostazioni", icon: Settings };
 
+/** Ricettario personale: solo ricette, ingredienti, menu ciclici (e le impostazioni). */
+const NAV_PERSONAL: NavDef[] = [RICETTE, INGREDIENTI, CICLI];
+/** Sezioni raggiungibili nel ricettario personale (le altre non esistono: l'API risponde 404). */
+export const PERSONAL_SECTIONS = ["ricette", "ingredienti", "cicli", "impostazioni"] as const;
+export const isPersonal = (s: { kind?: string } | undefined | null) => s?.kind === "personale";
+
 /** Rail laterale (tablet e desktop): tutte le sezioni. */
 const NAV_WIDE: NavDef[] = [PIANIFICA, ORDINI, RICETTE, INGREDIENTI, FORNITORI, SCORTE, CICLI];
 /** Tab bar (telefono): le quattro sezioni di ogni giorno + «Altro». */
@@ -123,18 +129,23 @@ function useLogout() {
   };
 }
 
-function StructureSwitcher({ sid }: { sid: number | null }) {
+export function StructureSwitcher({ sid }: { sid: number | null }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const current = user?.memberships.find((m) => m.structure.id === sid);
   if (!user || !current) return null;
-  const many = user.memberships.length > 1;
+  const personal = user.memberships.find((m) => isPersonal(m.structure));
+  const hotels = user.memberships.filter((m) => !isPersonal(m.structure));
+  // Anche con una sola struttura il selettore serve se manca il ricettario personale («Crea il mio ricettario»).
+  const many = user.memberships.length > 1 || !personal;
   return (
     <div className={`switcher ${many ? "" : "static"}`}>
       <span className="switcher-icon" aria-hidden="true">
         <Building2 size={18} strokeWidth={2.2} />
       </span>
-      <span className="switcher-name">{current.structure.name}</span>
+      <span className="switcher-name">
+        {isPersonal(current.structure) ? "Il mio ricettario" : current.structure.name}
+      </span>
       {many && (
         <>
           <ChevronDown size={16} strokeWidth={2.4} className="switcher-chev" aria-hidden="true" />
@@ -144,17 +155,32 @@ function StructureSwitcher({ sid }: { sid: number | null }) {
           <select
             id="struct-select"
             value={sid ?? ""}
-            onChange={(e) =>
-              navigate(e.target.value === "nuova" ? "/nuova" : `/s/${e.target.value}/pianifica`)
-            }
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "nuova") navigate("/nuova");
+              else if (v === "mio") navigate("/mio-ricettario");
+              else {
+                const m = user.memberships.find((x) => String(x.structure.id) === v);
+                navigate(`/s/${v}/${isPersonal(m?.structure) ? "ricette" : "pianifica"}`);
+              }
+            }}
           >
-            {user.memberships.map((m) => (
-              <option key={m.structure.id} value={m.structure.id}>
-                {m.structure.name}
-                {m.structure.is_demo ? " (DEMO)" : ""}
-              </option>
-            ))}
-            <option value="nuova">+ Nuova cucina o demo…</option>
+            <optgroup label="Il mio ricettario">
+              {personal ? (
+                <option value={personal.structure.id}>Il mio ricettario</option>
+              ) : (
+                <option value="mio">Crea il mio ricettario (ti segue in ogni albergo)</option>
+              )}
+            </optgroup>
+            <optgroup label="Alberghi e cucine">
+              {hotels.map((m) => (
+                <option key={m.structure.id} value={m.structure.id}>
+                  {m.structure.name}
+                  {m.structure.is_demo ? " (DEMO)" : ""}
+                </option>
+              ))}
+              <option value="nuova">+ Nuova cucina o demo…</option>
+            </optgroup>
           </select>
         </>
       )}
@@ -257,6 +283,8 @@ function MainNav({ sid, wide }: { sid: number; wide: boolean }) {
   const { user } = useAuth();
   const logout = useLogout();
   const current = user?.memberships.find((m) => m.structure.id === sid);
+  const personal = isPersonal(current?.structure);
+  const navMore = personal ? [IMPOSTAZIONI] : NAV_MORE;
   useEffect(() => setMore(false), [loc.pathname]);
 
   if (wide) {
@@ -266,17 +294,17 @@ function MainNav({ sid, wide }: { sid: number; wide: boolean }) {
           <img src="/favicon.svg" alt="" width={40} height={40} />
           <span>Brigata</span>
         </Link>
-        <NavItems items={NAV_WIDE} sid={sid} />
+        <NavItems items={personal ? NAV_PERSONAL : NAV_WIDE} sid={sid} />
         <span className="rail-sep" />
         <NavItems items={[IMPOSTAZIONI]} sid={sid} />
       </nav>
     );
   }
-  const moreActive = NAV_MORE.some((n) => loc.pathname.startsWith(`/s/${sid}/${n.to}`));
+  const moreActive = navMore.some((n) => loc.pathname.startsWith(`/s/${sid}/${n.to}`));
   return (
     <>
       <nav className="tabbar" aria-label="Navigazione principale">
-        <NavItems items={NAV_TABS} sid={sid} />
+        <NavItems items={personal ? NAV_PERSONAL : NAV_TABS} sid={sid} />
         <button
           type="button"
           className={`nav-item${moreActive ? " active" : ""}`}
@@ -292,7 +320,7 @@ function MainNav({ sid, wide }: { sid: number; wide: boolean }) {
         <Sheet title="Altro" onClose={() => setMore(false)}>
           <div className="stack">
             <ul className="list">
-              {NAV_MORE.map(({ to, label, icon }) => (
+              {navMore.map(({ to, label, icon }) => (
                 <ListItem key={to} to={`/s/${sid}/${to}`} title={label} icon={icon} chevron />
               ))}
             </ul>
@@ -304,7 +332,8 @@ function MainNav({ sid, wide }: { sid: number; wide: boolean }) {
             </div>
             {current && (
               <p className="field-hint" style={{ margin: 0 }}>
-                Cucina attiva: {current.structure.name}. Per cambiarla usa il nome in alto.
+                {personal ? "Ricettario attivo" : "Cucina attiva"}: {current.structure.name}. Per
+                cambiarla usa il nome in alto.
               </p>
             )}
             <Button icon={LogOut} variant="danger" block onClick={() => void logout()}>
@@ -379,6 +408,7 @@ export function StructureLayout() {
   const { sid: raw } = useParams();
   const sid = Number(raw);
   const membership = user?.memberships.find((m) => m.structure.id === sid);
+  const { pathname } = useLocation();
   const value = useMemo<StructureCtx | null>(
     () =>
       membership
@@ -402,11 +432,25 @@ export function StructureLayout() {
       </div>
     );
   }
+  // Nel ricettario personale esistono solo ricette, ingredienti, menu ciclici e impostazioni.
+  if (isPersonal(value.structure)) {
+    const section = pathname.split("/")[3] ?? "";
+    if (section && !(PERSONAL_SECTIONS as readonly string[]).includes(section))
+      return <Navigate to={`/s/${sid}/ricette`} replace />;
+  }
   return (
     <StructureContext.Provider value={value}>
       <Outlet />
     </StructureContext.Provider>
   );
+}
+
+/** Pagina iniziale di una struttura: Pianifica per un albergo, Ricette per il ricettario personale. */
+export function StructureIndex() {
+  const { user } = useAuth();
+  const { sid } = useParams();
+  const m = user?.memberships.find((x) => String(x.structure.id) === sid);
+  return <Navigate to={isPersonal(m?.structure) ? "ricette" : "pianifica"} replace />;
 }
 
 /** Messaggio standard per azioni riservate ad admin/chef. */

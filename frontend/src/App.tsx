@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
-import { AppShell, RequireAuth, StructureLayout } from "./components/Layout";
+import { Link, Route, Routes } from "react-router-dom";
+import { AppShell, RequireAuth, StructureIndex, StructureLayout } from "./components/Layout";
 import { Spinner } from "./components/ui";
 
 const lz = <K extends string>(loader: () => Promise<Record<K, React.ComponentType>>, name: K) =>
@@ -35,6 +35,10 @@ const IngredientsPage = lz(
 );
 const StockPage = lz(() => import("./features/stock/StockPage"), "StockPage");
 const SettingsPage = lz(() => import("./features/settings/SettingsPage"), "SettingsPage");
+const PersonalCreatePage = lz(
+  () => import("./features/copy/PersonalCreatePage"),
+  "PersonalCreatePage",
+);
 const InstallPage = lz(() => import("./features/install/InstallPage"), "InstallPage");
 
 function NotFound() {
@@ -61,8 +65,9 @@ export function App() {
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="nuova" element={<HomePage />} />
+            <Route path="mio-ricettario" element={<PersonalCreatePage />} />
             <Route path="s/:sid" element={<StructureLayout />}>
-              <Route index element={<Navigate to="pianifica" replace />} />
+              <Route index element={<StructureIndex />} />
               <Route path="benvenuto" element={<OnboardingPage />} />
               <Route path="pianifica" element={<PlanPage />} />
               <Route path="pianifica/riepilogo" element={<NeedsPdfPage />} />

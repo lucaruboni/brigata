@@ -20,8 +20,11 @@ export function HomePage() {
 
   if (!user) return null;
   if (user.memberships.length > 0 && !creating && location.pathname !== "/nuova") {
-    const first = user.memberships[0];
-    return <Navigate to={`/s/${first.structure.id}/pianifica`} replace />;
+    // Si apre il primo albergo; il ricettario personale solo se è l'unica struttura.
+    const first =
+      user.memberships.find((m) => m.structure.kind !== "personale") ?? user.memberships[0];
+    const section = first.structure.kind === "personale" ? "ricette" : "pianifica";
+    return <Navigate to={`/s/${first.structure.id}/${section}`} replace />;
   }
 
   const create = async () => {

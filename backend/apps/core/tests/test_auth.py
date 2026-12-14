@@ -59,8 +59,9 @@ def test_me_lists_memberships(world):
     r = world.c_chef.get("/api/auth/me/")
     assert r.status_code == 200
     assert r.data["memberships"] == [
-        {"structure": {"id": world.a.pk, "name": "Hotel A", "is_demo": False}, "role": "chef"}
+        {"structure": {"id": world.a.pk, "name": "Hotel A", "is_demo": False, "kind": "albergo"}, "role": "chef"}
     ]
+    assert r.data["personal_structure"] is None
 
 
 def test_csrf_endpoint_sets_cookie(api):
@@ -91,7 +92,7 @@ def test_password_reset_flow(api):
     assert r.status_code == 204
     assert len(mail.outbox) == 1
     body = mail.outbox[0].body
-    match = re.search(r"/reimposta-password\?uid=([^&\s]+)&token=([^\s]+)", body)
+    match = re.search(r"/reimposta-password[?#]uid=([^&\s]+)&token=([^\s]+)", body)
     assert match
     uid, token = match.groups()
     weak = api.post(
