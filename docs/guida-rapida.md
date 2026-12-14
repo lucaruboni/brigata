@@ -14,6 +14,8 @@ l'ultima parola è sempre tua. I nomi dei pulsanti possono cambiare leggermente;
 
 Se vuoi guardare prima di inserire i tuoi dati, scegli **Prova la demo**. Si crea una struttura di prova,
 con la scritta "demo" e dati inventati. Puoi modificare tutto senza conseguenze: **non tocca la tua struttura vera**.
+La demo comprende anche una **colazione a buffet** (domani, modalità «Solo buffet»): quote dei piatti, un minimo in
+esposizione, banchi, grammi a testa per i dessert e teglie, con le opzioni buffet già accese nelle impostazioni.
 
 ## 3. Onboarding: rapido o completo
 

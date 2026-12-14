@@ -183,11 +183,41 @@ def test_demo_structure_is_separate_and_fictitious(make_client):
         "Senape di Digione": (10, "g"),
     }
     assert filetto.current_version.reference_portions == 1
-    # 8 giorni, pranzo e cena.
-    assert Service.objects.filter(structure=structure).count() == 16
+    # 8 giorni, pranzo e cena, più la colazione a buffet di esempio.
+    assert Service.objects.filter(structure=structure).count() == 17
     assert structure.cycles.get().length_days == 8
     # Ambiente separato: nessuna struttura reale toccata e dati propri dell'utente.
     assert Structure.objects.filter(is_demo=False).count() == 0
+
+
+def test_demo_has_a_buffet_breakfast_with_the_options_switched_on(make_client):
+    client = make_client(f.make_user("demo@example.com"))
+    structure = Structure.objects.get(pk=client.post("/api/structures/demo/").data["id"])
+    assert (structure.buffet_min_display, structure.buffet_trays, structure.buffet_grams_per_head) == (True,) * 3
+    assert structure.services == ["colazione", "pranzo", "cena"]
+    service = Service.objects.get(structure=structure, service_type="colazione")
+    assert service.planning_mode == "solo_buffet" and service.covers == 45 and service.cycle_id is None
+    dishes = {d.recipe.name: d for d in service.dishes.select_related("recipe")}
+    assert set(dishes) == {"Frittata di zucchine", "Pancake al latte", "Torta di mele", "Mele al forno"}
+    assert all(d.serving == "buffet" and d.share_percent is not None and d.station for d in dishes.values())
+    assert [d.min_portions for d in dishes.values()].count(None) == 3
+    assert dishes["Frittata di zucchine"].min_portions == 20
+    assert service.courses.get(course="dessert").grams_per_head == 90
+    assert dishes["Torta di mele"].recipe.portions_per_tray == 12
+    assert dishes["Torta di mele"].recipe.tray_label == "teglia"
+    # La scheda «Produzione buffet» funziona subito: minimo in esposizione, grammi a testa, teglie, banchi.
+    sheet = client.get(f"/api/s/{structure.pk}/plan/buffet-sheet/?date={service.date.isoformat()}")
+    assert sheet.status_code == 200, sheet.data
+    (svc,) = [s for s in sheet.data["services"] if s["service_type"] == "colazione"]
+    by_name = {d["recipe_name"]: d for st in svc["stations"] for d in st["dishes"]}
+    assert [st["station"] for st in svc["stations"]] == ["Banco caldo", "Banco dolci"]
+    assert by_name["Frittata di zucchine"]["portions"] == 20  # 45 × 30% = 14 → +5% = 15, minimo 20 prevale
+    assert by_name["Frittata di zucchine"]["trays"] == 2
+    assert by_name["Pancake al latte"]["portions"] == 25  # 45 × 50% = 23 → +5% = 25
+    assert by_name["Torta di mele"]["portions"] == 12  # 45 × 90 g × 60% = 2430 g ÷ 240 g = 11 → +5% = 12
+    assert by_name["Torta di mele"]["trays"] == 1
+    assert by_name["Mele al forno"]["portions"] == 9  # 45 × 90 g × 40% = 1620 g ÷ 228 g = 8 → +5% = 9
+    assert svc["weight_complete"] is True and svc["total_weight_g"]
 
 
 def test_demo_limit_per_user(make_client):

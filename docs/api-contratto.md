@@ -46,7 +46,7 @@ Throttling (`auth`) su login/register/reset.
 |---|---|---|
 | GET | `/api/structures/` | strutture di cui sono membro, ricettario personale compreso (`kind: "personale"`; `kind` è in sola lettura, non si imposta da qui) |
 | POST | `/api/structures/` | `{name, timezone?, services?}` → crea struttura, utente = `admin`, crea le 11 categorie fornitore iniziali. 201 |
-| POST | `/api/structures/demo/` | crea un **ambiente dimostrativo separato** (struttura `is_demo=true`, dati fittizi) di cui l'utente è admin. 201 `{id,...}` |
+| POST | `/api/structures/demo/` | crea un **ambiente dimostrativo separato** (struttura `is_demo=true`, dati fittizi, con una colazione a buffet di esempio e le opzioni buffet accese) di cui l'utente è admin. 201 `{id,...}` |
 | GET/PATCH | `/api/s/{sid}/settings/` | campi `Structure` (sotto). PATCH solo admin (e chef per i campi cucina) |
 | GET/PATCH | `/api/s/{sid}/onboarding/` | `{path: "rapido"|"completo"|null, current_step: 1..6, completed_steps: [int], data: {...}, completed: bool}` — salvataggio progressivo, ✱ no: admin+chef |
 | GET | `/api/s/{sid}/members/` | lista membri (email, ruolo) |

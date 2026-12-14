@@ -15,7 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.catalog.models import Ingredient, Product, Supplier, SupplierCategory
-from apps.menus.models import CycleCourse, CycleDish, MenuCycle, Service
+from apps.menus.models import CycleCourse, CycleDish, MenuCycle, Service, ServiceCourse, ServiceDish
 from apps.menus.services import apply_cycle
 from apps.procurement.models import StockCount
 from apps.recipes.models import Recipe
@@ -280,6 +280,54 @@ RECIPES: list[tuple[str, str, str, list[tuple[str, str, str]]]] = [
     ),
 ]
 
+# Colazione a buffet (esempio fittizio): ricette in più, solo per il buffet.
+BUFFET_RECIPES: list[tuple[str, str, str, list[tuple[str, str, str]]]] = [
+    (
+        "Frittata di zucchine",
+        "altro",
+        "10",
+        [
+            ("Uova", "12", "pz"),
+            ("Zucchine", "800", "g"),
+            ("Grana grattugiato", "100", "g"),
+            ("Olio extravergine", "40", "ml"),
+            ("Sale fino", "10", "g"),
+        ],
+    ),
+    (
+        "Pancake al latte",
+        "altro",
+        "10",
+        [
+            ("Farina 00", "300", "g"),
+            ("Latte intero", "500", "ml"),
+            ("Uova", "3", "pz"),
+            ("Burro", "50", "g"),
+            ("Zucchero", "30", "g"),
+        ],
+    ),
+    (
+        "Mele al forno",
+        "dessert",
+        "10",
+        [("Mele", "2000", "g"), ("Zucchero", "100", "g"), ("Burro", "80", "g"), ("Limoni", "100", "g")],
+    ),
+]
+# Teglie (porzioni per teglia, nome della teglia) delle ricette del buffet.
+BUFFET_TRAYS = {
+    "Frittata di zucchine": (10, "teglia"),
+    "Torta di mele": (12, "teglia"),
+    "Pancake al latte": (20, "vassoio"),
+}
+# (ricetta, portata, quota %, banco, minimo in esposizione)
+BUFFET_DISHES: list[tuple[str, str, str, str, int | None]] = [
+    ("Frittata di zucchine", "altro", "30", "Banco caldo", 20),
+    ("Pancake al latte", "altro", "50", "Banco caldo", None),
+    ("Torta di mele", "dessert", "60", "Banco dolci", None),
+    ("Mele al forno", "dessert", "40", "Banco dolci", None),
+]
+BUFFET_DESSERT_GRAMS = D("90")
+
 PRIMI = ["Spaghetti al pomodoro", "Risotto alle zucchine", "Spaghetti ai gamberi"]
 SECONDI = ["Filetto al pepe verde", "Petto di pollo al limone", "Merluzzo al forno con patate"]
 CONTORNI = ["Insalata mista di stagione", "Patate arrosto"]
@@ -365,8 +413,11 @@ def _build_catalog(structure: Structure) -> tuple[dict[str, Supplier], dict[str,
 
 def _build_recipes(user: User, structure: Structure, ingredients: dict[str, Ingredient]) -> dict[str, Recipe]:
     recipes: dict[str, Recipe] = {}
-    for name, course, portions, lines in RECIPES:
-        recipe = Recipe.objects.create(structure=structure, name=name, category=course)
+    for name, course, portions, lines in [*RECIPES, *BUFFET_RECIPES]:
+        per_tray, tray_label = BUFFET_TRAYS.get(name, (None, ""))
+        recipe = Recipe.objects.create(
+            structure=structure, name=name, category=course, portions_per_tray=per_tray, tray_label=tray_label
+        )
         create_version(
             recipe,
             {
@@ -446,6 +497,41 @@ def _build_cycle(structure: Structure, recipes: dict[str, Recipe], start: Any) -
     return cycle
 
 
+def _build_buffet_service(structure: Structure, recipes: dict[str, Recipe], day: Any) -> Service:
+    """Colazione a buffet (modalità «solo buffet»): quote, minimo in esposizione, banchi e grammi a testa."""
+    service = Service.objects.create(
+        structure=structure,
+        date=day,
+        service_type="colazione",
+        covers=45,
+        planning_mode="solo_buffet",
+        notes="Colazione a buffet di esempio (dati fittizi).",
+    )
+    ServiceDish.objects.bulk_create(
+        [
+            ServiceDish(
+                service=service,
+                course=course,
+                recipe=recipes[name],
+                recipe_version=recipes[name].current_version,  # type: ignore[arg-type]
+                serving="buffet",
+                share_percent=D(share),
+                min_portions=minimum,
+                station=station,
+                sort=position,
+            )
+            for position, (name, course, share, station, minimum) in enumerate(BUFFET_DISHES)
+        ]
+    )
+    ServiceCourse.objects.bulk_create(
+        [
+            ServiceCourse(service=service, course="altro"),
+            ServiceCourse(service=service, course="dessert", grams_per_head=BUFFET_DESSERT_GRAMS),
+        ]
+    )
+    return service
+
+
 @transaction.atomic
 def create_demo_structure(user: User) -> Structure:
     """Crea una struttura dimostrativa (is_demo=True) di cui `user` è amministratore."""
@@ -453,10 +539,13 @@ def create_demo_structure(user: User) -> Structure:
         user,
         name="Hotel Esempio (ambiente dimostrativo)",
         timezone="Europe/Rome",
-        services=["pranzo", "cena"],
-        usual_covers={"pranzo": 40, "cena": 60},
+        services=["colazione", "pranzo", "cena"],
+        usual_covers={"colazione": 45, "pranzo": 40, "cena": 60},
         default_margin_percent=D("5"),
         default_planning_mode="misto",
+        buffet_min_display=True,
+        buffet_trays=True,
+        buffet_grams_per_head=True,
         covers_known_when="La mattina stessa",
         guests_choose_in_advance="parzialmente",
         quantities_confirmed_when="Il giorno prima",
@@ -475,6 +564,8 @@ def create_demo_structure(user: User) -> Structure:
     recipes = _build_recipes(user, structure, ingredients)
     cycle = _build_cycle(structure, recipes, start)
     apply_cycle(cycle, start, start + timedelta(days=7), service_types=["pranzo", "cena"], overwrite="skip")
+
+    _build_buffet_service(structure, recipes, start)
 
     # Coperti e conferme di esempio sui primi giorni.
     for offset, (lunch, dinner) in enumerate([(38, 55), (42, 62), (35, 58)]):
