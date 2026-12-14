@@ -810,3 +810,17 @@ def test_all_simple_model_fields_are_copied_generically(kit, cycle):
         assert copy_service._plain_values(old) == copy_service._plain_values(new)
     old_course, new_course = cycle.courses.get(), new_cycle.courses.get()
     assert copy_service._plain_values(old_course) == copy_service._plain_values(new_course)
+
+
+def test_real_copy_is_throttled_but_preview_is_not(kit, monkeypatch):
+    """La copia vera è nell'ambito «heavy»; l'anteprima si ricalcola a ogni scelta e non è limitata."""
+    from django.core.cache import cache
+    from rest_framework.throttling import ScopedRateThrottle
+
+    monkeypatch.setattr(ScopedRateThrottle, "THROTTLE_RATES", {**ScopedRateThrottle.THROTTLE_RATES, "heavy": "2/min"})
+    cache.clear()
+    previews = [post(kit, recipes=[kit.tart.pk], dry_run=True).status_code for _ in range(6)]
+    assert previews == [200] * 6
+    copies = [post(kit, recipes=[kit.tart.pk]).status_code for _ in range(3)]
+    assert copies[:2] == [201, 201] and copies[2] == 429, copies
+    cache.clear()

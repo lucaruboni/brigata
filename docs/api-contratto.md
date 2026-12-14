@@ -20,7 +20,7 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
   risposta, nessun duplicato.
 - Errori di validazione: 400 con `{campo: ["messaggio"]}` o `{"detail": "..."}`; messaggi in italiano.
 - Filtri per id non numerici → lista vuota; date di filtro non valide → 400; corpo JSON che non è un oggetto → 400.
-- Limiti di frequenza: endpoint di autenticazione (20/min, per IP; vale anche per `/admin/login/`), `members/` (30/min) e le azioni costose (importazioni Word/CSV di ricette e prodotti, `recipes/ricettario/`: 20/min per utente) → **429** se superati. L'IP è `REMOTE_ADDR` (`X-Forwarded-For` si considera solo con `BRIGATA_NUM_PROXIES`).
+- Limiti di frequenza: endpoint di autenticazione (20/min, per IP; vale anche per `/admin/login/`), `members/` (30/min) e le azioni costose (importazioni Word/CSV di ricette e prodotti, `recipes/ricettario/`, `copy-from/` senza `dry_run`: 20/min per utente; le anteprime `dry_run` non sono limitate) → **429** se superati. L'IP è `REMOTE_ADDR` (`X-Forwarded-For` si considera solo con `BRIGATA_NUM_PROXIES`).
 - Valori che il database rifiuta (es. caratteri NUL) e JSON annidato in modo patologico → **400**, mai 500.
 - Liste: non paginate nell'MVP (volumi piccoli per struttura), filtri via query string.
 

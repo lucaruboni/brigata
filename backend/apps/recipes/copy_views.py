@@ -34,6 +34,16 @@ class CopyFromView(StructureScopedAPIView):
     si controlla qui: membro con ruolo admin/chef, altrimenti 404 (non si rivela se la struttura esiste)."""
 
     personal_allowed = True
+    # La copia vera (foto comprese, fino a 500 ricette) è un'operazione costosa: ambito «heavy».
+    # L'anteprima (dry_run) no: si ricalcola a ogni scelta di conflitto e non scrive nulla.
+    throttle_scope = "heavy"
+
+    def get_throttles(self) -> list[Any]:
+        if str(self.request.query_params.get("dry_run", "")).lower() in {"1", "true"} or (
+            isinstance(self.request.data, dict) and self.request.data.get("dry_run") is True
+        ):
+            return []
+        return super().get_throttles()
 
     def post(self, request: Request, sid: int) -> Response:
         payload = require_dict(request.data)
