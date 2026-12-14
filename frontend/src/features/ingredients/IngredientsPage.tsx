@@ -21,6 +21,7 @@ import {
 import { ReadOnlyNotice } from "../../components/Layout";
 import { toChips } from "../../components/Suggestions";
 import { useStructure } from "../../hooks/auth";
+import { isPersonal } from "../../components/Layout";
 import { keys, useIngredients, useProducts } from "../../hooks/queries";
 import { useDirtyFlag, useSave } from "../../hooks/save";
 import { useDebounced } from "../../hooks/useDebounced";
@@ -28,7 +29,8 @@ import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
 import { ingredientYieldSuggestions } from "../../lib/suggest";
 
 export function IngredientsPage() {
-  const { sid, canWrite } = useStructure();
+  const { sid, canWrite, structure } = useStructure();
+  const personal = isPersonal(structure);
   const [q, setQ] = useState("");
   const dq = useDebounced(q.trim(), 250);
   const list = useIngredients(sid, dq);
@@ -46,10 +48,17 @@ export function IngredientsPage() {
         }
       />
       <ReadOnlyNotice />
-      <Banner tone="info">
-        Il calcolo usa il <strong>prodotto preferito</strong>: le alternative non si sostituiscono
-        da sole.
-      </Banner>
+      {personal ? (
+        <Banner tone="info">
+          Nel tuo ricettario gli ingredienti hanno solo nome, resa ed equivalenze. Prodotti e
+          fornitori sono dell'albergo: li colleghi lì.
+        </Banner>
+      ) : (
+        <Banner tone="info">
+          Il calcolo usa il <strong>prodotto preferito</strong>: le alternative non si sostituiscono
+          da sole.
+        </Banner>
+      )}
       <div className="split" data-detail={sel !== null}>
         <section className="card stack split-master">
           <SearchField
@@ -70,7 +79,9 @@ export function IngredientsPage() {
                     onClick={() => setSel(i.id)}
                   >
                     <strong>{i.name}</strong> {!i.active && <Badge tone="err">non attivo</Badge>}{" "}
-                    {i.has_supplier === false && <Badge tone="warn">senza fornitore</Badge>}
+                    {!personal && i.has_supplier === false && (
+                      <Badge tone="warn">senza fornitore</Badge>
+                    )}
                   </button>
                 </li>
               ))}
@@ -96,12 +107,20 @@ export function IngredientsPage() {
             </div>
           )}
           {current && (
-            <IngredientDetail key={current.id} sid={sid} ingredient={current} canWrite={canWrite} />
+            <IngredientDetail
+              key={current.id}
+              sid={sid}
+              ingredient={current}
+              canWrite={canWrite}
+              personal={personal}
+            />
           )}
           {sel === null && (
             <EmptyState title="Nessun ingrediente selezionato" icon={Carrot}>
               <p>
-                Scegli un ingrediente per vedere i prodotti collegati, la resa e le equivalenze.
+                {personal
+                  ? "Scegli un ingrediente per vedere la resa e le equivalenze."
+                  : "Scegli un ingrediente per vedere i prodotti collegati, la resa e le equivalenze."}
               </p>
             </EmptyState>
           )}
@@ -115,12 +134,14 @@ function IngredientDetail({
   sid,
   ingredient,
   canWrite,
+  personal,
 }: {
   sid: number;
   ingredient: Ingredient;
   canWrite: boolean;
+  personal: boolean;
 }) {
-  const prods = useProducts(sid, { ingredient: ingredient.id });
+  const prods = useProducts(sid, { ingredient: ingredient.id }, !personal);
   const qc = useQueryClient();
   const { save } = useSave();
   const [err, setErr] = useState<unknown>(null);
@@ -147,38 +168,40 @@ function IngredientDetail({
           readOnly={!canWrite}
         />
       </div>
-      <div className="card stack">
-        <h2>Prodotti acquistabili</h2>
-        <p className="muted">
-          Il <strong>prodotto preferito</strong> è quello usato nel calcolo. Gli altri sono
-          alternative esplicite: scegli tu quando cambiare.
-        </p>
-        <FormError error={err} />
-        <QueryState query={prods}>
-          {prods.data?.length === 0 ? (
-            <Banner tone="warn">
-              Nessun prodotto collegato: l'ingrediente risulterà «senza fornitore o confezione» nei
-              fabbisogni. Aggiungilo da Fornitori.
-            </Banner>
-          ) : (
-            <ul className="plain-list">
-              {prods.data?.map((p) => (
-                <li key={p.id} className="row between">
-                  <span>
-                    {p.display_name ?? p.name} <span className="muted">· {p.supplier_name}</span>{" "}
-                    {ingredient.preferred_product === p.id && <Badge tone="ok">preferito</Badge>}
-                  </span>
-                  {canWrite && ingredient.preferred_product !== p.id && (
-                    <Button size="sm" onClick={() => void setPreferred(p.id)}>
-                      Imposta come preferito
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </QueryState>
-      </div>
+      {!personal && (
+        <div className="card stack">
+          <h2>Prodotti acquistabili</h2>
+          <p className="muted">
+            Il <strong>prodotto preferito</strong> è quello usato nel calcolo. Gli altri sono
+            alternative esplicite: scegli tu quando cambiare.
+          </p>
+          <FormError error={err} />
+          <QueryState query={prods}>
+            {prods.data?.length === 0 ? (
+              <Banner tone="warn">
+                Nessun prodotto collegato: l'ingrediente risulterà «senza fornitore o confezione»
+                nei fabbisogni. Aggiungilo da Fornitori.
+              </Banner>
+            ) : (
+              <ul className="plain-list">
+                {prods.data?.map((p) => (
+                  <li key={p.id} className="row between">
+                    <span>
+                      {p.display_name ?? p.name} <span className="muted">· {p.supplier_name}</span>{" "}
+                      {ingredient.preferred_product === p.id && <Badge tone="ok">preferito</Badge>}
+                    </span>
+                    {canWrite && ingredient.preferred_product !== p.id && (
+                      <Button size="sm" onClick={() => void setPreferred(p.id)}>
+                        Imposta come preferito
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </QueryState>
+        </div>
+      )}
     </>
   );
 }

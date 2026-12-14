@@ -10,7 +10,8 @@ import { KINDS } from "./kinds";
 import { plural } from "../../lib/plural";
 
 export function CyclesPage() {
-  const { sid, canWrite } = useStructure();
+  const { sid, canWrite, structure } = useStructure();
+  const personal = structure.kind === "personale";
   const cycles = useCycles(sid);
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
@@ -25,11 +26,18 @@ export function CyclesPage() {
         }
       />
       <ReadOnlyNotice />
-      <Banner tone="info">
-        Un <strong>ciclo</strong> è un menu che si ripete ogni N giorni. Compili i giorni 1…N una
-        volta e poi lo <strong>applichi alle date</strong> che ti servono: da lì in poi ogni
-        servizio si può modificare da «Pianifica».
-      </Banner>
+      {personal ? (
+        <Banner tone="info">
+          Un <strong>ciclo</strong> è un menu che si ripete ogni N giorni. Qui lo prepari una volta;
+          lo porti in un albergo da «Porta in un albergo» e lo applichi alle date lì.
+        </Banner>
+      ) : (
+        <Banner tone="info">
+          Un <strong>ciclo</strong> è un menu che si ripete ogni N giorni. Compili i giorni 1…N una
+          volta e poi lo <strong>applichi alle date</strong> che ti servono: da lì in poi ogni
+          servizio si può modificare da «Pianifica».
+        </Banner>
+      )}
       <QueryState query={cycles}>
         {cycles.data?.length === 0 ? (
           <EmptyState title="Nessun ciclo">
