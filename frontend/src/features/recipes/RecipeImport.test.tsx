@@ -104,6 +104,7 @@ describe("helper dell'anteprima", () => {
       "procedimento cambiato",
     ]);
     expect(diffSummary(null)).toEqual([]);
+    expect(diffSummary({ tray_changed: true })).toEqual(["teglie modificate"]);
   });
 });
 

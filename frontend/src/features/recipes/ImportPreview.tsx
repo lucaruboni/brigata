@@ -83,6 +83,7 @@ export function diffSummary(d: RecipeImportDiff | null | undefined): string[] {
     out.push(`${plural(n(d.lines_changed), "riga modificata", "righe modificate")}`);
   if (d.portions && d.portions.from !== d.portions.to)
     out.push(`porzioni: ${formatNumber(d.portions.from)} → ${formatNumber(d.portions.to)}`);
+  if (d.tray_changed) out.push("teglie modificate");
   if (d.procedure_changed !== undefined)
     out.push(`procedimento ${d.procedure_changed ? "cambiato" : "invariato"}`);
   return out;
@@ -188,6 +189,11 @@ function PreviewRow({
         <span className="imp-st">foto: {item.photo ? "sì" : "no"}</span>
         <span className="imp-st">{plural(item.lines.length, "riga", "righe")}</span>
         {portionsNote(item) && <span className="imp-st">porzioni {portionsNote(item)}</span>}
+        {item.portions_per_tray ? (
+          <span className="imp-st">
+            {item.portions_per_tray} porzioni per {item.tray_label || "teglia"}
+          </span>
+        ) : null}
         {(["new_ingredient", "catalog", "not_quantified", "sub_recipe", "unparsed"] as const).map(
           (s) =>
             counts.get(s) ? (

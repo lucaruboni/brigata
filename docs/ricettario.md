@@ -101,13 +101,19 @@ Estensioni dei payload esistenti (il dettaglio definitivo va in `api-contratto.m
   `overrides` JSON facoltativo `{key: {title?, portions?, is_base?, skip?}}` dall'anteprima.
 - `POST recipes/import-csv/` multipart `file`, `?dry_run=1`. Una riga per riga di ricetta; colonne (intestazioni
   normalizzate come per i prodotti): `ricetta; categoria; porzioni; base; resa; unita_resa; riga; quantita; unita;
-  netto_lordo; nota; procedimento`. Obbligatorie: `ricetta`, `riga`. Le colonne della ricetta (categoria, porzioni,
-  base, resa, procedimento) si leggono dalla prima riga di quella ricetta che le ha. `riga` è un ingrediente o il
+  netto_lordo; nota; procedimento; porzioni_teglia; etichetta_teglia`. Obbligatorie: `ricetta`, `riga`. Le colonne
+  della ricetta (categoria, porzioni, base, resa, procedimento, porzioni_teglia, etichetta_teglia) si leggono dalla
+  prima riga di quella ricetta che le ha. `porzioni_teglia` (intero da 1 a 10000) e `etichetta_teglia` (fino a 20
+  caratteri, es. «teglia», «vaschetta») sono facoltative e valgono per la ricetta (scheda «Produzione buffet»): valori
+  non validi → errore su quella ricetta; per una ricetta esistente, colonne vuote o assenti non cambiano nulla e se cambia
+  solo la teglia si aggiornano i due campi senza creare una nuova versione. `riga` è un ingrediente o il
   nome di un'altra ricetta (del file o già esistente) → riga sotto-ricetta (`unita` `dose` o peso/volume). Quantità
   vuota con `nota` («q.b.») → riga non quantificata. Ricette già esistenti con lo stesso nome → nuova versione se
   cambiano. Ordine delle ricette nel file libero; cicli → errore su quelle ricette. Risposta come import-docx.
 - `GET recipes/modello/?tipo=csv|pdf` — modello CSV (UTF-8 con BOM, `;`, intestazioni e due ricette d'esempio
-  fittizie: «Pasta frolla» base e «Crostata alla confettura» che la usa a peso) e foglio PDF da stampare.
+  fittizie: «Pasta frolla» base e «Crostata alla confettura» che la usa a peso, con 12 porzioni per «teglia») e
+  foglio PDF da stampare (la scheda vuota ha anche i campi «Per il buffet»). L'esportazione Word/PDF del ricettario
+  non riporta le teglie: non c'è quindi il giro Word → Brigata per questi due campi.
 
 ## 4. Interfaccia
 

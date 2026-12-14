@@ -65,6 +65,8 @@ class ParsedRecipe:
     category: str | None = None
     yield_quantity: Decimal | None = None
     yield_unit: str | None = None
+    portions_per_tray: int | None = None  # solo CSV: None = non indicato (non modifica la ricetta)
+    tray_label: str | None = None
     photo: bytes | None = None
     recipe_id: int | None = None  # id Brigata (segnalibro) per gli aggiornamenti
     proposed_for: str | None = None  # chiave della ricetta da cui nasce una base proposta

@@ -1,9 +1,10 @@
 """Importazione di ricette da CSV (una riga per riga di ricetta) e modello da scaricare.
 
 Colonne (intestazioni normalizzate come per i prodotti): ricetta; categoria; porzioni; base; resa; unita_resa;
-riga; quantita; unita; netto_lordo; nota; procedimento. Obbligatorie: ricetta, riga.
-Le colonne della ricetta (categoria, porzioni, base, resa, procedimento) si leggono dalla prima riga di quella ricetta
-che le ha. ``riga`` è un ingrediente o il nome di un'altra ricetta (del file o già esistente).
+riga; quantita; unita; netto_lordo; nota; procedimento; porzioni_teglia; etichetta_teglia. Obbligatorie: ricetta, riga.
+Le colonne della ricetta (categoria, porzioni, base, resa, procedimento, porzioni_teglia, etichetta_teglia)
+si leggono dalla prima riga di quella ricetta che le ha. ``riga`` è un ingrediente o il nome di un'altra ricetta
+(del file o già esistente).
 """
 
 from __future__ import annotations
@@ -37,7 +38,11 @@ TEMPLATE_COLUMNS = (
     "netto_lordo",
     "nota",
     "procedimento",
+    "porzioni_teglia",
+    "etichetta_teglia",
 )
+MAX_TRAY_PORTIONS = 10000  # come l'API delle ricette
+MAX_TRAY_LABEL = 20
 UNIT_CHOICES = {**UNIT_ALIASES, "dose": "dose", "dosi": "dose"}
 YES = {"si", "sì", "s", "x", "1", "true", "yes", "y", "base", "vero"}
 CATEGORY_ALIASES = {
@@ -64,11 +69,13 @@ EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
         "netto",
         "",
         "Impastare il burro freddo con la farina e lo zucchero, aggiungere le uova, far riposare 30 minuti.",
+        "",
+        "",
     ),
-    ("Pasta frolla", "", "", "", "", "", "Burro", "250", "g", "netto", "freddo di frigo", ""),
-    ("Pasta frolla", "", "", "", "", "", "Zucchero", "200", "g", "", "", ""),
-    ("Pasta frolla", "", "", "", "", "", "Uova", "2", "pz", "", "", ""),
-    ("Pasta frolla", "", "", "", "", "", "Sale", "", "", "", "q.b.", ""),
+    ("Pasta frolla", "", "", "", "", "", "Burro", "250", "g", "netto", "freddo di frigo", "", "", ""),
+    ("Pasta frolla", "", "", "", "", "", "Zucchero", "200", "g", "", "", "", "", ""),
+    ("Pasta frolla", "", "", "", "", "", "Uova", "2", "pz", "", "", "", "", ""),
+    ("Pasta frolla", "", "", "", "", "", "Sale", "", "", "", "q.b.", "", "", ""),
     (
         "Crostata alla confettura",
         "dessert",
@@ -82,8 +89,10 @@ EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
         "",
         "",
         "Stendere la frolla in una teglia da 24 cm, farcire con la confettura, cuocere a 180° per 35 minuti.",
+        "12",
+        "teglia",
     ),
-    ("Crostata alla confettura", "", "", "", "", "", "Confettura di albicocche", "300", "g", "", "", ""),
+    ("Crostata alla confettura", "", "", "", "", "", "Confettura di albicocche", "300", "g", "", "", "", "", ""),
 )
 
 
@@ -174,6 +183,12 @@ def parse_csv(
                 if unit is None:
                     raise ValueError("Resa senza unità valida (g, kg, ml, l, pz): indica «unita_resa».")
                 recipe.yield_unit = unit
+            if (v := first("porzioni_teglia")) is not None:
+                recipe.portions_per_tray = _tray_portions(v[1])
+            if (v := first("etichetta_teglia")) is not None:
+                if len(v[1]) > MAX_TRAY_LABEL:
+                    raise ValueError(f"«etichetta_teglia» troppo lunga (massimo {MAX_TRAY_LABEL} caratteri).")
+                recipe.tray_label = v[1]
             if (v := first("procedimento")) is not None:
                 text = "\n\n".join(r["procedimento"] for _ln, r in entries if r.get("procedimento"))
                 recipe.procedure_html = normalize_procedure(text if looks_like_html(text) else text_to_html(text))
@@ -188,6 +203,19 @@ def parse_csv(
                 recipe.errors.append(f"riga {line_no}: {exc}")
         recipes.append(recipe)
     return recipes
+
+
+def _tray_portions(raw: str) -> int:
+    """Porzioni per teglia: intero positivo (anche «12,0» o «12.0»); altrimenti ValueError in italiano."""
+    try:
+        value = Decimal(raw.strip().replace(",", "."))
+    except ArithmeticError:
+        value = Decimal("NaN")
+    if not value.is_finite() or value != value.to_integral_value() or not 1 <= value <= MAX_TRAY_PORTIONS:
+        raise ValueError(
+            f"«porzioni_teglia» deve essere un numero intero da 1 a {MAX_TRAY_PORTIONS} (trovato «{raw}»)."
+        )
+    return int(value)
 
 
 def _parse_line(

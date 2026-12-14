@@ -276,8 +276,11 @@ La conferma registra un evento di audit.
 
 ### Importazione da CSV — `POST recipes/import-csv/`
 Multipart `file` (≤ 2 MB; UTF-8 o Windows-1252; separatore `;`, `,` o tab), `overrides`, `?dry_run=1`. Colonne:
-`ricetta;categoria;porzioni;base;resa;unita_resa;riga;quantita;unita;netto_lordo;nota;procedimento` (obbligatorie `ricetta`, `riga`).
-Una riga per ingrediente; la prima riga di ogni ricetta porta categoria, porzioni, base, resa e procedimento. Una `riga`
+`ricetta;categoria;porzioni;base;resa;unita_resa;riga;quantita;unita;netto_lordo;nota;procedimento;porzioni_teglia;etichetta_teglia` (obbligatorie `ricetta`, `riga`).
+Una riga per ingrediente; la prima riga di ogni ricetta porta categoria, porzioni, base, resa, procedimento e, facoltative,
+`porzioni_teglia` (intero 1–10000) ed `etichetta_teglia` (≤ 20 caratteri), che impostano `portions_per_tray` / `tray_label` della ricetta
+(valori non validi → errore sulla ricetta; colonne vuote su una ricetta esistente non la modificano; l'anteprima ha `portions_per_tray`,
+`tray_label` e, in `diff`, `tray_changed` e `order_changed`). Una `riga`
 che coincide con una ricetta del file (o già esistente) è una preparazione di base. Stessa risposta di `import-docx/` (senza `mode`).
 Gli errori di riga sono nell'elenco `errors`; le ricette valide vengono comunque importate.
 

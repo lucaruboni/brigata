@@ -135,6 +135,10 @@ def template_pdf(structure: Any) -> bytes:
         _field("Porzioni"),
         Spacer(1, 2 * mm),
         _field("Preparazione di base?", "  sì    no        Resa della dose: ______________"),
+        Spacer(1, 2 * mm),
+        _field(
+            "Per il buffet", "Porzioni per teglia: ________      Nome della teglia (max 20 caratteri): ______________"
+        ),
         Spacer(1, 4 * mm),
         _lines_table([("", "", "", "")] * 14, example=False),
         Spacer(1, 4 * mm),

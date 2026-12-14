@@ -176,6 +176,7 @@ def compute_diff(existing: Recipe, rr: ResolvedRecipe, resolved_ids: Mapping[str
             "lines_changed": [],
             "procedure_changed": True,
             "portions": None,
+            "tray_changed": tray_differs(existing, rr.parsed),
         }
     old_lines = _existing_lines(version)
     new_lines: list[tuple[tuple[Any, ...], str]] = []
@@ -232,7 +233,17 @@ def compute_diff(existing: Recipe, rr: ResolvedRecipe, resolved_ids: Mapping[str
         (version.yield_unit or None) != (rr.parsed.yield_unit or None)
     )
     order_changed = [s for s, _n in old_lines] != [s for s, _n in new_lines] and not (added or removed or changed)
-    if not (added or removed or changed or procedure_changed or portions_change or yield_changed or order_changed):
+    tray_changed = tray_differs(existing, rr.parsed)
+    if not (
+        added
+        or removed
+        or changed
+        or procedure_changed
+        or portions_change
+        or yield_changed
+        or order_changed
+        or tray_changed
+    ):
         return None
     return {
         "lines_added": added,
@@ -241,7 +252,30 @@ def compute_diff(existing: Recipe, rr: ResolvedRecipe, resolved_ids: Mapping[str
         "procedure_changed": procedure_changed,
         "portions": portions_change,
         "yield_changed": yield_changed,
+        "order_changed": order_changed,
+        "tray_changed": tray_changed,
     }
+
+
+def _only_tray_changed(diff: dict[str, Any] | None) -> bool:
+    if not diff or not diff.get("tray_changed"):
+        return False
+    return not (
+        diff.get("lines_added")
+        or diff.get("lines_removed")
+        or diff.get("lines_changed")
+        or diff.get("procedure_changed")
+        or diff.get("portions")
+        or diff.get("yield_changed")
+        or diff.get("order_changed")
+    )
+
+
+def tray_differs(existing: Recipe, parsed: ParsedRecipe) -> bool:
+    """Teglie (livello ricetta, solo CSV): conta solo ciò che il file indica; il resto non si tocca."""
+    if parsed.portions_per_tray is not None and parsed.portions_per_tray != existing.portions_per_tray:
+        return True
+    return parsed.tray_label is not None and parsed.tray_label != existing.tray_label
 
 
 # --------------------------------------------------------------------------- grafo dentro il file
@@ -463,6 +497,8 @@ def _recipe_json(rr: ResolvedRecipe) -> dict[str, Any]:
         "portions_note": "stimate dal peso" if p.portions_source == "estimated" else "",
         "quantities_approximate": p.approximate,
         "photo": p.photo is not None,
+        "portions_per_tray": p.portions_per_tray,
+        "tray_label": p.tray_label or "",
         "lines": [_line_json(rl) for rl in rr.lines],
         "procedure_preview": plain_text(p.procedure_html)[:600],
         "warnings": p.warnings,
@@ -619,10 +655,30 @@ def _save_recipe(
     check_sub_recipes(structure, recipe.pk if recipe else None, sub_ids, recipe_name=rr.title)
     category = _category(p.category)
     if recipe is None:
-        recipe = Recipe.objects.create(structure=structure, name=rr.title, category=category, is_base=rr.is_base)
-    elif rr.parsed.recipe_id is not None and rr.is_base != recipe.is_base:
-        recipe.is_base = rr.is_base
-        recipe.save(update_fields=["is_base", "updated_at"])
+        recipe = Recipe.objects.create(
+            structure=structure,
+            name=rr.title,
+            category=category,
+            is_base=rr.is_base,
+            portions_per_tray=p.portions_per_tray,
+            tray_label=p.tray_label or "",
+        )
+    else:
+        changed = ["updated_at"]
+        if rr.parsed.recipe_id is not None and rr.is_base != recipe.is_base:
+            recipe.is_base = rr.is_base
+            changed.append("is_base")
+        if p.portions_per_tray is not None and p.portions_per_tray != recipe.portions_per_tray:
+            recipe.portions_per_tray = p.portions_per_tray
+            changed.append("portions_per_tray")
+        if p.tray_label is not None and p.tray_label != recipe.tray_label:
+            recipe.tray_label = p.tray_label
+            changed.append("tray_label")
+        if len(changed) > 1:
+            recipe.save(update_fields=changed)
+    if rr.existing is not None and _only_tray_changed(rr.diff):
+        created_by_key[p.key] = recipe  # cambiate solo le teglie (livello ricetta): nessuna nuova versione
+        return
     data = {
         "reference_portions": rr.portions,
         "quantities_approximate": p.approximate,

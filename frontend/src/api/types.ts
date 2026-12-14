@@ -254,6 +254,8 @@ export interface RecipeImportDiff {
   lines_removed?: number | string[];
   lines_changed?: number | unknown[];
   yield_changed?: boolean;
+  /** Teglie (porzioni per teglia o etichetta) cambiate dal CSV. */
+  tray_changed?: boolean;
   procedure_changed?: boolean;
   portions?: { from: Dec | number | null; to: Dec | number | null } | null;
   [k: string]: unknown;
@@ -269,6 +271,9 @@ export interface RecipeImportItem {
   /** Es. «stimate dal peso». */
   portions_note?: string;
   quantities_approximate?: boolean;
+  /** Solo CSV: porzioni per teglia e nome della teglia indicati nel file (null/vuoto = non indicati). */
+  portions_per_tray?: number | null;
+  tray_label?: string;
   warnings?: string[];
   /** Per le basi proposte: il titolo della ricetta che le ha originate. */
   proposed_for?: string | null;
