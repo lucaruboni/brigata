@@ -116,6 +116,7 @@ class BuffetSheetView(_BuffetSheetBase):
 
 class BuffetSheetPdfView(_BuffetSheetBase):
     renderer_classes = PDF_RENDERERS
+    throttle_scope = "heavy"  # genera un PDF: stesso limite delle altre operazioni costose
 
     @extend_schema(
         operation_id="buffet_sheet_pdf",
