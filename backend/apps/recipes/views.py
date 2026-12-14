@@ -92,7 +92,12 @@ class RecipeViewSet(BaseViewSet):
         data = serializer.validated_data
         with transaction.atomic():
             recipe = Recipe.objects.create(
-                structure=self.structure, name=data["name"], category=data["category"], is_base=data["is_base"]
+                structure=self.structure,
+                name=data["name"],
+                category=data["category"],
+                is_base=data["is_base"],
+                portions_per_tray=data.get("portions_per_tray"),
+                tray_label=data.get("tray_label", ""),
             )
             create_version(recipe, data, request.user)  # type: ignore[arg-type]
             self.audit("create", recipe, f"Ricetta creata: {recipe.name}")

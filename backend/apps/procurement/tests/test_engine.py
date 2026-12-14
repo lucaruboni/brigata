@@ -662,3 +662,207 @@ def test_buffet_quantities_flow_into_the_plan_with_explanation() -> None:
     assert buffet_src.portions_note == "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42"
     assert next(s for s in pepe.sources if s.dish_id == 10).portions_note == ""
     assert pepe.net == D("10") * 42 + D("10") * 21
+
+
+# --------------------------------------------------------------------- buffet: opzioni (§1-bis a-c)
+
+
+def test_buffet_min_display_raises_planned_portions_only_when_binding() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            80,
+            "stima",
+            margin_percent=D("5"),
+            dishes=[
+                DishIn(1, "contorno", "buffet", D("10"), min_portions=30),  # 8 → 9 con margine → minimo 30
+                DishIn(2, "contorno", "buffet", D("50"), min_portions=30),  # 40 → 42: il minimo non serve
+                DishIn(3, "contorno", "buffet", D("10")),
+                DishIn(4, "secondo", "alternativa", D("100"), min_portions=99),  # il minimo vale solo al buffet
+            ],
+        )
+    )
+    d = by_id(sp)
+    assert (d[1].base, d[1].planned) == (8, 30)
+    assert (
+        d[1].explanation
+        == "Buffet: 80 partecipanti × 10% = 8 porzioni, + margine 5% = 9, minimo in esposizione 30 → 30"
+    )
+    assert (d[2].base, d[2].planned) == (40, 42)
+    assert "minimo" not in d[2].explanation
+    assert d[3].planned == 9
+    assert d[4].planned == 84  # 80 × 1,05
+    assert d[4].explanation == ""
+
+
+def test_buffet_min_display_ignored_without_covers_and_applies_to_solo_buffet() -> None:
+    missing = compute_service_portions(
+        ServiceIn(1, None, "stima", dishes=[DishIn(1, "contorno", "buffet", D("10"), min_portions=30)])
+    )
+    assert missing.dishes[0].planned == 0
+    solo = compute_service_portions(
+        ServiceIn(1, 50, "solo_buffet", dishes=[DishIn(1, "secondo", "alternativa", D("10"), min_portions=20)])
+    )
+    assert (solo.dishes[0].base, solo.dishes[0].planned) == (5, 20)
+
+
+def test_buffet_grams_per_head_examples() -> None:
+    svc = ServiceIn(
+        1,
+        80,
+        "stima",
+        margin_percent=D("5"),
+        grams_per_head={"contorno": D("150")},
+        dishes=[
+            DishIn(1, "contorno", "buffet", D("50"), portion_weight_g=D("120")),
+            DishIn(2, "contorno", "buffet", D("30"), portion_weight_g=D("100")),
+            DishIn(3, "contorno", "buffet", portion_weight_g=D("200")),  # quota mancante: resta 20%
+        ],
+    )
+    sp = compute_service_portions(svc)
+    d = by_id(sp)
+    # 80 × 150 g = 12 000 g: 50% = 6 000 g ÷ 120 = 50; 30% = 3 600 g ÷ 100 = 36; 20% = 2 400 g ÷ 200 = 12
+    assert [d[i].base for i in (1, 2, 3)] == [50, 36, 12]
+    assert [d[i].planned for i in (1, 2, 3)] == [53, 38, 13]
+    assert d[1].explanation == (
+        "Buffet: 80 partecipanti × 150 g × 50% = 6000 g ÷ 120 g a porzione = 50 porzioni, + margine 5% = 53"
+    )
+    assert codes(sp) == set()
+
+
+def test_buffet_grams_rounds_up_and_shares_over_100_are_normalised() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            80,
+            "stima",
+            grams_per_head={"contorno": D("100")},
+            dishes=[
+                DishIn(1, "contorno", "buffet", D("80"), portion_weight_g=D("100")),
+                DishIn(2, "contorno", "buffet", D("60"), portion_weight_g=D("100")),
+                DishIn(3, "contorno", "buffet", portion_weight_g=D("100")),
+            ],
+        )
+    )
+    d = by_id(sp)
+    # totale 140%: 80/140 e 60/140 di 8 000 g; il piatto senza quota non riceve nulla
+    assert [d[i].base for i in (1, 2, 3)] == [46, 35, 0]  # 45,71 → 46; 34,28 → 35
+    assert "buffet_shares_over_100" in codes(sp)
+    assert "buffet_share_default" not in codes(sp)
+
+
+def test_buffet_grams_without_weight_falls_back_to_quota_with_warning() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            80,
+            "stima",
+            grams_per_head={"contorno": D("150")},
+            dishes=[
+                DishIn(1, "contorno", "buffet", D("50"), label="Patate", portion_weight_g=None),
+                DishIn(2, "contorno", "buffet", D("50"), portion_weight_g=D("100")),
+            ],
+        )
+    )
+    d = by_id(sp)
+    assert d[1].base == 40  # quota 50% di 80
+    assert d[2].base == 60  # 6 000 g ÷ 100
+    assert "buffet_portion_weight_missing" in codes(sp)
+
+
+def test_buffet_without_grams_for_the_course_keeps_the_quota_rule() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            80,
+            "stima",
+            grams_per_head={"primo": D("150")},
+            dishes=[DishIn(1, "contorno", "buffet", D("50"), portion_weight_g=D("100"))],
+        )
+    )
+    assert sp.dishes[0].base == 40
+    assert codes(sp) == set()
+
+
+def test_buffet_grams_confirmed_override_and_exact_division() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            90,
+            "solo_buffet",
+            grams_per_head={"contorno": D("100")},
+            dishes=[
+                DishIn(1, "contorno", "alternativa", D("100"), portion_weight_g=D("300")),
+            ],
+        )
+    )
+    assert sp.dishes[0].base == 30  # 9 000 ÷ 300: nessun periodico
+
+
+def test_portion_weight_expands_sub_recipes_and_ignores_non_mass() -> None:
+    from apps.procurement.engine import SubRecipeIn, portion_weight_g
+
+    sub = SubRecipeIn(50, "Pasta frolla", [RecipeLineIn(PEPE, D("500"), "g"), RecipeLineIn(SENAPE, D("500"), "g")])
+    recipe_ = DishRecipeIn(
+        1,
+        101,
+        "Crostata",
+        201,
+        1,
+        D("2"),
+        [
+            RecipeLineIn(FILETTO, D("0.3"), "kg"),
+            RecipeLineIn(PANNA, D("100"), "ml"),  # volume: non conta
+            RecipeLineIn(None, D("500"), "g", sub_recipe_id=50),
+        ],
+    )
+    # sotto-ricetta: resa 1000 g, «500 g» = fattore 0,5 → 500 g di righe a massa; 300 g + 500 g, su 2 porzioni
+    assert portion_weight_g(recipe_, {50: sub}) == D("400.00")  # (300 + 500) / 2
+    assert (
+        portion_weight_g(DishRecipeIn(2, 102, "Brodo", 202, 1, D("1"), [RecipeLineIn(PANNA, D("1"), "l")]), {}) is None
+    )
+
+
+def test_plan_computes_portion_weight_from_the_recipe_for_grams_per_head() -> None:
+    from apps.procurement.engine import PlanInput  # noqa: F401
+
+    lines = [RecipeLineIn(PEPE, D("200"), "g")]  # 200 g per porzione di riferimento
+    svc = ServiceNeedIn(
+        ServiceIn(
+            1,
+            80,
+            "stima",
+            D("0"),
+            False,
+            {},
+            [DishIn(11, "contorno", "buffet", D("100"))],
+            grams_per_head={"contorno": D("100")},
+        ),
+        TODAY,
+        "cena",
+        datetime.combine(TODAY, time(19), tzinfo=TZ),
+        {11: recipe(11, lines, name="Patate")},
+    )
+    res = compute_plan(plan([svc]))
+    assert res.portions[1].dishes[0].base == 40  # 8 000 g ÷ 200 g
+    assert item(res, PEPE).sources[0].portions_note.startswith("Buffet: 80 partecipanti × 100 g × 100% = 8000 g")
+
+
+def test_suggest_share_percent_is_a_mean_of_the_last_five_services() -> None:
+    from apps.procurement.engine import LeftoverSample, suggest_share_percent
+
+    assert suggest_share_percent([]) is None
+    samples = [
+        LeftoverSample("2027-01-01", 50, D("10"), 100),  # 40%
+        LeftoverSample("2027-01-02", 50, D("0"), 100),  # 50%
+        LeftoverSample("2027-01-03", 60, D("30"), 100),  # 30%
+        LeftoverSample("2027-01-04", 40, D("0"), 0),  # senza partecipanti: scartato
+        LeftoverSample("2027-01-05", 50, D("5"), 100),  # 45%
+    ]
+    assert suggest_share_percent(samples) == D("41.3")  # (40+50+30+45)/4 = 41,25 → 41,3
+    older = LeftoverSample("2026-12-01", 100, D("0"), 100)  # 100%: fuori dagli ultimi 5
+    more = samples + [LeftoverSample("2027-01-06", 50, D("20"), 100)]  # 30%
+    assert suggest_share_percent([older, *more]) == D("39.0")  # (40+50+30+45+30)/5
+    # limiti 0–100: avanzo maggiore delle pianificate non rende la quota negativa
+    assert suggest_share_percent([LeftoverSample("2027-01-01", 10, D("50"), 100)]) == D("0.0")
+    assert suggest_share_percent([LeftoverSample("2027-01-01", 300, D("0"), 100)]) == D("100.0")

@@ -53,7 +53,7 @@ Throttling (`auth`) su login/register/reset.
 | GET | `/api/s/{sid}/events/` | ultimi eventi di modifica (audit) |
 | GET | `/api/s/{sid}/export/` | admin: JSON completo dei dati della struttura (download) |
 
-`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, kind: "albergo"|"personale" (ro), default_planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
+`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, kind: "albergo"|"personale" (ro), default_planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", buffet_min_display, buffet_learn_leftovers, buffet_trays, buffet_grams_per_head (boolean, default false: opzioni buffet, §1-bis), covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
 
 ## Catalogo struttura — `/api/s/{sid}/`
 
@@ -106,11 +106,12 @@ Le preparazioni di base (pasta frolla, fondo bruno…) sono ricette normali con 
 
 `Recipe`:
 ```json
-{"id": 12, "name": "Crostata alla confettura", "category": "dessert", "is_base": false, "active": true,
+{"id": 12, "name": "Crostata alla confettura", "category": "dessert", "is_base": false, "portions_per_tray": null, "tray_label": "", "active": true,
  "row_version": 3, "photo_url": "/api/s/1/recipes/12/photo/?v=1767000000", "photo_updated_at": "2026-12-12T10:00:00Z",
  "used_in": [{"id": 20, "name": "Torta della nonna"}], "current_version": {"...": "RecipeVersion"}}
 ```
 - `category`: `antipasto|primo|secondo|contorno|dessert|altro`.
+- `portions_per_tray` (intero ≥ 1 o `null`) e `tray_label` (max 20, es. «GN 1/1»): teglia del buffet, usata dalla scheda «Produzione buffet».
 - `photo_url`: `null` senza foto; altrimenti un percorso **relativo** protetto dalla sessione (non esiste alcun URL pubblico
   `/media/`). Il parametro `v` cambia a ogni sostituzione e permette la cache del browser.
 - `used_in`: ricette (attive) la cui **versione corrente** usa questa come preparazione di base; `[]` per le altre.
@@ -249,8 +250,8 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 ## Menu ciclici — `/api/s/{sid}/cycles/`
 
 `MenuCycle`: `{id, name, kind: "giornaliero"|"settimanale"|"8"|"15"|"personalizzato", length_days, start_date, notes, active, row_version, dishes: [CycleDish], courses: [CycleCourse]}`
-`CycleDish`: `{id, day_index, service_type, course, recipe, recipe_name, serving: "alternativa"|"tutti"|"buffet", share_percent|null, sort}`
-`CycleCourse`: `{id, day_index, service_type, course, participation_percent}`
+`CycleDish`: `{id, day_index, service_type, course, recipe, recipe_name, serving: "alternativa"|"tutti"|"buffet", share_percent|null, min_portions|null, station, sort}`
+`CycleCourse`: `{id, day_index, service_type, course, participation_percent, grams_per_head|null}`
 
 - CRUD su `cycles/`; nested: `cycles/{id}/dishes/` (CRUD), `cycles/{id}/courses/` (PUT upsert lista).
 - `GET cycles/{id}/day-for/?date=2027-01-01` → `{day_index}`.
@@ -262,8 +263,8 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 
 ## Servizi su date — `/api/s/{sid}/services/`
 
-`Service`: `{id, date, service_type, covers|null, covers_confirmed, planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", margin_percent|null, effective_margin_percent (ro), cycle|null, cycle_day|null, is_exception, notes, row_version, courses: [{course, participation_percent}], dishes: [ServiceDish]}`
-`ServiceDish`: `{id, course, recipe, recipe_name, recipe_version, recipe_version_number, latest_version_number (ro), serving: "alternativa"|"tutti"|"buffet", share_percent|null, confirmed_portions|null, notes, sort}`
+`Service`: `{id, date, service_type, covers|null, covers_confirmed, planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", margin_percent|null, effective_margin_percent (ro), cycle|null, cycle_day|null, is_exception, notes, row_version, courses: [{course, participation_percent, grams_per_head|null}], dishes: [ServiceDish]}`
+`ServiceDish`: `{id, course, recipe, recipe_name, recipe_version, recipe_version_number, latest_version_number (ro), serving: "alternativa"|"tutti"|"buffet", share_percent|null, confirmed_portions|null, min_portions|null, station, leftover_portions|null, notes, sort}`
 
 - `GET services/?date_from=&date_to=` (obbligatori, max 62 giorni).
 - `POST services/` `{date, service_type, ...}`; `PATCH services/{id}/` ✱ per `covers`, `covers_confirmed`, `confirmed_portions` tramite dishes, `planning_mode`, `margin_percent`.
@@ -276,8 +277,11 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
   uguale con avviso `buffet_share_default`). Con `planning_mode = "solo_buffet"` `serving` e `confirmed_portions` non
   hanno effetto sul calcolo (ogni piatto è a buffet) e `share_percent` è la quota. Nessuna validazione incrociata:
   cambiare modalità non modifica i piatti.
-- `PATCH/DELETE services/{id}/dishes/{dish_id}/` ✱ per `confirmed_portions`/`share_percent`.
-- `PUT services/{id}/courses/` `[{course, participation_percent}]`.
+- `PATCH/DELETE services/{id}/dishes/{dish_id}/` ✱ per `confirmed_portions`/`share_percent`, `leftover_portions` (anche l'operatore).
+  `leftover_portions` (porzioni avanzate, ≥ 0) si accetta solo con l'opzione `buffet_learn_leftovers` attiva, su servizi con
+  data ≤ oggi (fuso della struttura) e su piatti a buffet (o servizio `solo_buffet`); altrimenti 400. `min_portions`,
+  `station` e `grams_per_head` si salvano sempre ma contano nel calcolo solo se l'opzione della struttura è attiva.
+- `PUT services/{id}/courses/` `[{course, participation_percent, grams_per_head?}]` (`grams_per_head` cambia solo se presente; `null` lo azzera).
 - `POST services/{id}/duplicate/` `{to_date, service_type?}` → copia piatti/portate/modalità (non i confermati). 409-like 400 se esiste già.
 - `POST services/duplicate-day/` `{from_date, to_date}` → duplica tutti i servizi del giorno.
 - `GET services/{id}/portions/` → risultato del motore porzioni per il servizio (vedi sotto).
@@ -300,6 +304,8 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
        "confirmed_portions": 20, "estimated_portions": 42, "base_portions": 62,
        "planned_portions": 69, "margin_percent": "10", "status": "misto"|"confermato"|"stimato"|"mancante",
        "explanation": "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42",  // solo piatti a buffet, altrimenti ""
+       "suggested_share_percent": "30"|null, "suggestion_basis": [{"date": "...", "planned": 50, "leftover": "10", "participants": 100}],
+       // quota proposta dagli avanzi (§1-bis c): solo piatti a buffet con l'opzione attiva; mai applicata da sola
        "warnings": ["..."]}], "warnings": ["..."] } ],
   // margin_percent del piatto = margine effettivo del servizio (Service.margin_percent o default della struttura):
   // il margine si imposta per servizio, non per singolo piatto.
@@ -333,6 +339,11 @@ Note: ogni item ha anche `order_quantity` (quantità ordinata = confezioni × co
 Gli slot hanno `start_balance`, `supplies`, `other_need` (servizi fuori periodo serviti dalla stessa consegna).
 Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinabili `to_buy/packs/...` sono `null`.
 
+- `GET plan/buffet-sheet/?date=AAAA-MM-GG[&service_type=]` → scheda «Produzione buffet» del giorno (serve l'opzione
+  `buffet_trays`, altrimenti 400): `{date, structure, services: [{service_id, service_type, covers, stations:
+  [{station, dishes: [{dish_id, recipe_name, course, portions, portions_per_tray|null, tray_label, trays|null,
+  weight_g|null, explanation}]}], total_weight_g|null, weight_complete, warnings}]}`. `station` = banco del piatto o,
+  se vuoto, la portata. `GET plan/buffet-sheet/pdf/?date=…` → la stessa scheda in PDF (*inline*).
 - `POST plan/generate-orders/` `{date_from, date_to, supplier?}` + `Idempotency-Key` →
   crea/aggiorna **bozze** per (fornitore, data consegna). Non tocca mai ordini non in bozza.
   Nelle bozze esistenti: righe calcolate aggiornate, righe con `manual_override` mantengono la quantità

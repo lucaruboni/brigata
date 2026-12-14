@@ -48,6 +48,9 @@ class Recipe(models.Model):
     # «Preparazione di base»: una sotto-ricetta (pasta frolla, crema pasticcera…) usabile nelle altre ricette.
     is_base = models.BooleanField(default=False)
     photo = models.FileField(upload_to=photo_upload_to, null=True, blank=True)
+    # Buffet: porzioni che stanno in una teglia/vaschetta e come si chiama («GN 1/1»).
+    portions_per_tray = models.PositiveIntegerField(null=True, blank=True)
+    tray_label = models.CharField("teglia", max_length=20, blank=True)
     photo_updated_at = models.DateTimeField(null=True, blank=True)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

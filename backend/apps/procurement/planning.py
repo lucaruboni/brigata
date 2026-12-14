@@ -39,13 +39,16 @@ from .engine import (
     compute_plan,
     compute_service_portions,
 )
+from .engine.buffet import LeftoverSample, suggest_share_percent, with_portion_weights
 from .engine.expansion import MAX_DEPTH
+from .engine.portions import ServicePortions
 from .engine.requirements import ItemResult, Slot, Source
 from .models import ARRIVAL_STATUSES, Order, OrderLine, OrderStatus, ReceiptLine, StockCount
 
 # Un conteggio più vecchio di così rispetto all'inizio del periodo non è considerato affidabile.
 STOCK_MAX_AGE_DAYS = 31
 MAX_WINDOW_DAYS = 62
+SUGGESTION_WINDOW = 5
 Q3 = Decimal("0.001")
 Q2 = Decimal("0.01")
 
@@ -70,9 +73,16 @@ def _service_in(service: Service, structure: Structure) -> ServiceIn:
             share_percent=d.share_percent,
             confirmed_portions=d.confirmed_portions,
             label=d.recipe.name,
+            # Opzioni buffet: contano solo se attive per la struttura (i dati restano se si spengono).
+            min_portions=d.min_portions if structure.buffet_min_display else None,
         )
         for d in service.dishes.all()
     ]
+    grams = (
+        {c.course: c.grams_per_head for c in service.courses.all() if c.grams_per_head}
+        if structure.buffet_grams_per_head
+        else {}
+    )
     return ServiceIn(
         service_id=service.id,
         covers=service.covers,
@@ -81,6 +91,7 @@ def _service_in(service: Service, structure: Structure) -> ServiceIn:
         covers_confirmed=service.covers_confirmed,
         participation={c.course: c.participation_percent for c in service.courses.all()},
         dishes=dishes,
+        grams_per_head=grams,
     )
 
 
@@ -464,22 +475,7 @@ def _services_json(result: PlanResult) -> list[dict[str, Any]]:
                 "mode": sn.service.mode,
                 "margin_percent": _num(sp.margin_percent),
                 "participants": sp.participants,
-                "dishes": [
-                    {
-                        "dish_id": d.dish_id,
-                        "recipe_name": labels.get(d.dish_id, ""),
-                        "course": d.course,
-                        "serving": d.serving,
-                        "confirmed_portions": d.confirmed,
-                        "estimated_portions": d.estimated,
-                        "base_portions": d.base,
-                        "planned_portions": d.planned,
-                        "status": d.status,
-                        "explanation": d.explanation,
-                        "warnings": [w.as_dict() for w in d.warnings],
-                    }
-                    for d in sp.dishes
-                ],
+                "dishes": [_dish_json(d, labels) for d in sp.dishes],
                 "warnings": [w.as_dict() for w in sp.warnings],
             }
         )
@@ -561,31 +557,118 @@ def compute_plan_for(
     return compute_plan(build_plan_input(structure, date_from, date_to, supplier_id))
 
 
-def service_portions(service: Service) -> dict[str, Any]:
-    sp = compute_service_portions(_service_in(service, service.structure))
-    labels = {d.id: d.recipe.name for d in service.dishes.all()}
+def _dish_json(d: Any, labels: dict[int, str]) -> dict[str, Any]:
     return {
+        "dish_id": d.dish_id,
+        "recipe_name": labels.get(d.dish_id, ""),
+        "course": d.course,
+        "serving": d.serving,
+        "confirmed_portions": d.confirmed,
+        "estimated_portions": d.estimated,
+        "base_portions": d.base,
+        "planned_portions": d.planned,
+        "status": d.status,
+        "explanation": d.explanation,
+        "suggested_share_percent": None,
+        "suggestion_basis": [],
+        "warnings": [w.as_dict() for w in d.warnings],
+    }
+
+
+def _portions_for(service: Service, structure: Structure) -> ServicePortions:
+    """Porzioni di un solo servizio, pesi delle porzioni compresi (se la struttura usa i grammi a testa)."""
+    service_in = _service_in(service, structure)
+    if not service_in.grams_per_head:
+        return compute_service_portions(service_in)
+    recipes: dict[int, DishRecipeIn] = {}
+    lines: list[RecipeLineIn] = []
+    for d in ServiceDish.objects.filter(service=service).select_related("recipe", "recipe_version"):
+        v = d.recipe_version
+        dish_lines = [_line_in(ln) for ln in v.lines.order_by("sort", "id")]
+        lines.extend(dish_lines)
+        recipes[d.id] = DishRecipeIn(
+            d.id, d.recipe_id, d.recipe.name, v.id, v.number, v.reference_portions, dish_lines, v.quantities_approximate
+        )
+    sub_recipes = _load_sub_recipes(structure, lines)
+    return compute_service_portions(with_portion_weights(service_in, recipes, sub_recipes))
+
+
+def service_portions(service: Service) -> dict[str, Any]:
+    structure = service.structure
+    sp = _portions_for(service, structure)
+    labels = {d.id: d.recipe.name for d in service.dishes.all()}
+    out = {
         "service_id": service.id,
+        "date": service.date.isoformat(),
         "margin_percent": _num(sp.margin_percent),
         "participants": sp.participants,
-        "dishes": [
-            {
-                "dish_id": d.dish_id,
-                "recipe_name": labels.get(d.dish_id, ""),
-                "course": d.course,
-                "serving": d.serving,
-                "confirmed_portions": d.confirmed,
-                "estimated_portions": d.estimated,
-                "base_portions": d.base,
-                "planned_portions": d.planned,
-                "status": d.status,
-                "explanation": d.explanation,
-                "warnings": [w.as_dict() for w in d.warnings],
-            }
-            for d in sp.dishes
-        ],
+        "dishes": [_dish_json(d, labels) for d in sp.dishes],
         "warnings": [w.as_dict() for w in sp.warnings],
     }
+    attach_buffet_suggestions(structure, [out])
+    return out
+
+
+def attach_buffet_suggestions(structure: Structure, services: list[dict[str, Any]]) -> None:
+    """Aggiunge a ogni piatto a buffet la quota proposta dagli avanzi (§1-bis c). Solo un suggerimento.
+
+    `services`: elenco di dict con `date` e `dishes` (come in `plan_to_json` e `service_portions`).
+    """
+    if not structure.buffet_learn_leftovers:
+        return
+    wanted: dict[int, dict[str, Any]] = {}
+    for svc_json in services:
+        for d in svc_json["dishes"]:
+            if d["serving"] == "buffet":
+                wanted[d["dish_id"]] = {"date": svc_json["date"], "json": d}
+    if not wanted:
+        return
+    cache: dict[int, ServicePortions] = {}
+    dishes = ServiceDish.objects.filter(id__in=wanted, service__structure=structure).select_related("service")
+    for sd in dishes:
+        target_date = wanted[sd.id]["date"]
+        history = (
+            ServiceDish.objects.filter(
+                service__structure=structure,
+                recipe_id=sd.recipe_id,
+                course=sd.course,
+                leftover_portions__isnull=False,
+                service__date__lt=target_date,
+            )
+            .select_related("service")
+            .order_by("-service__date", "-id")[: SUGGESTION_WINDOW * 3]
+        )
+        samples: list[LeftoverSample] = []
+        for h in history:
+            if h.service_id not in cache:
+                svc = (
+                    Service.objects.filter(pk=h.service_id)
+                    .prefetch_related(
+                        "courses", Prefetch("dishes", queryset=ServiceDish.objects.select_related("recipe"))
+                    )
+                    .get()
+                )
+                cache[h.service_id] = _portions_for(svc, structure)
+            sp = cache[h.service_id]
+            dp = sp.by_dish().get(h.id)
+            participants = sp.participants.get(h.course)
+            if dp is None or dp.serving != "buffet" or not participants or h.leftover_portions is None:
+                continue
+            samples.append(LeftoverSample(h.service.date.isoformat(), dp.planned, h.leftover_portions, participants))
+            if len(samples) >= SUGGESTION_WINDOW:
+                break
+        share = suggest_share_percent(samples)
+        if share is not None:
+            wanted[sd.id]["json"]["suggested_share_percent"] = _num(share)
+            wanted[sd.id]["json"]["suggestion_basis"] = [
+                {
+                    "date": x.date,
+                    "planned": x.planned,
+                    "leftover": _num(x.leftover),
+                    "participants": x.participants,
+                }
+                for x in sorted(samples, key=lambda x: x.date, reverse=True)
+            ]
 
 
 # --------------------------------------------------------------------------- ordini

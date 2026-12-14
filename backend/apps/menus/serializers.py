@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from rest_framework import serializers
 
@@ -14,6 +16,7 @@ from .models import CycleCourse, CycleDish, CycleKind, MenuCycle, Service, Servi
 FIXED_LENGTHS = {CycleKind.GIORNALIERO: 1, CycleKind.SETTIMANALE: 7, CycleKind.OTTO: 8, CycleKind.QUINDICI: 15}
 PCT_MIN = Decimal("0")
 PCT_MAX = Decimal("100")
+GRAMS_MIN = Decimal("0")
 
 
 class CycleDishSerializer(serializers.ModelSerializer[CycleDish]):
@@ -34,6 +37,8 @@ class CycleDishSerializer(serializers.ModelSerializer[CycleDish]):
             "recipe_name",
             "serving",
             "share_percent",
+            "min_portions",
+            "station",
             "sort",
         )
         read_only_fields = ("id",)
@@ -49,10 +54,13 @@ class CycleCourseSerializer(serializers.ModelSerializer[CycleCourse]):
     participation_percent = serializers.DecimalField(
         max_digits=5, decimal_places=2, min_value=PCT_MIN, max_value=PCT_MAX
     )
+    grams_per_head = serializers.DecimalField(
+        max_digits=7, decimal_places=2, allow_null=True, required=False, min_value=GRAMS_MIN
+    )
 
     class Meta:
         model = CycleCourse
-        fields = ("id", "day_index", "service_type", "course", "participation_percent")
+        fields = ("id", "day_index", "service_type", "course", "participation_percent", "grams_per_head")
         read_only_fields = ("id",)
 
 
@@ -113,6 +121,9 @@ class CourseUpsertSerializer(serializers.Serializer[Any]):
     participation_percent = serializers.DecimalField(
         max_digits=5, decimal_places=2, min_value=PCT_MIN, max_value=PCT_MAX
     )
+    grams_per_head = serializers.DecimalField(
+        max_digits=7, decimal_places=2, allow_null=True, required=False, min_value=GRAMS_MIN
+    )
 
 
 class ApplySerializer(serializers.Serializer[Any]):
@@ -139,6 +150,10 @@ class ServiceDishSerializer(serializers.ModelSerializer[ServiceDish]):
         max_digits=5, decimal_places=2, allow_null=True, required=False, min_value=PCT_MIN, max_value=PCT_MAX
     )
     confirmed_portions = serializers.IntegerField(allow_null=True, required=False, min_value=0, max_value=100000)
+    min_portions = serializers.IntegerField(allow_null=True, required=False, min_value=0, max_value=100000)
+    leftover_portions = serializers.DecimalField(
+        max_digits=8, decimal_places=2, allow_null=True, required=False, min_value=GRAMS_MIN
+    )
     serving = serializers.ChoiceField(choices=Serving.choices, default=Serving.ALTERNATIVA)
 
     class Meta:
@@ -154,10 +169,36 @@ class ServiceDishSerializer(serializers.ModelSerializer[ServiceDish]):
             "serving",
             "share_percent",
             "confirmed_portions",
+            "min_portions",
+            "station",
+            "leftover_portions",
             "notes",
             "sort",
         )
         read_only_fields = ("id",)
+
+    def _validate_leftovers(self, attrs: dict[str, Any]) -> None:
+        """Gli avanzi si registrano dopo il servizio (oggi o passato), su piatti a buffet, se l'opzione è attiva."""
+        if attrs.get("leftover_portions") is None:
+            return
+        structure = self.context["request"].structure
+        dish = self.instance
+        assert dish is not None
+        if not structure.buffet_learn_leftovers:
+            raise serializers.ValidationError(
+                {"leftover_portions": ["L'opzione «Avanzi e quota proposta» non è attiva."]}
+            )
+        try:
+            today = datetime.now(ZoneInfo(structure.timezone or "Europe/Rome")).date()
+        except ZoneInfoNotFoundError:
+            today = datetime.now(ZoneInfo("Europe/Rome")).date()
+        if dish.service.date > today:
+            raise serializers.ValidationError(
+                {"leftover_portions": ["Gli avanzi si registrano a servizio concluso: la data è futura."]}
+            )
+        serving = attrs.get("serving", dish.serving)
+        if serving != Serving.BUFFET and dish.service.planning_mode != PlanningMode.SOLO_BUFFET:
+            raise serializers.ValidationError({"leftover_portions": ["Gli avanzi valgono solo per i piatti a buffet."]})
 
     def get_latest_version_number(self, obj: ServiceDish) -> int | None:
         current = obj.recipe.current_version
@@ -177,6 +218,7 @@ class ServiceDishSerializer(serializers.ModelSerializer[ServiceDish]):
                 raise serializers.ValidationError({"recipe_version": ["La versione non appartiene alla ricetta."]})
             attrs["recipe_version"] = version
         else:
+            self._validate_leftovers(attrs)
             if recipe is not None and recipe.pk != self.instance.recipe_id:
                 raise serializers.ValidationError(
                     {"recipe": ["Per cambiare ricetta elimina il piatto e aggiungine un altro."]}
@@ -191,10 +233,13 @@ class ServiceCourseSerializer(serializers.ModelSerializer[ServiceCourse]):
     participation_percent = serializers.DecimalField(
         max_digits=5, decimal_places=2, min_value=PCT_MIN, max_value=PCT_MAX
     )
+    grams_per_head = serializers.DecimalField(
+        max_digits=7, decimal_places=2, allow_null=True, required=False, min_value=GRAMS_MIN
+    )
 
     class Meta:
         model = ServiceCourse
-        fields = ("course", "participation_percent")
+        fields = ("course", "participation_percent", "grams_per_head")
 
 
 class ServiceSerializer(serializers.ModelSerializer[Service]):
@@ -256,6 +301,9 @@ class ServiceCoursePutSerializer(serializers.Serializer[Any]):
     course = serializers.ChoiceField(choices=Course.choices)
     participation_percent = serializers.DecimalField(
         max_digits=5, decimal_places=2, min_value=PCT_MIN, max_value=PCT_MAX
+    )
+    grams_per_head = serializers.DecimalField(
+        max_digits=7, decimal_places=2, allow_null=True, required=False, min_value=GRAMS_MIN
     )
 
 

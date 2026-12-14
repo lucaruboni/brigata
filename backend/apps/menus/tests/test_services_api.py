@@ -140,7 +140,9 @@ def test_service_courses_put_marks_exception(world):
     r = world.c_chef.put(
         url(world, f"{service.pk}/courses/"), [{"course": "antipasto", "participation_percent": "40"}], format="json"
     )
-    assert r.status_code == 200 and r.data == [{"course": "antipasto", "participation_percent": "40.00"}]
+    assert r.status_code == 200 and r.data == [
+        {"course": "antipasto", "participation_percent": "40.00", "grams_per_head": None}
+    ]
     assert Service.objects.get(pk=service.pk).is_exception is True
     dup = world.c_chef.put(
         url(world, f"{service.pk}/courses/"),

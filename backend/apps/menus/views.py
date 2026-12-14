@@ -35,7 +35,15 @@ from .services import apply_cycle, copy_service, touch_service
 
 MAX_LIST_DAYS = 62
 OPERATOR_SERVICE_FIELDS = frozenset({"covers", "covers_confirmed", "planning_mode", "margin_percent", "row_version"})
-OPERATOR_DISH_FIELDS = frozenset({"confirmed_portions", "share_percent"})
+OPERATOR_DISH_FIELDS = frozenset({"confirmed_portions", "share_percent", "leftover_portions"})
+
+
+def _course_defaults(item: dict[str, Any]) -> dict[str, Any]:
+    """Campi della portata da salvare; i grammi a testa cambiano solo se presenti nella richiesta."""
+    out: dict[str, Any] = {"participation_percent": item["participation_percent"]}
+    if "grams_per_head" in item:
+        out["grams_per_head"] = item["grams_per_head"]
+    return out
 
 
 def parse_date(value: str | None, name: str) -> date:
@@ -90,7 +98,7 @@ class CycleViewSet(BaseViewSet):
                         day_index=item["day_index"],
                         service_type=item["service_type"],
                         course=item["course"],
-                        defaults={"participation_percent": item["participation_percent"]},
+                        defaults=_course_defaults(item),
                     )
                 self.audit("update", cycle, f"Portate del ciclo «{cycle.name}» aggiornate")
         data = CycleCourseSerializer(cycle.courses.order_by("day_index", "service_type", "course"), many=True).data
@@ -204,7 +212,7 @@ class ServiceViewSet(BaseViewSet):
                     ServiceCourse.objects.update_or_create(
                         service=service,
                         course=item["course"],
-                        defaults={"participation_percent": item["participation_percent"]},
+                        defaults=_course_defaults(item),
                     )
                 touch_service(service)
                 self.audit("update", service, f"Portate del servizio {service} aggiornate")
@@ -269,7 +277,7 @@ class ServiceDishViewSet(ChildViewSet):
         if request.membership.role == Role.OPERATORE:  # type: ignore[attr-defined]
             forbidden = set(require_dict(request.data).keys()) - OPERATOR_DISH_FIELDS
             if forbidden:
-                raise PermissionDenied("Il tuo ruolo può modificare solo quantità confermate e percentuali.")
+                raise PermissionDenied("Il tuo ruolo può modificare solo quantità confermate, percentuali e avanzi.")
         return super().partial_update(request, *args, **kwargs)
 
     def after_change(self, parent: Service) -> None:

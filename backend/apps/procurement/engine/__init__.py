@@ -1,5 +1,6 @@
 """Motore di calcolo deterministico (funzioni pure). Vedi docs/calcolo-fabbisogni.md."""
 
+from .buffet import LeftoverSample, portion_weight_g, suggest_share_percent, with_portion_weights
 from .expansion import (
     ExpandedLine,
     Expansion,
@@ -26,6 +27,7 @@ from .requirements import (
 )
 
 __all__ = [
+    "LeftoverSample",
     "DishIn",
     "DishRecipeIn",
     "ExpandedLine",
@@ -48,4 +50,7 @@ __all__ = [
     "computed_yield",
     "effective_yield",
     "expand_recipe",
+    "portion_weight_g",
+    "suggest_share_percent",
+    "with_portion_weights",
 ]

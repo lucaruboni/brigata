@@ -64,6 +64,8 @@ def _build_service_content(service: Service, dishes: list[CycleDish], courses: l
                 recipe_version=d.recipe.current_version,  # type: ignore[arg-type]
                 serving=d.serving,
                 share_percent=d.share_percent,
+                min_portions=d.min_portions,
+                station=d.station,
                 sort=d.sort,
             )
             for d in dishes
@@ -71,7 +73,12 @@ def _build_service_content(service: Service, dishes: list[CycleDish], courses: l
     )
     ServiceCourse.objects.bulk_create(
         [
-            ServiceCourse(service=service, course=c.course, participation_percent=c.participation_percent)
+            ServiceCourse(
+                service=service,
+                course=c.course,
+                participation_percent=c.participation_percent,
+                grams_per_head=c.grams_per_head,
+            )
             for c in courses
         ]
     )
@@ -179,6 +186,8 @@ def copy_service(
                 recipe_version=d.recipe_version,
                 serving=d.serving,
                 share_percent=d.share_percent,
+                min_portions=d.min_portions,
+                station=d.station,
                 notes=d.notes,
                 sort=d.sort,
             )
@@ -187,7 +196,12 @@ def copy_service(
     )
     ServiceCourse.objects.bulk_create(
         [
-            ServiceCourse(service=service, course=c.course, participation_percent=c.participation_percent)
+            ServiceCourse(
+                service=service,
+                course=c.course,
+                participation_percent=c.participation_percent,
+                grams_per_head=c.grams_per_head,
+            )
             for c in source.courses.all()
         ]
     )

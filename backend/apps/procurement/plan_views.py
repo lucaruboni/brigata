@@ -14,11 +14,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.idempotency import run_idempotent
+from apps.core.models import ServiceType
 from apps.core.renderers import PDF_RENDERERS
 from apps.core.tenancy import MANAGE_ROLES, StructureRolePermission, record_event
 
+from .buffet_sheet import buffet_sheet_json, buffet_sheet_pdf
 from .needs_pdf import needs_pdf
-from .planning import MAX_WINDOW_DAYS, compute_plan_for, generate_orders, plan_to_json
+from .planning import MAX_WINDOW_DAYS, attach_buffet_suggestions, compute_plan_for, generate_orders, plan_to_json
 
 
 class PlanQuerySerializer(serializers.Serializer[Any]):
@@ -57,13 +59,11 @@ class PlanView(_PlanBase):
         q = PlanQuerySerializer(data=request.query_params)
         q.is_valid(raise_exception=True)
         supplier = self._supplier(request, q.validated_data.get("supplier"))
-        result = compute_plan_for(
-            request.structure,  # type: ignore[attr-defined]
-            q.validated_data["date_from"],
-            q.validated_data["date_to"],
-            supplier,
-        )
-        return Response(plan_to_json(result))
+        structure = request.structure  # type: ignore[attr-defined]
+        result = compute_plan_for(structure, q.validated_data["date_from"], q.validated_data["date_to"], supplier)
+        plan = plan_to_json(result)
+        attach_buffet_suggestions(structure, plan["services"])
+        return Response(plan)
 
 
 class PlanPdfView(_PlanBase):
@@ -85,6 +85,47 @@ class PlanPdfView(_PlanBase):
         plan = plan_to_json(compute_plan_for(structure, d0, d1, supplier))
         response = HttpResponse(needs_pdf(structure.name, plan), content_type="application/pdf")
         response["Content-Disposition"] = f'inline; filename="da-ordinare-{d0:%Y%m%d}-{d1:%Y%m%d}.pdf"'
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class BuffetSheetQuerySerializer(serializers.Serializer[Any]):
+    date = serializers.DateField()
+    service_type = serializers.ChoiceField(choices=ServiceType.choices, required=False)
+
+
+class _BuffetSheetBase(_PlanBase):
+    def _sheet(self, request: Request) -> dict[str, Any]:
+        q = BuffetSheetQuerySerializer(data=request.query_params)
+        q.is_valid(raise_exception=True)
+        structure = request.structure  # type: ignore[attr-defined]
+        if not structure.buffet_trays:
+            raise serializers.ValidationError(
+                {"detail": "L'opzione «Banchi e teglie» non è attiva nelle impostazioni."}
+            )
+        return buffet_sheet_json(structure, q.validated_data["date"], q.validated_data.get("service_type"))
+
+
+class BuffetSheetView(_BuffetSheetBase):
+    """GET: scheda «Produzione buffet» del giorno (banchi, porzioni, teglie, peso); serve «Banchi e teglie»."""
+
+    @extend_schema(parameters=[BuffetSheetQuerySerializer], responses=OpenApiTypes.OBJECT)
+    def get(self, request: Request, sid: int) -> Response:
+        return Response(self._sheet(request))
+
+
+class BuffetSheetPdfView(_BuffetSheetBase):
+    renderer_classes = PDF_RENDERERS
+
+    @extend_schema(
+        operation_id="buffet_sheet_pdf",
+        parameters=[BuffetSheetQuerySerializer],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    def get(self, request: Request, sid: int) -> HttpResponse:
+        sheet = self._sheet(request)
+        response = HttpResponse(buffet_sheet_pdf(sheet), content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="produzione-buffet-{sheet["date"].replace("-", "")}.pdf"'
         response["Cache-Control"] = "no-store"
         return response
 

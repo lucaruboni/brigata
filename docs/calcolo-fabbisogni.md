@@ -60,6 +60,43 @@ Al buffet ogni ospite si serve da solo e può prendere più piatti: non esiste u
   e in `portions_note` delle fonti del «Perché».
 - Il calcolo con la quota mancante è esatto (`⌈P / n⌉`): 70 partecipanti su 7 piatti danno 10 porzioni, non 11.
 
+#### Opzioni buffet (per struttura, ognuna si attiva nelle impostazioni)
+
+Valgono solo per i piatti a buffet (`serving = "buffet"` o qualunque piatto in `solo_buffet`) e solo se
+l'opzione della struttura è attiva; a opzione spenta i dati restano salvati ma non contano.
+
+**a) Minimo in esposizione** (`buffet_min_display`, campo `min_portions` del piatto):
+`porzioni finali = max(⌈porzioni × (1 + margine/100)⌉, minimo)`. Il minimo non si applica se mancano i
+coperti. La spiegazione aggiunge «, minimo in esposizione 30 → 30» solo quando il minimo prevale.
+Esempio: 80 coperti, quota 10% → 8, margine 5% → 9, minimo 30 → **30**.
+
+**b) Grammi a testa** (`buffet_grams_per_head`, campo `grams_per_head` della portata del servizio o del ciclo):
+se la portata ha `G` grammi a testa, i grammi del piatto sono `P × G × w`, con `w` = quota% / 100 del piatto.
+Le quote mancanti si dividono in parti uguali la parte restante (100% − somma delle quote indicate); se le
+quote indicate superano il 100% si usano normalizzate (somma 100%) e i piatti senza quota non ricevono nulla
+(avviso `buffet_shares_over_100`). `porzioni = ⌈grammi / peso della porzione⌉`, con
+peso della porzione = somma delle righe a massa (g/kg, sotto-ricette espanse) / porzioni di riferimento
+della ricetta (arrotondato a 0,01 g; righe a volume o a pezzi non contano). Peso non calcolabile →
+avviso `buffet_portion_weight_missing` e per quel piatto vale la regola della quota. Senza `G` vale la quota.
+Esempio: 80 coperti, 150 g a testa, tre contorni 50/30/(mancante → 20) con porzioni da 120/100/200 g →
+12 000 g → 6 000 ÷ 120 = **50**, 3 600 ÷ 100 = **36**, 2 400 ÷ 200 = **12** porzioni. La spiegazione:
+«Buffet: 80 partecipanti × 150 g × 50% = 6000 g ÷ 120 g a porzione = 50 porzioni, + margine 5% = 53».
+
+**c) Avanzi e quota che impara** (`buffet_learn_leftovers`, campo `leftover_portions` del piatto): a servizio
+concluso (oggi o passato, solo piatti a buffet) si registrano le porzioni avanzate. Per ogni piatto a buffet
+la **quota proposta** è la media, sugli ultimi 5 servizi precedenti con avanzi registrati (stessa ricetta e
+portata, servizio in cui il piatto era a buffet, partecipanti > 0), di
+`(porzioni pianificate finali − avanzate) / partecipanti × 100`, arrotondata a 1 decimale e limitata a 0–100.
+Le porzioni pianificate di un servizio passato sono ricalcolate con i dati attuali. È **solo un
+suggerimento** (`suggested_share_percent`, con `suggestion_basis`: data, pianificate, avanzate, partecipanti):
+non modifica mai le quote. Esempio: 100 partecipanti, 50 pianificate, avanzi 10/20/30 → consumo 40/30/20 → **30%**.
+
+**d) Banchi e teglie** (`buffet_trays`): il campo `station` («banco») raggruppa i piatti a buffet nella scheda
+«Produzione buffet» (senza banco: la portata). Per ogni piatto: porzioni finali da preparare,
+`teglie = ⌈porzioni / porzioni per teglia⌉` (`portions_per_tray` e `tray_label` della ricetta) e peso =
+porzioni × peso della porzione, se calcolabile; totale del servizio (parziale se manca qualche peso).
+La scheda non fa alcuna indicazione sugli allergeni.
+
 Esempio: 80 coperti, contorni a buffet senza quote (3 piatti) → `⌈80 × 33,33%⌉ = 27` porzioni ciascuno;
 con quote 60/50/40 → 48, 40, 32 (120 porzioni: in media 1,5 contorni a testa).
 
@@ -190,6 +227,8 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 | `share_missing` | alternativa senza percentuale in stima/mista |
 | `shares_inconsistent` | percentuali alternative che non sommano a 100 |
 | `buffet_share_default` | piatto a buffet senza quota: usata la ripartizione uguale fra i piatti a buffet della portata (informativo) |
+| `buffet_shares_over_100` | grammi a testa con quote buffet oltre 100%: normalizzate (informativo) |
+| `buffet_portion_weight_missing` | grammi a testa senza peso della porzione calcolabile: per quel piatto vale la quota |
 | `confirmed_exceed_covers` | confermati > partecipanti |
 | `no_product` | ingrediente senza prodotto/fornitore selezionabile |
 | `incompatible_units` | unità non convertibili senza equivalenza dichiarata |

@@ -77,6 +77,11 @@ class Structure(models.Model):
     guests_choose_in_advance = models.CharField("gli ospiti scelgono in anticipo", max_length=20, blank=True)
     quantities_confirmed_when = models.CharField("quando si confermano le quantità", max_length=200, blank=True)
     is_demo = models.BooleanField("ambiente dimostrativo", default=False)
+    # Opzioni buffet (docs/calcolo-fabbisogni.md §1-bis): ognuna si attiva per struttura.
+    buffet_min_display = models.BooleanField("buffet: minimo in esposizione", default=False)
+    buffet_learn_leftovers = models.BooleanField("buffet: avanzi e quota proposta", default=False)
+    buffet_trays = models.BooleanField("buffet: banchi e teglie", default=False)
+    buffet_grams_per_head = models.BooleanField("buffet: grammi a testa", default=False)
     onboarding = models.JSONField("stato onboarding", default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

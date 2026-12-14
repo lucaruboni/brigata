@@ -25,6 +25,7 @@ from apps.core.units import (
     to_base,
 )
 
+from .buffet import with_portion_weights
 from .expansion import Expansion, RecipeLineIn, SubRecipeIn, ViaStep, expand_recipe
 from .portions import HUNDRED, Notice, ServiceIn, ServicePortions, compute_service_portions
 
@@ -322,13 +323,15 @@ def compute_plan(plan: PlanInput) -> PlanResult:
     global_warnings: list[Notice] = []
 
     # 1. Porzioni per servizio.
+    ingredient_names = {iid: ing.name for iid, ing in plan.ingredients.items()}
     portions: dict[int, ServicePortions] = {}
     for sn in plan.services:
-        portions[sn.service.service_id] = compute_service_portions(sn.service)
+        portions[sn.service.service_id] = compute_service_portions(
+            with_portion_weights(sn.service, sn.recipes, plan.sub_recipes, ingredient_names)
+        )
 
     # 2. Fabbisogni per ingrediente (fonti). Le sotto-ricette sono espanse prima del calcolo.
     sources_by_ing: dict[int, list[Source]] = defaultdict(list)
-    ingredient_names = {iid: ing.name for iid, ing in plan.ingredients.items()}
     expansions: dict[int, Expansion] = {}
     seen_notices: set[tuple[int, str, str]] = set()
     for sn in sorted(plan.services, key=lambda s: s.at):

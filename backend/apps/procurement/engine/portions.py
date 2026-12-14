@@ -37,6 +37,9 @@ class DishIn:
     share_percent: Decimal | None = None
     confirmed_portions: int | None = None
     label: str = ""
+    # Opzioni buffet (§1-bis): minimo in esposizione e peso di una porzione in g (se calcolabile).
+    min_portions: int | None = None
+    portion_weight_g: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,8 @@ class ServiceIn:
     covers_confirmed: bool = False
     participation: Mapping[str, Decimal] = field(default_factory=dict)
     dishes: Sequence[DishIn] = ()
+    # Buffet «grammi a testa»: grammi per partecipante di ogni portata (solo se l'opzione è attiva).
+    grams_per_head: Mapping[str, Decimal] = field(default_factory=dict)
 
 
 @dataclass
@@ -81,6 +86,33 @@ def fmt_number(value: Decimal, places: int = 2) -> str:
     """Numero all'italiana (virgola decimale), senza zeri inutili: 33,33 · 50 · 26,67."""
     q = Decimal(1).scaleb(-places)
     return f"{value.quantize(q, rounding=ROUND_HALF_UP).normalize():f}".replace(".", ",")
+
+
+def ceil_exact(value: Decimal) -> int:
+    """Per eccesso, ma ignorando i resti di divisioni periodiche (oltre il sesto decimale)."""
+    return int(value.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP).to_integral_value(rounding=ROUND_CEILING))
+
+
+def _grams_shares(buffet: Sequence[DishIn], course: str, warnings: list[Notice]) -> dict[int, Decimal]:
+    """Peso di ogni piatto a buffet sul totale dei grammi della portata (somma 1, o meno se le quote sono < 100).
+
+    Le quote mancanti si dividono in parti uguali la parte restante; se le quote superano il 100% sono
+    normalizzate (avviso `buffet_shares_over_100`) e i piatti senza quota non ricevono nulla.
+    """
+    given = [Decimal(d.share_percent) for d in buffet if d.share_percent is not None]
+    missing = [d for d in buffet if d.share_percent is None]
+    total_given = sum(given, Decimal("0"))
+    if total_given > HUNDRED:
+        warnings.append(
+            Notice(
+                "buffet_shares_over_100",
+                f"Portata {course}: le quote a buffet sommano a {fmt_number(total_given)}%: con i grammi a testa "
+                "sono riportate a 100% in proporzione.",
+            )
+        )
+        return {d.dish_id: Decimal(d.share_percent or 0) / total_given for d in buffet}
+    each = (HUNDRED - total_given) / len(missing) if missing else Decimal("0")
+    return {d.dish_id: (each if d.share_percent is None else Decimal(d.share_percent)) / HUNDRED for d in buffet}
 
 
 def round_half_up(value: Decimal) -> int:
@@ -188,16 +220,10 @@ def compute_service_portions(service: ServiceIn) -> ServicePortions:
 
         # Piatti a buffet (§1-bis): sempre stimati, quote indipendenti, mai ripartiti fra alternative.
         buffet = [d for d in dishes if d.serving == BUFFET]
-        default_share = HUNDRED / len(buffet) if buffet else HUNDRED
-        no_share = [d for d in buffet if d.share_percent is None and d.confirmed_portions is None]
-        if no_share and participants is not None:
-            names = ", ".join(f"«{d.label or d.dish_id}»" for d in no_share)
-            notice = Notice(
-                "buffet_share_default",
-                f"Portata {course}: quota buffet non indicata per {names}: ripartita in parti uguali "
-                f"({fmt_number(default_share)}% dei partecipanti a testa).",
-            )
-            warnings.append(notice)
+        grams = service.grams_per_head.get(course)
+        use_grams = bool(buffet) and grams is not None and grams > 0 and participants is not None
+        weights = _grams_shares(buffet, course, warnings) if use_grams else {}
+        by_quota: list[DishIn] = []
         for d in buffet:
             if d.confirmed_portions is not None:
                 c = d.confirmed_portions
@@ -206,21 +232,57 @@ def compute_service_portions(service: ServiceIn) -> ServicePortions:
             elif participants is None:
                 flag_covers_missing()
                 results[d.dish_id] = DishPortions(d.dish_id, course, BUFFET, 0, 0, 0, 0, "mancante")
-            else:
-                if d.share_percent is None:
-                    # Quota = 100/n: P × quota / 100 = P / n, calcolato in modo esatto (niente periodici).
-                    exact = Decimal(participants) / len(buffet)
-                    quota = default_share
-                else:
-                    quota = Decimal(d.share_percent)
-                    exact = Decimal(participants) * quota / HUNDRED
-                base = int(exact.to_integral_value(rounding=ROUND_CEILING))
+            elif use_grams and d.portion_weight_g is not None and d.portion_weight_g > 0:
+                assert grams is not None
+                w = weights[d.dish_id]
+                total_g = Decimal(participants) * grams * w
+                exact = total_g / d.portion_weight_g
+                base = ceil_exact(exact)
                 results[d.dish_id] = DishPortions(d.dish_id, course, BUFFET, 0, base, base, 0, "stimato")
-                product = f"{participants} partecipanti × {fmt_number(quota)}% = "
-                if exact == base:
-                    buffet_text[d.dish_id] = f"{product}{base} porzioni"
-                else:
-                    buffet_text[d.dish_id] = f"{product}{fmt_number(exact)} → {base} porzioni"
+                text = (
+                    f"{participants} partecipanti × {fmt_number(grams)} g × {fmt_number(w * HUNDRED)}% = "
+                    f"{fmt_number(total_g)} g ÷ {fmt_number(d.portion_weight_g)} g a porzione = "
+                )
+                buffet_text[d.dish_id] = text + (
+                    f"{base} porzioni" if exact == base else f"{fmt_number(exact)} → {base} porzioni"
+                )
+            else:
+                if use_grams:
+                    warnings.append(
+                        Notice(
+                            "buffet_portion_weight_missing",
+                            f"Portata {course}: peso della porzione non calcolabile per «{d.label or d.dish_id}» "
+                            "(servono righe in g/kg nella ricetta): si usa la quota.",
+                        )
+                    )
+                by_quota.append(d)
+
+        default_share = HUNDRED / len(buffet) if buffet else HUNDRED
+        no_share = [d for d in by_quota if d.share_percent is None]
+        if no_share:
+            names = ", ".join(f"«{d.label or d.dish_id}»" for d in no_share)
+            warnings.append(
+                Notice(
+                    "buffet_share_default",
+                    f"Portata {course}: quota buffet non indicata per {names}: ripartita in parti uguali "
+                    f"({fmt_number(default_share)}% dei partecipanti a testa).",
+                )
+            )
+        for d in by_quota:
+            assert participants is not None
+            if d.share_percent is None:
+                # Quota = 100/n: P × quota / 100 = P / n, calcolato in modo esatto (niente periodici).
+                exact = Decimal(participants) / len(buffet)
+                quota = default_share
+            else:
+                quota = Decimal(d.share_percent)
+                exact = Decimal(participants) * quota / HUNDRED
+            base = ceil_exact(exact)
+            results[d.dish_id] = DishPortions(d.dish_id, course, BUFFET, 0, base, base, 0, "stimato")
+            product = f"{participants} partecipanti × {fmt_number(quota)}% = "
+            buffet_text[d.dish_id] = product + (
+                f"{base} porzioni" if exact == base else f"{fmt_number(exact)} → {base} porzioni"
+            )
 
         alternatives = [d for d in dishes if d.serving not in (TUTTI, BUFFET)]
         if not alternatives:
@@ -287,5 +349,8 @@ def compute_service_portions(service: ServiceIn) -> ServicePortions:
             r.explanation = f"Buffet: {buffet_text[dish.dish_id]}"
             if margin > 0 and r.base > 0:
                 r.explanation += f", + margine {fmt_number(margin)}% = {r.planned}"
+            if dish.min_portions and r.status != "mancante" and r.planned < dish.min_portions:
+                r.planned = dish.min_portions
+                r.explanation += f", minimo in esposizione {dish.min_portions} → {r.planned}"
         ordered.append(r)
     return ServicePortions(service.service_id, margin, participants_by_course, ordered, warnings)

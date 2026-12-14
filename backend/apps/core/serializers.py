@@ -19,6 +19,10 @@ KITCHEN_FIELDS = (
     "covers_known_when",
     "guests_choose_in_advance",
     "quantities_confirmed_when",
+    "buffet_min_display",
+    "buffet_learn_leftovers",
+    "buffet_trays",
+    "buffet_grams_per_head",
 )
 ADMIN_ONLY_FIELDS = ("name", "timezone", "language")
 
@@ -59,6 +63,10 @@ class StructureSerializer(serializers.ModelSerializer[Structure]):
             "covers_known_when",
             "guests_choose_in_advance",
             "quantities_confirmed_when",
+            "buffet_min_display",
+            "buffet_learn_leftovers",
+            "buffet_trays",
+            "buffet_grams_per_head",
             "is_demo",
             "row_version",
         )
