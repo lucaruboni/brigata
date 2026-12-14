@@ -309,3 +309,14 @@ def test_deleting_a_cycle_keeps_generated_services(world):
     assert not MenuCycle.objects.filter(pk=cycle.pk).exists()
     assert Service.objects.filter(structure=world.a).count() == 2
     assert Service.objects.filter(structure=world.a, cycle__isnull=False).count() == 0
+
+
+def test_apply_copies_buffet_serving_and_quota_to_service_dishes(world):
+    cycle = f.make_cycle(world.a, length=8, start=date(2026, 12, 28))
+    recipe = f.make_recipe(world.a, "Insalata mista", [], category="contorno")
+    f.add_cycle_dish(cycle, recipe, day=1, service_type="cena", serving="buffet", share_percent="40")
+    world.c_chef.post(
+        url(world, f"{cycle.pk}/apply/"), {"date_from": "2026-12-28", "date_to": "2026-12-28"}, format="json"
+    )
+    dish = ServiceDish.objects.get(service__structure=world.a, service__date=date(2026, 12, 28))
+    assert dish.serving == "buffet" and dish.share_percent == 40

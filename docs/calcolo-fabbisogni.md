@@ -52,8 +52,13 @@ Al buffet ogni ospite si serve da solo e può prendere più piatti: non esiste u
 - Poi il **margine prudenziale** come per gli altri piatti: `⌈porzioni × (1 + margine/100)⌉`.
 - Modalità di servizio **solo buffet** (`planning_mode = "solo_buffet"`): **tutti** i piatti del servizio
   sono calcolati come buffet, qualunque sia il loro `serving`; servono i coperti (`covers_missing` se
-  mancano). Le quantità confermate dei piatti alternativi non si usano.
-- La spiegazione mostra la formula, es. «Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42».
+  mancano). Le quantità confermate (`confirmed_portions`) di **qualsiasi** piatto non si usano e le
+  percentuali delle alternative sono lette come quote buffet (nessun `shares_inconsistent`,
+  `share_missing` o `confirmed_exceed_covers`). Il piatto risulta `serving = "buffet"` nel piano.
+- La spiegazione mostra la formula, es. «Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42»
+  (se il prodotto non è intero: «80 partecipanti × 33,33% = 26,67 → 27 porzioni»). Compare in `explanation` del piatto
+  e in `portions_note` delle fonti del «Perché».
+- Il calcolo con la quota mancante è esatto (`⌈P / n⌉`): 70 partecipanti su 7 piatti danno 10 porzioni, non 11.
 
 Esempio: 80 coperti, contorni a buffet senza quote (3 piatti) → `⌈80 × 33,33%⌉ = 27` porzioni ciascuno;
 con quote 60/50/40 → 48, 40, 32 (120 porzioni: in media 1,5 contorni a testa).
@@ -180,7 +185,7 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 
 | Codice | Significato |
 |---|---|
-| `covers_missing` | coperti non indicati in un servizio in modalità stima/mista |
+| `covers_missing` | coperti non indicati in un servizio in modalità stima/mista/solo buffet, o con piatti a buffet |
 | `dish_missing_confirmed` | piatto senza quantità confermata in modalità confermata |
 | `share_missing` | alternativa senza percentuale in stima/mista |
 | `shares_inconsistent` | percentuali alternative che non sommano a 100 |

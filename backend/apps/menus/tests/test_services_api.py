@@ -342,3 +342,29 @@ def test_portions_action_delegates_to_planning(world, monkeypatch):
     service = f.make_service(world.a, DAY, "cena")
     r = world.c_op.get(url(world, f"{service.pk}/portions/"))
     assert r.status_code == 200 and r.data == {"service_id": service.pk, "dishes": []}
+
+
+# --- buffet ------------------------------------------------------------------------
+
+
+def test_buffet_serving_and_solo_buffet_mode_are_accepted_and_computed(world):
+    recipe = f.make_recipe(world.a, "Patate al forno", [], category="contorno")
+    service = f.make_service(world.a, DAY, "cena", covers=80, planning_mode="stima", margin_percent="5")
+    r = world.c_chef.post(
+        url(world, f"{service.pk}/dishes/"),
+        {"course": "contorno", "recipe": recipe.pk, "serving": "buffet", "share_percent": "50"},
+        format="json",
+    )
+    assert r.status_code == 201 and r.data["serving"] == "buffet"
+    bad = world.c_chef.post(
+        url(world, f"{service.pk}/dishes/"),
+        {"course": "contorno", "recipe": recipe.pk, "serving": "buffet", "share_percent": "120"},
+        format="json",
+    )
+    assert bad.status_code == 400
+    p = world.c_op.get(url(world, f"{service.pk}/portions/")).data
+    assert p["dishes"][0]["planned_portions"] == 42
+    assert p["dishes"][0]["explanation"] == "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42"
+    r = world.c_chef.patch(url(world, f"{service.pk}/"), {"planning_mode": "solo_buffet"}, format="json")
+    assert r.status_code == 200 and r.data["planning_mode"] == "solo_buffet"
+    assert world.c_op.get(url(world, f"{service.pk}/portions/")).data["dishes"][0]["serving"] == "buffet"

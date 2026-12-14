@@ -53,6 +53,14 @@ Per ogni servizio inserisci i **coperti**. Quando ci sono piatti alternativi (du
   restano 70, divisi 60/40 → 42 e 28. Totale: **62 filetti e 38 pesci**. Il 60/40 si applica solo ai 70 che
   mancano, non a tutti i 100.
 
+- **Buffet**: se un piatto è a buffet (contorni, antipasti, dessert) scegli «Buffet» al posto di «Alternativa» o
+  «Servito a tutti» e indica la **quota ospiti**: la percentuale dei partecipanti che ne prende una porzione.
+  Esempio: 80 coperti, quota 50% → **40 porzioni**. Le quote dei piatti a buffet sono indipendenti (quattro contorni
+  al 50% fanno due porzioni a testa); se lasci la quota vuota le porzioni sono ripartite in parti uguali fra i piatti a
+  buffet della portata (3 contorni → 27 porzioni ciascuno su 80 coperti) e l'app lo segnala. Il buffet è sempre una
+  stima, anche nel servizio a «Scelta anticipata»: non chiede quantità confermate. Se tutto il servizio è un buffet
+  scegli la modalità **Solo buffet** (in «Calcolo e note»): ogni piatto mostra solo la quota.
+
 Il **margine** (es. 10%) aumenta le porzioni per prudenza e arrotonda per eccesso: 40 porzioni con margine 10% → **44**.
 
 ## 7. Leggere i fabbisogni

@@ -272,6 +272,10 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
   (`covers`, `covers_confirmed`, `planning_mode`, `margin_percent`, `notes`) non rendono il servizio un'eccezione:
   `replace_unmodified` li conserva e rigenera solo piatti e portate.
 - `POST services/{id}/dishes/` `{course, recipe, serving, share_percent?, confirmed_portions?}` (usa versione corrente).
+  `serving` ∈ `alternativa|tutti|buffet`; `share_percent` 0–100 (per `buffet` è la **quota ospiti**, vuoto = ripartizione
+  uguale con avviso `buffet_share_default`). Con `planning_mode = "solo_buffet"` `serving` e `confirmed_portions` non
+  hanno effetto sul calcolo (ogni piatto è a buffet) e `share_percent` è la quota. Nessuna validazione incrociata:
+  cambiare modalità non modifica i piatti.
 - `PATCH/DELETE services/{id}/dishes/{dish_id}/` ✱ per `confirmed_portions`/`share_percent`.
 - `PUT services/{id}/courses/` `[{course, participation_percent}]`.
 - `POST services/{id}/duplicate/` `{to_date, service_type?}` → copia piatti/portate/modalità (non i confermati). 409-like 400 se esiste già.
@@ -295,6 +299,7 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
       {"dish_id": 5, "recipe_name": "...", "course": "secondo", "serving": "alternativa",
        "confirmed_portions": 20, "estimated_portions": 42, "base_portions": 62,
        "planned_portions": 69, "margin_percent": "10", "status": "misto"|"confermato"|"stimato"|"mancante",
+       "explanation": "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42",  // solo piatti a buffet, altrimenti ""
        "warnings": ["..."]}], "warnings": ["..."] } ],
   // margin_percent del piatto = margine effettivo del servizio (Service.margin_percent o default della struttura):
   // il margine si imposta per servizio, non per singolo piatto.
@@ -312,7 +317,8 @@ Vedi `docs/calcolo-fabbisogni.md` per le regole. Forma (estratto):
       "orderable": true, "sources": [ {"service_id": 1, "date": "...", "service_type": "cena",
           "dish_id": 5, "recipe_name": "...", "recipe_version": 2, "quantity_per_portion": "50", "line_unit": "ml",
           "base_portions": 40, "planned_portions": 44, "net_before_margin": "2.000", "net": "2.200",
-          "basis": "netto", "yield_percent": "100", "gross": "2.200"} ],
+          "basis": "netto", "yield_percent": "100", "gross": "2.200",
+          "portions_note": "Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42"|""} ],
       "warnings": [{"code": "stock_unknown", "message": "..."}] } ],
   "suppliers": [ {"supplier_id": 2, "supplier_name": "...", "deliveries": [
       {"delivery_date": "...", "send_date": "...", "deadline_passed": false, "lines": n,

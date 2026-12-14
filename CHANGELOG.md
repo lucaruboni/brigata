@@ -5,6 +5,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 ## [Unreleased]
 
 ### Aggiunto
+- **Buffet**: nuova opzione «Buffet» per i piatti dei servizi e dei menu ciclici, con la quota di ospiti che ne
+  prende una porzione (vuota = ripartita in parti uguali fra i piatti a buffet della portata, con avviso
+  informativo). I piatti a buffet sono sempre stimati, anche nella modalità «Scelta anticipata» (ex «Confermato»), e
+  non chiedono quantità confermate. Nuova modalità di servizio e predefinita della struttura **Solo buffet**: ogni
+  piatto è calcolato come buffet. Il «Perché» mostra la formula (es. «Buffet: 80 partecipanti × 50% = 40 porzioni,
+  + margine 5% = 42»). Regole in `docs/calcolo-fabbisogni.md` §1-bis.
 - PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
   l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
 - Catalogo comune ampliato da 245 a 1621 ingredienti (dataset v1.1.0: 603 voci nuove tra tagli di carne, pesce,
