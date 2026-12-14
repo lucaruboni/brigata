@@ -24,6 +24,10 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .models import Role
+from .serializers import StructureListSerializer
+from .services import get_or_create_personal_structure
+
 GENERIC_LOGIN_ERROR = "Email o password non corrette."
 
 
@@ -51,17 +55,24 @@ def user_payload(user: User) -> dict[str, Any]:
     from .models import Membership
 
     memberships = Membership.objects.filter(user=user).select_related("structure").order_by("structure__name", "id")
+    personal = next((m.structure for m in memberships if m.structure.personal_owner_id == user.pk), None)
     return {
         "id": user.pk,
         "email": user.email,
         "full_name": user.first_name,
         "memberships": [
             {
-                "structure": {"id": m.structure_id, "name": m.structure.name, "is_demo": m.structure.is_demo},
+                "structure": {
+                    "id": m.structure_id,
+                    "name": m.structure.name,
+                    "is_demo": m.structure.is_demo,
+                    "kind": m.structure.kind,
+                },
                 "role": m.role,
             }
             for m in memberships
         ],
+        "personal_structure": {"id": personal.pk, "name": personal.name} if personal is not None else None,
     }
 
 
@@ -175,6 +186,16 @@ class LogoutView(AuthBase):
 class MeView(APIView):
     def get(self, request: Request) -> Response:
         return Response(user_payload(request.user))  # type: ignore[arg-type]
+
+
+@extend_schema(request=None, responses={200: StructureListSerializer, 201: StructureListSerializer})
+class PersonalRicettarioView(APIView):
+    """Crea il ricettario personale dello chef (idempotente: se esiste, lo restituisce con 200)."""
+
+    def post(self, request: Request) -> Response:
+        structure, created = get_or_create_personal_structure(request.user)  # type: ignore[arg-type]
+        data = StructureListSerializer(structure, context={"roles": {structure.pk: Role.ADMIN}}).data
+        return Response(data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
 class PasswordResetSerializer(serializers.Serializer[Any]):

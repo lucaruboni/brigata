@@ -26,8 +26,9 @@ import { ThemeSwitch } from "../../components/ThemeSwitch";
 import { MODE_HELP, MODE_LABEL, ROLE_LABEL, SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
 
 export function SettingsPage() {
-  const { sid, canWrite, isAdmin } = useStructure();
+  const { sid, canWrite, isAdmin, structure } = useStructure();
   const settings = useSettings(sid);
+  if (structure.kind === "personale") return <PersonalSettings sid={sid} />;
   return (
     <div className="page">
       <PageHeader title="Impostazioni" />
@@ -489,5 +490,93 @@ function Events({ sid }: { sid: number }) {
         )}
       </QueryState>
     </section>
+  );
+}
+
+/** Impostazioni del ricettario personale: solo il nome, l'aspetto, la password e l'esportazione. */
+function PersonalSettings({ sid }: { sid: number }) {
+  const settings = useSettings(sid);
+  const { save } = useSave();
+  const qc = useQueryClient();
+  const [name, setName] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const current = settings.data;
+  const value = name ?? current?.name ?? "";
+  useDirtyFlag("settings", name !== null && name !== current?.name);
+  const submit = async () => {
+    if (!current) return;
+    setBusy(true);
+    setError(null);
+    const r = await save(() =>
+      structures.updateSettings(sid, { name: value.trim(), row_version: current.row_version }),
+    );
+    setBusy(false);
+    if (r.ok) {
+      setName(null);
+      void qc.invalidateQueries({ queryKey: keys.settings(sid) });
+      void qc.invalidateQueries({ queryKey: ["me"] });
+    } else setError(r.error);
+  };
+  return (
+    <div className="page">
+      <PageHeader title="Impostazioni" />
+      <div className="settings-grid">
+        <div className="stack">
+          <QueryState query={settings}>
+            <form
+              className="card stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
+              <h2>Il mio ricettario</h2>
+              <FormError error={error} known={["name"]} />
+              <TextField
+                label="Nome"
+                required
+                value={value}
+                onChange={(e) => setName(e.target.value)}
+                error={fieldError(error, "name")}
+              />
+              <p className="muted">
+                Il ricettario è solo tuo: non si possono invitare altre persone. Per portare ricette
+                e menu in un albergo usa «Porta in un albergo» da Ricette.
+              </p>
+              <div className="row">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  busy={busy}
+                  disabled={!value.trim() || value.trim() === current?.name}
+                >
+                  Salva
+                </Button>
+              </div>
+            </form>
+          </QueryState>
+        </div>
+        <div className="stack">
+          <section className="card stack">
+            <h2>Aspetto</h2>
+            <ThemeSwitch />
+          </section>
+          <PasswordChange />
+          <section className="card stack">
+            <h2>Dati</h2>
+            <p>
+              <a
+                className="btn btn-secondary"
+                href={structures.exportUrl(sid)}
+                download={`brigata-ricettario-${sid}.json`}
+              >
+                Esporta tutti i dati (JSON)
+              </a>
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }

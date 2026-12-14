@@ -7,10 +7,13 @@ export type Course = "antipasto" | "primo" | "secondo" | "contorno" | "dessert" 
 export type Unit = "g" | "kg" | "ml" | "l" | "pz";
 export type PriceBasis = "unita" | "kg" | "l" | "pz";
 
+export type StructureKind = "albergo" | "personale";
 export interface StructureRef {
   id: number;
   name: string;
   is_demo: boolean;
+  /** `personale` = ricettario personale dello chef (solo ricette, ingredienti, menu ciclici). */
+  kind?: StructureKind;
 }
 export interface Membership {
   structure: StructureRef;
@@ -21,6 +24,8 @@ export interface User {
   email: string;
   full_name: string;
   memberships: Membership[];
+  /** Il ricettario personale dello chef, se già creato. */
+  personal_structure?: { id: number; name: string } | null;
 }
 
 export interface Structure {
@@ -564,4 +569,40 @@ export interface AuditEvent {
   entity_id: string;
   summary: string;
   created_at: string;
+}
+
+// ---- Copia fra strutture (ricettario personale ↔ albergo) ----
+export type CopyAction = "copia" | "usa_esistente" | "nuova_versione";
+export type CopyMatchedBy = "catalogo" | "nome" | "sinonimo";
+export interface CopyRecipeRow {
+  source_id: number;
+  name: string;
+  action: CopyAction;
+  /** Nella destinazione esiste già una ricetta con lo stesso nome. */
+  conflict: boolean;
+  target_id: number | null;
+  target_name: string;
+  is_base: boolean;
+  added_as_dependency: boolean;
+}
+export interface CopyPlan {
+  dry_run: boolean;
+  source: number;
+  recipes: CopyRecipeRow[];
+  cycles: { source_id: number; name: string; target_id: number | null; target_name: string }[];
+  ingredients: {
+    matched: number;
+    created: { name: string; matched_by: null }[];
+    matched_list: { name: string; target_name: string; matched_by: CopyMatchedBy }[];
+  };
+  photos: number;
+  warnings: string[];
+  totals: { recipes_created: number; versions_added: number; cycles: number };
+}
+export interface CopyRequest {
+  source: number;
+  recipes?: number[];
+  cycles?: number[];
+  conflicts?: Record<string, CopyAction>;
+  dry_run?: boolean;
 }

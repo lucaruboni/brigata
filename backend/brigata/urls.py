@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
 
+from apps.core.auth_views import PersonalRicettarioView
 from apps.core.health import ProtectedSchemaView, healthz, spa_index
 
 # Dati di una struttura: /api/s/<sid>/...
@@ -23,6 +24,7 @@ urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("api/schema/", ProtectedSchemaView.as_view(), name="schema"),
     path("api/auth/", include("apps.core.auth_urls")),
+    path("api/me/ricettario-personale/", PersonalRicettarioView.as_view(), name="me-ricettario-personale"),
     path("api/structures/", include("apps.core.structure_urls")),
     path("api/catalog/", include("apps.catalog.global_urls")),
     path("api/s/<int:sid>/", include(structure_patterns)),

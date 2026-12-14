@@ -1,7 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { BookOpen, ChefHat, ChevronRight, Plus } from "lucide-react";
-import { Badge, EmptyState, PageHeader, QueryState, SearchField } from "../../components/ui";
+import { BookOpen, CheckSquare, ChefHat, ChevronRight, Plus } from "lucide-react";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  PageHeader,
+  QueryState,
+  SearchField,
+} from "../../components/ui";
 import { ReadOnlyNotice } from "../../components/Layout";
 import { useStructure } from "../../hooks/auth";
 import { useRecipes } from "../../hooks/queries";
@@ -9,13 +16,22 @@ import { formatNumber } from "../../lib/decimal";
 import { COURSES, COURSE_SINGULAR } from "../../lib/labels";
 import type { Course } from "../../api/types";
 import { plural, pluralWord } from "../../lib/plural";
+import {
+  BringToHotelButton,
+  ImportFromPersonalButton,
+  MAX_RECIPES_PER_COPY,
+  SaveToPersonalButton,
+} from "../copy/CopyActions";
 import { RecipeImage } from "./photo";
 import { filterRecipes, parseView } from "./list";
 import { ViewSwitch } from "./ViewSwitch";
 
 export function RecipesPage() {
-  const { sid, canWrite } = useStructure();
+  const { sid, canWrite, structure } = useStructure();
+  const personal = structure.kind === "personale";
   const recipes = useRecipes(sid);
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<number>>(new Set());
   const [sp, setSp] = useSearchParams();
   const view = parseView(sp.get("vista"));
   const q = sp.get("q") ?? "";
@@ -46,6 +62,21 @@ export function RecipesPage() {
               <BookOpen size={20} strokeWidth={2.25} aria-hidden="true" />
               Ricettario
             </Link>
+            {canWrite && !personal && (
+              <ImportFromPersonalButton into={{ sid, name: structure.name }} />
+            )}
+            {canWrite && (
+              <Button
+                icon={CheckSquare}
+                aria-pressed={selecting}
+                onClick={() => {
+                  setSelecting(!selecting);
+                  setSel(new Set());
+                }}
+              >
+                {selecting ? "Fine selezione" : "Seleziona"}
+              </Button>
+            )}
             {canWrite ? (
               <Link className="btn btn-primary" to={`/s/${sid}/ricette/nuova`}>
                 <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
@@ -81,6 +112,35 @@ export function RecipesPage() {
           </label>
         )}
       </div>
+      {selecting && (
+        <div className="cp-selbar" role="toolbar" aria-label="Azioni sulle ricette selezionate">
+          <span>
+            {sel.size === 0
+              ? "Scegli le ricette da copiare"
+              : plural(sel.size, "ricetta selezionata", "ricette selezionate")}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSel(new Set(list.map((r) => r.id)))}
+            disabled={list.length === 0}
+          >
+            Seleziona tutte ({list.length})
+          </button>
+          {sel.size > 0 && (
+            <button type="button" onClick={() => setSel(new Set())}>
+              Deseleziona
+            </button>
+          )}
+          <span className="spacer" />
+          {sel.size > MAX_RECIPES_PER_COPY ? (
+            <span className="cp-sub">Al massimo {MAX_RECIPES_PER_COPY} ricette per volta.</span>
+          ) : personal ? (
+            <BringToHotelButton from={{ sid, name: structure.name }} recipeIds={[...sel]} />
+          ) : (
+            <SaveToPersonalButton from={{ sid, name: structure.name }} recipeIds={[...sel]} />
+          )}
+        </div>
+      )}
       <QueryState query={recipes}>
         {list.length === 0 ? (
           <EmptyState title="Nessuna ricetta trovata" icon={ChefHat}>
@@ -94,7 +154,20 @@ export function RecipesPage() {
           <ul className="cx-group cx-list">
             {list.map((r) => (
               <li key={r.id} className="cx-row">
-                <Link to={`/s/${sid}/ricette/${r.id}`} className="rec-item">
+                <Wrapper
+                  selecting={selecting}
+                  to={`/s/${sid}/ricette/${r.id}`}
+                  checked={sel.has(r.id)}
+                  label={r.name}
+                  onToggle={() =>
+                    setSel((s) => {
+                      const n = new Set(s);
+                      if (n.has(r.id)) n.delete(r.id);
+                      else n.add(r.id);
+                      return n;
+                    })
+                  }
+                >
                   <RecipeImage recipe={r} size={48} className="rec-thumb" thumb />
                   <span className="rec-id">
                     <span className="rec-name">
@@ -116,13 +189,48 @@ export function RecipesPage() {
                       {r.current_version?.quantities_approximate && " · quantità indicative"}
                     </span>
                   </span>
-                  <ChevronRight className="rec-chev" size={18} aria-hidden="true" />
-                </Link>
+                  {!selecting && <ChevronRight className="rec-chev" size={18} aria-hidden="true" />}
+                </Wrapper>
               </li>
             ))}
           </ul>
         )}
       </QueryState>
     </div>
+  );
+}
+
+/** Riga dell'elenco: link alla ricetta, oppure (in selezione) casella da spuntare. */
+function Wrapper({
+  selecting,
+  to,
+  checked,
+  label,
+  onToggle,
+  children,
+}: {
+  selecting: boolean;
+  to: string;
+  checked: boolean;
+  label: string;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  if (!selecting)
+    return (
+      <Link to={to} className="rec-item">
+        {children}
+      </Link>
+    );
+  return (
+    <label className="rec-item rec-pick">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onToggle}
+        aria-label={`Seleziona ${label}`}
+      />
+      {children}
+    </label>
   );
 }

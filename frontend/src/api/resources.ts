@@ -11,6 +11,8 @@ export const auth = {
   register: (b: { email: string; password: string; full_name?: string }) =>
     api.post<{ user: T.User }>("/api/auth/register/", b),
   logout: () => api.post<void>("/api/auth/logout/"),
+  /** Crea il ricettario personale (idempotente: se esiste lo restituisce). */
+  createPersonalRicettario: () => api.post<T.StructureRef>("/api/me/ricettario-personale/"),
   passwordReset: (email: string) => api.post<void>("/api/auth/password-reset/", { email }),
   passwordResetConfirm: (b: { uid: string; token: string; new_password: string }) =>
     api.post<void>("/api/auth/password-reset/confirm/", b),
@@ -36,6 +38,9 @@ export const structures = {
     api.patch<T.Member>(S(sid, `members/${id}/`), b),
   removeMember: (sid: number, id: number) => api.delete(S(sid, `members/${id}/`)),
   events: (sid: number) => api.get<T.AuditEvent[]>(S(sid, "events/")),
+  /** Copia ricette/menu ciclici da un'altra struttura: anteprima (`dry_run`) o conferma. */
+  copyFrom: (sid: number, b: T.CopyRequest, idempotencyKey?: string) =>
+    api.post<T.CopyPlan>(S(sid, "copy-from/"), b, idempotencyKey ? { idempotencyKey } : undefined),
   exportUrl: (sid: number) => S(sid, "export/"),
 };
 

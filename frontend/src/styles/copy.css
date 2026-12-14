@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Copia fra strutture (ricettario personale ↔ albergo): selezione nelle ricette, anteprima, riepilogo.
+   Bianco e nero, linee nette, righe compatte con divisori visibili.
+   ========================================================================== */
+
+/* barra di selezione sopra l'elenco */
+.cp-selbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin: 0 0 var(--s3);
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  font-size: 14px;
+}
+.cp-selbar .spacer {
+  flex: 1 1 0;
+}
+.cp-selbar > button:not(.btn) {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cp-selbar > button:not(.btn):disabled {
+  color: var(--label-3);
+  cursor: default;
+}
+
+/* riga della lista con casella */
+.rec-pick {
+  grid-template-columns: 24px 48px minmax(0, 1fr);
+  cursor: pointer;
+}
+.rec-pick input,
+.cp-pick input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--label);
+}
+
+/* anteprima e riepilogo */
+.cp-lead {
+  margin: 0 0 var(--s3);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.cp-h {
+  margin: var(--s4) 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+.cp-list {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.cp-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.cp-list > .cp-row + .cp-row {
+  border-top: 1px solid var(--sep);
+}
+.cp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 48px;
+  padding: 6px 12px;
+}
+.cp-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cp-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cp-sub {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--label-2);
+}
+.cp-fixed {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.cp-choice select {
+  min-height: 40px;
+  max-width: 15rem;
+}
+.cp-link {
+  color: inherit;
+  text-decoration: none;
+}
+.cp-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex: 1 1 auto;
+  min-height: 44px;
+  cursor: pointer;
+}
+.cp-details > summary {
+  min-height: 32px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.cp-details .cp-list {
+  margin-top: 6px;
+}
+.cp-warn {
+  margin: var(--s3) 0 0;
+  padding: 8px 12px 8px 28px;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--label);
+  font-size: 13.5px;
+}
+.cp-stale {
+  opacity: 0.6;
+}
+@media (max-width: 600px) {
+  .cp-row {
+    flex-wrap: wrap;
+  }
+  .cp-choice,
+  .cp-choice select {
+    width: 100%;
+    max-width: none;
+  }
+}

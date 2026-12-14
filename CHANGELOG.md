@@ -5,6 +5,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 ## [Unreleased]
 
 ### Aggiunto
+- **Ricettario personale dello chef** («Il mio ricettario»): una struttura speciale con ricette, preparazioni di base,
+  foto, ingredienti (senza prodotti) e menu ciclici che segue lo chef da un albergo all'altro. Fornitori, prodotti,
+  servizi, piano, ordini, scorte e onboarding non esistono lì (API 404), niente inviti di altri membri.
+  `POST /api/me/ricettario-personale/` (idempotente); `me/` e `/api/structures/` indicano il tipo.
+- **Copia fra strutture** `POST /api/s/{id}/copy-from/` con anteprima: «Porta in un albergo», «Salva nel mio
+  ricettario» e «Importa dal mio ricettario». Le basi usate si aggiungono da sole, gli ingredienti si riconoscono per
+  codice catalogo, nome o sinonimo (altrimenti si creano, mai prodotti né prezzi), conflitti di nome con scelta per
+  riga (usa quella esistente, nuova versione, copia), foto duplicate, una sola transazione, `Idempotency-Key`.
 - PDF degli ordini per i fornitori (senza prezzi), da condividere a mano o scaricare; pagina dedicata con
   l'anteprima del PDF (pdf.js, disegnato su canvas anche su telefono) e azioni «Invia al fornitore» / «Scarica».
 - Catalogo comune ampliato da 245 a 1621 ingredienti (dataset v1.1.0: 603 voci nuove tra tagli di carne, pesce,

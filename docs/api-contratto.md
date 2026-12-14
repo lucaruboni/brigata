@@ -32,7 +32,8 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
 | POST | `register/` | `{email, password, full_name?}` → crea utente + login. 201 `{user}` |
 | POST | `login/` | `{email, password}` → 200 `{user}`; 400 credenziali errate (messaggio generico) |
 | POST | `logout/` | 204 (con `Clear-Site-Data: "cache"`: svuota la cache del browser, es. foto, sui dispositivi condivisi) |
-| GET | `me/` | 200 `{id, email, full_name, memberships: [{structure: {id, name, is_demo}, role}]}`; 403 se non autenticato |
+| GET | `me/` | 200 `{id, email, full_name, memberships: [{structure: {id, name, is_demo, kind: "albergo"|"personale"}, role}], personal_structure: {id, name}|null}`; 403 se non autenticato |
+| POST | `me/ricettario-personale/` (anche `/api/me/ricettario-personale/`) | crea il **ricettario personale** dell'utente (idempotente). Struttura `kind="personale"`, l'utente ne è l'unico membro con ruolo `admin`; nome predefinito «Ricettario di <nome o email>». 201 la prima volta, 200 se esiste già; corpo come un elemento di `/api/structures/` (`{id, name, kind, role, ...}`). Vedi «Ricettario personale» più sotto |
 | POST | `password-reset/` | `{email}` → sempre 204 (non rivela se l'email esiste); invia email con link `/reimposta-password#uid=..&token=..` (nel frammento: il token non finisce nei log; la pagina legge anche la vecchia forma con `?`) |
 | POST | `password-reset/confirm/` | `{uid, token, new_password}` → 204 / 400 |
 | POST | `password-change/` | `{old_password, new_password}` → 204 |
@@ -43,7 +44,7 @@ Throttling (`auth`) su login/register/reset.
 
 | Metodo | Percorso | Note |
 |---|---|---|
-| GET | `/api/structures/` | strutture di cui sono membro |
+| GET | `/api/structures/` | strutture di cui sono membro, ricettario personale compreso (`kind: "personale"`; `kind` è in sola lettura, non si imposta da qui) |
 | POST | `/api/structures/` | `{name, timezone?, services?}` → crea struttura, utente = `admin`, crea le 11 categorie fornitore iniziali. 201 |
 | POST | `/api/structures/demo/` | crea un **ambiente dimostrativo separato** (struttura `is_demo=true`, dati fittizi) di cui l'utente è admin. 201 `{id,...}` |
 | GET/PATCH | `/api/s/{sid}/settings/` | campi `Structure` (sotto). PATCH solo admin (e chef per i campi cucina) |
@@ -55,6 +56,49 @@ Throttling (`auth`) su login/register/reset.
 | GET | `/api/s/{sid}/export/` | admin: JSON completo dei dati della struttura (download) |
 
 `Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, kind: "albergo"|"personale" (ro), default_planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
+
+### Ricettario personale (`kind = "personale"`)
+
+Struttura speciale dello chef (vedi `ricettario-personale.md`): contiene solo ricette e basi, ingredienti (senza
+prodotti), menu ciclici. Il filtro è centrale (`StructureRolePermission` in `apps/core/tenancy.py`): una vista è
+raggiungibile in un ricettario personale solo se dichiara `personal_allowed = True`; le nuove viste sono quindi
+**chiuse per impostazione predefinita**.
+
+- **Aperte**: `recipes/` (e foto, `ricettario/`, import Word/CSV, modello), `ingredients/` (+ `duplicates/`,
+  `from-catalog/`), `supplier-categories/` (classificano gli ingredienti), `cycles/` (+ `dishes/`, `courses/`,
+  `day-for/`), `settings/` (GET; PATCH solo `name`, `timezone`, `language`: i campi di cucina rispondono 400),
+  `members/` (GET; vedi sotto), `events/`, `export/`, `copy-from/`.
+- **404** (come una risorsa inesistente): `suppliers/`, `products/` (e import/modello), `services/` (e `dishes/`),
+  `plan/` (e `pdf/`, `generate-orders/`), `orders/` (e `lines/`, `export.csv`), `stock-counts/`, `onboarding/`,
+  e `cycles/{id}/apply/` (genera servizi).
+- `POST members/` → **400** `{detail, code: "personal_structure"}`; il proprietario non si può rimuovere né declassare.
+- Un ingrediente non può avere `preferred_product` (non esistono prodotti): 400.
+
+## Copia fra strutture — `POST /api/s/{dest}/copy-from/`
+
+Copia ricette, preparazioni di base e menu ciclici da un'altra struttura **di cui l'utente è admin o chef**,
+verso `dest` (di cui l'utente è admin o chef). Serve a portare il ricettario personale in un albergo («Porta in un
+albergo»/«Importa dal mio ricettario»), a salvare le ricette dell'albergo nel proprio ricettario e a copiare fra
+alberghi. Regole di calcolo e conflitti: `ricettario-personale.md` §3.
+
+Richiesta: `{source: int, recipes?: [int], cycles?: [int], conflicts?: {"<id ricetta sorgente>": "usa_esistente"|"nuova_versione"|"copia"}, dry_run?: bool}`.
+`source` è obbligatorio; almeno una ricetta o un menu.
+
+| Esito | Quando |
+|---|---|
+| 200 | `dry_run: true`: anteprima, **nessuna scrittura** (né file, né evento) |
+| 201 | copia eseguita (una transazione); supporta `Idempotency-Key` (le anteprime non si memorizzano) |
+| 400 | stessa struttura; id non presenti nella sorgente (anche di altre strutture); scelta di conflitto non valida; oltre 500 ricette (basi comprese) o 20 menu; ciclo o troppi livelli di basi nella destinazione dopo la copia (messaggio con il percorso) |
+| 403 | ruolo `operatore` nella destinazione o nella sorgente |
+| 404 | sorgente o destinazione di cui non si è membri (stessa risposta di una struttura inesistente) |
+
+Risposta: `{dry_run, source, recipes: [{source_id, name, action: "copia"|"usa_esistente"|"nuova_versione",
+conflict: bool, target_id|null, target_name, is_base, added_as_dependency}], cycles: [{source_id, name, target_id|null,
+target_name}], ingredients: {matched: n, created: [{name, matched_by: null}], matched_list: [{name, target_name,
+matched_by: "catalogo"|"nome"|"sinonimo"}]}, photos: n, warnings: [str], totals: {recipes_created, versions_added,
+cycles}}`. In anteprima `target_id` è l'id esistente (o `null` per le copie); dopo la copia contiene gli id creati.
+Audit nella destinazione: evento `copy_from` con soli conteggi; ogni ricetta creata/versionata ha un evento
+«Copiata da «<sorgente>» il <data>».
 
 ## Catalogo struttura — `/api/s/{sid}/`
 
