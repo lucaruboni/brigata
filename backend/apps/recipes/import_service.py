@@ -247,6 +247,31 @@ def compute_diff(existing: Recipe, rr: ResolvedRecipe, resolved_ids: Mapping[str
 # --------------------------------------------------------------------------- grafo dentro il file
 
 
+def _chain_depth(graph: Mapping[str, set[str]], start: str, cache: dict[str, int] | None = None) -> int:
+    """Livelli della catena più lunga di preparazioni di base che parte da ``start`` (``start`` incluso).
+
+    Visita iterativa con memoizzazione: il tempo è lineare nel grafo. La versione ricorsiva senza memo esplorava
+    tutti i cammini (esponenziali in un grafo «a scala») e un CSV di pochi KB bloccava il processo per minuti.
+    Un nodo già sul percorso (ciclo) vale 1: i cicli sono segnalati a parte.
+    """
+    memo = cache if cache is not None else {}
+    stack: list[tuple[str, list[str]]] = [(start, sorted(graph.get(start, ())))]
+    on_path = {start}
+    while stack:
+        node, pending = stack[-1]
+        if pending:
+            nxt = pending.pop()
+            if nxt in memo or nxt in on_path:
+                continue
+            on_path.add(nxt)
+            stack.append((nxt, sorted(graph.get(nxt, ()))))
+            continue
+        memo[node] = 1 + max((memo.get(c, 1) for c in graph.get(node, ())), default=0)
+        on_path.discard(node)
+        stack.pop()
+    return memo.get(start, 1)
+
+
 def _graph_errors(structure: Any, items: list[ResolvedRecipe]) -> dict[str, str]:
     """Cicli e profondità tra le ricette del file e quelle esistenti, per nome normalizzato. key -> messaggio."""
     names = dict(Recipe.objects.filter(structure=structure).values_list("id", "name"))
@@ -261,6 +286,7 @@ def _graph_errors(structure: Any, items: list[ResolvedRecipe]) -> dict[str, str]
         labels[node] = rr.title
         graph[node] = {normalize(rl.sub_name) for rl in rr.lines if rl.status == "sub_recipe" and rl.sub_name}
     errors: dict[str, str] = {}
+    depth_cache: dict[str, int] = {}
     for rr in items:
         start = node_of[rr.parsed.key]
         stack = [(start, [start])]
@@ -278,12 +304,7 @@ def _graph_errors(structure: Any, items: list[ResolvedRecipe]) -> dict[str, str]
                     seen.add(nxt)
                     stack.append((nxt, [*path, nxt]))
 
-        def depth(node: str, trail: frozenset[str] = frozenset()) -> int:
-            if node in trail:
-                return 1
-            return 1 + max((depth(c, trail | {node}) for c in graph.get(node, ())), default=0)
-
-        if rr.parsed.key not in errors and depth(start) > MAX_DEPTH:
+        if rr.parsed.key not in errors and _chain_depth(graph, start, depth_cache) > MAX_DEPTH:
             errors[rr.parsed.key] = f"Troppi livelli di preparazioni di base (massimo {MAX_DEPTH})."
     return errors
 

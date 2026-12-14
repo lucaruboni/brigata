@@ -233,7 +233,7 @@ class ProductViewSet(BaseViewSet):
             },
         ),
     )
-    @action(detail=False, methods=["post"], url_path="import-csv")
+    @action(detail=False, methods=["post"], url_path="import-csv", throttle_scope="heavy")
     def import_csv(self, request: Request, sid: int) -> Response:
         upload = request.FILES.get("file")
         if upload is None:

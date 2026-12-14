@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db import IntegrityError
+from django.db import DataError, IntegrityError
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
@@ -26,4 +26,10 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
             {"detail": "Operazione non valida: esiste già un elemento con questi dati.", "code": "integrity"},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    if isinstance(exc, RecursionError):
+        # JSON o documenti annidati in modo patologico: input non valido, non errore del server.
+        return Response({"detail": "Dati troppo annidati.", "code": "invalid"}, status=status.HTTP_400_BAD_REQUEST)
+    if isinstance(exc, DataError):
+        # Valori che il database rifiuta (es. caratteri NUL, numeri fuori scala): input non valido.
+        return Response({"detail": "Valore non valido.", "code": "invalid"}, status=status.HTTP_400_BAD_REQUEST)
     return exception_handler(exc, context)

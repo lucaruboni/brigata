@@ -20,7 +20,8 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
   risposta, nessun duplicato.
 - Errori di validazione: 400 con `{campo: ["messaggio"]}` o `{"detail": "..."}`; messaggi in italiano.
 - Filtri per id non numerici → lista vuota; date di filtro non valide → 400; corpo JSON che non è un oggetto → 400.
-- Limiti di frequenza: endpoint di autenticazione (20/min) e `members/` (30/min) → **429** se superati.
+- Limiti di frequenza: endpoint di autenticazione (20/min, per IP; vale anche per `/admin/login/`), `members/` (30/min) e le azioni costose (importazioni Word/CSV di ricette e prodotti, `recipes/ricettario/`: 20/min per utente) → **429** se superati. L'IP è `REMOTE_ADDR` (`X-Forwarded-For` si considera solo con `BRIGATA_NUM_PROXIES`).
+- Valori che il database rifiuta (es. caratteri NUL) e JSON annidato in modo patologico → **400**, mai 500.
 - Liste: non paginate nell'MVP (volumi piccoli per struttura), filtri via query string.
 
 ## Autenticazione e account — `/api/auth/`
@@ -30,9 +31,9 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
 | GET | `csrf/` | imposta cookie CSRF, 204 |
 | POST | `register/` | `{email, password, full_name?}` → crea utente + login. 201 `{user}` |
 | POST | `login/` | `{email, password}` → 200 `{user}`; 400 credenziali errate (messaggio generico) |
-| POST | `logout/` | 204 |
+| POST | `logout/` | 204 (con `Clear-Site-Data: "cache"`: svuota la cache del browser, es. foto, sui dispositivi condivisi) |
 | GET | `me/` | 200 `{id, email, full_name, memberships: [{structure: {id, name, is_demo}, role}]}`; 403 se non autenticato |
-| POST | `password-reset/` | `{email}` → sempre 204 (non rivela se l'email esiste); invia email con link `/reimposta-password?uid=..&token=..` |
+| POST | `password-reset/` | `{email}` → sempre 204 (non rivela se l'email esiste); invia email con link `/reimposta-password#uid=..&token=..` (nel frammento: il token non finisce nei log; la pagina legge anche la vecchia forma con `?`) |
 | POST | `password-reset/confirm/` | `{uid, token, new_password}` → 204 / 400 |
 | POST | `password-change/` | `{old_password, new_password}` → 204 |
 

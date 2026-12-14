@@ -20,6 +20,9 @@ from apps.core.units import Dimension, to_base
 from .portions import Notice
 
 MAX_DEPTH = 5  # livelli di ricetta (la ricetta madre è il livello 1)
+# Tetto alle righe-ingrediente prodotte dall'espansione di UNA ricetta. Senza, 5 livelli da 150 righe ciascuno
+# producono ~5*10^8 righe (esaurimento di memoria): le ricette reali ne hanno qualche decina.
+MAX_EXPANDED_LINES = 5000
 ZERO = Decimal("0")
 ONE = Decimal("1")
 DOSE = "dose"
@@ -151,6 +154,7 @@ def expand_recipe(
     """Espande le righe di una ricetta in sole righe-ingrediente, risolvendo ricorsivamente le sotto-ricette."""
     names = ingredient_names or {}
     result = Expansion()
+    truncated = False
 
     def ing_label(ingredient_id: int) -> str:
         return names.get(ingredient_id, f"ingrediente {ingredient_id}")
@@ -161,8 +165,24 @@ def expand_recipe(
         via: tuple[ViaStep, ...],
         stack: tuple[tuple[int, str], ...],
     ) -> None:
+        nonlocal truncated
         owner_id, owner_name = stack[-1]
         for line in current_lines:
+            if truncated:
+                return
+            if len(result.lines) >= MAX_EXPANDED_LINES:
+                truncated = True
+                result.notices.append(
+                    ExpansionNotice(
+                        "subrecipe_invalid",
+                        f"«{stack[0][1]}» ha troppe righe una volta espanse le preparazioni di base "
+                        f"(oltre {MAX_EXPANDED_LINES}): le righe successive non sono incluse nel calcolo.",
+                        None,
+                        stack[0][0],
+                        stack[0][1],
+                    )
+                )
+                return
             if line.sub_recipe_id is None:
                 if line.ingredient_id is None:
                     continue

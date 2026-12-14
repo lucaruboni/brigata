@@ -91,7 +91,7 @@ def test_password_reset_flow(api):
     assert r.status_code == 204
     assert len(mail.outbox) == 1
     body = mail.outbox[0].body
-    match = re.search(r"/reimposta-password\?uid=([^&\s]+)&token=([^\s]+)", body)
+    match = re.search(r"/reimposta-password[?#]uid=([^&\s]+)&token=([^\s]+)", body)
     assert match
     uid, token = match.groups()
     weak = api.post(

@@ -18,3 +18,8 @@ backups
 *.dump
 *.log
 docs
+# Foto e dati locali: mai nell'immagine
+backend/media
+backend/staticfiles
+.claude
+.agenti

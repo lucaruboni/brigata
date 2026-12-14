@@ -255,8 +255,11 @@ export function ForgotPasswordPage() {
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
-  const uid = params.get("uid") ?? "";
-  const token = params.get("token") ?? "";
+  // Il link dell'email porta uid e token nel frammento (#): non finiscono nei log del server.
+  // Si legge anche la query string, per i link inviati dalle versioni precedenti.
+  const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const uid = fragment.get("uid") ?? params.get("uid") ?? "";
+  const token = fragment.get("token") ?? params.get("token") ?? "";
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [busy, setBusy] = useState(false);

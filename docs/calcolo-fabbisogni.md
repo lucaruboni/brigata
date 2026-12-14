@@ -80,7 +80,8 @@ Specifica completa in `ricettario.md`. Prima del calcolo ogni ricetta è **espan
 - `fattore = quantità` se l'unità è `dose`; altrimenti `fattore = quantità convertita / resa della dose`
   (resa dichiarata sulla versione della base, oppure somma delle sue righe se tutte massa o tutte volume);
 - ogni riga della base entra nella ricetta madre con `quantità × fattore` (netto/lordo della riga della base),
-  poi si applicano normalmente le regole del §2; l'espansione è ricorsiva (max 5 livelli, cicli vietati al salvataggio);
+  poi si applicano normalmente le regole del §2; l'espansione è ricorsiva (max 5 livelli, cicli vietati al salvataggio; al massimo 5 000 righe-ingrediente per ricetta
+  espansa, oltre si interrompe con avviso `subrecipe_invalid`);
 - resa mancante o non convertibile → avviso `subrecipe_yield_missing`, la riga non contribuisce;
 - righe con quantità non indicata («q.b.», «una presa») non contribuiscono → avviso informativo
   `quantity_not_specified`, che non blocca gli ordini;
@@ -197,4 +198,4 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 | `approximate_quantities` | ricetta con quantità indicative |
 | `subrecipe_yield_missing` | preparazione di base senza resa dichiarata né calcolabile (ingredienti in pezzi o dosi) usata con una quantità in g/ml: la riga **non è inclusa** nel calcolo |
 | `quantity_not_specified` | riga di ricetta senza quantità («q.b.», «un pizzico»): non entra nel calcolo |
-| `subrecipe_invalid` | preparazione di base non utilizzabile al momento del calcolo (ciclo, oltre 5 livelli o ricetta mancante): la riga non è inclusa |
+| `subrecipe_invalid` | preparazione di base non utilizzabile al momento del calcolo (ciclo, oltre 5 livelli o ricetta mancante): la riga non è inclusa; anche quando una ricetta espansa supera 5 000 righe-ingrediente (le righe successive non sono incluse) |

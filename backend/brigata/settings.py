@@ -58,6 +58,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "apps.core.health.HealthzMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.admin_throttle.AdminLoginThrottleMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -187,10 +188,13 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": os.environ.get("BRIGATA_AUTH_THROTTLE", "20/min"),
         "members": os.environ.get("BRIGATA_MEMBERS_THROTTLE", "30/min"),
+        # Importazioni (Word/CSV) ed esportazioni del ricettario: operazioni costose in CPU e memoria.
+        "heavy": os.environ.get("BRIGATA_HEAVY_THROTTLE", "20/min"),
     },
-    # Numero di proxy fidati davanti all'app (1 con Caddy): serve a ricavare l'IP reale per i limiti
-    # di frequenza. Senza proxy resta None e si usa REMOTE_ADDR (X-Forwarded-For non è attendibile).
-    "NUM_PROXIES": int(os.environ["BRIGATA_NUM_PROXIES"]) if os.environ.get("BRIGATA_NUM_PROXIES") else None,
+    # Numero di proxy fidati davanti all'app (1 con Caddy): serve a ricavare l'IP reale per i limiti di frequenza.
+    # Senza proxy il valore è 0 e si usa REMOTE_ADDR. Attenzione: con None DRF si fiderebbe di X-Forwarded-For
+    # (inviato dal client) e i limiti sarebbero aggirabili cambiando intestazione a ogni richiesta.
+    "NUM_PROXIES": int(os.environ.get("BRIGATA_NUM_PROXIES") or 0),
     "COERCE_DECIMAL_TO_STRING": True,
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }

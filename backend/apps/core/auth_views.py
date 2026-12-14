@@ -155,7 +155,10 @@ class LoginView(AuthBase):
 class LogoutView(AuthBase):
     def post(self, request: Request) -> Response:
         logout(request._request)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        # Su un tablet condiviso: svuota la cache HTTP del sito (foto delle ricette), solo su HTTPS.
+        response["Clear-Site-Data"] = '"cache"'
+        return response
 
 
 @extend_schema(
@@ -189,7 +192,8 @@ class PasswordResetView(AuthBase):
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             base = settings.BRIGATA_PUBLIC_URL.rstrip("/")
-            link = f"{base}/reimposta-password?uid={uid}&token={token}"
+            # Nel frammento (#) il token non arriva al server: niente log di accesso, né Referer.
+            link = f"{base}/reimposta-password#uid={uid}&token={token}"
             send_mail(
                 subject="Brigata: reimposta la password",
                 message=(

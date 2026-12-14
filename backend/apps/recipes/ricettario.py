@@ -39,7 +39,7 @@ from reportlab.platypus import (
 from apps.core.models import Course
 from apps.procurement.pdf import _esc
 
-from .html import Block, parse_blocks
+from .html import Block, parse_blocks, xml_safe
 from .models import Recipe
 from .photos import export_photo
 
@@ -158,6 +158,12 @@ def collect(
                 photo=export_photo(recipe),
             )
         )
+    for rec in out:  # caratteri di controllo nei dati (es. da vecchi import): Word li rifiuterebbe
+        rec.name, rec.category = xml_safe(rec.name), xml_safe(rec.category)
+        rec.used_in = [xml_safe(n) for n in rec.used_in]
+        for ln in rec.lines:
+            ln.name, ln.note = xml_safe(ln.name), xml_safe(ln.note)
+            ln.quantity_text, ln.sub_recipe_name = xml_safe(ln.quantity_text), xml_safe(ln.sub_recipe_name)
     return out
 
 
@@ -464,6 +470,7 @@ def _set_num(paragraph: Any, num_id: int, level: int = 0) -> None:
 
 
 def build_docx(structure_name: str, recipes: list[DocRecipe]) -> bytes:
+    structure_name = xml_safe(structure_name)
     document = Document()
     section = document.sections[0]
     section.page_width, section.page_height = Cm(21), Cm(29.7)
