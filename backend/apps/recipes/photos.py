@@ -24,6 +24,8 @@ JPEG_QUALITY = 82
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 THUMB_SIDE = 320
 THUMB_QUALITY = 78
+EXPORT_SIDE = 800  # ~200 dpi a 10 cm di larghezza: sufficiente per la stampa A4 del ricettario
+EXPORT_QUALITY = 80
 
 
 class PhotoError(ValueError):
@@ -68,6 +70,12 @@ def thumb_name(name: str) -> str:
     return f"{stem}-thumb{dot}{ext}" if dot else f"{name}-thumb"
 
 
+def export_name(name: str) -> str:
+    """Nome della copia ridotta per i documenti (``…/12-ab34.jpg`` -> ``…/12-ab34-print.jpg``)."""
+    stem, dot, ext = name.rpartition(".")
+    return f"{stem}-print{dot}{ext}" if dot else f"{name}-print"
+
+
 def _save_thumb(recipe: Recipe, full_jpeg: bytes) -> None:
     storage = recipe.photo.storage
     name = thumb_name(str(recipe.photo.name))
@@ -77,7 +85,7 @@ def _save_thumb(recipe: Recipe, full_jpeg: bytes) -> None:
 
 
 def delete_photo_files(name: str, storage: Any) -> None:
-    for n in (name, thumb_name(name)):
+    for n in (name, thumb_name(name), export_name(name)):
         if n and storage.exists(n):
             storage.delete(n)
 
@@ -149,12 +157,40 @@ def _read(name: str, storage: Any) -> bytes:
         return fh.read()  # type: ignore[no-any-return]
 
 
-def export_photo(recipe: Recipe, max_side: int = 900, quality: int = 80) -> bytes | None:
-    """Foto ridotta per i documenti esportati (None se assente o illeggibile)."""
+def export_photo(recipe: Recipe, max_side: int = EXPORT_SIDE, quality: int = EXPORT_QUALITY) -> bytes | None:
+    """Foto ridotta per i documenti esportati (None se assente o illeggibile).
+
+    La copia ridotta si genera una sola volta e resta su disco accanto alla foto (``…-print.jpg``): l'esportazione di
+    centinaia di ricette non deve decodificare e ridimensionare ogni volta una foto da 1600 px. La copia è valida solo
+    se non è più vecchia di ``photo_updated_at``; una nuova foto ha comunque un nome nuovo e la copia vecchia viene
+    eliminata insieme al file (``delete_photo_files``).
+    """
     if not recipe.photo:
         return None
+    storage = recipe.photo.storage
+    name = export_name(str(recipe.photo.name))
     try:
-        with recipe.photo.open("rb") as fh:
-            return process_photo(fh.read(), max_side=max_side, quality=quality)
+        if storage.exists(name) and _is_fresh(recipe, name, storage):
+            return _read(name, storage)
+        data = process_photo(_read(str(recipe.photo.name), storage), max_side=max_side, quality=quality)
     except (OSError, PhotoError):
         return None
+    _store_export_copy(storage, name, data)
+    return data
+
+
+def _store_export_copy(storage: Any, name: str, data: bytes) -> None:
+    try:  # la copia è solo un'ottimizzazione: un errore di scrittura non deve far fallire l'esportazione
+        if storage.exists(name):
+            storage.delete(name)
+        saved = storage.save(name, ContentFile(data))
+        if saved != name:  # esportazioni concorrenti: tiene il nome atteso, elimina il doppione
+            storage.delete(saved)
+    except OSError:
+        pass
+
+
+def _is_fresh(recipe: Recipe, name: str, storage: Any) -> bool:
+    if recipe.photo_updated_at is None:
+        return True
+    return bool(storage.get_modified_time(name) >= recipe.photo_updated_at)

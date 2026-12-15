@@ -8,6 +8,10 @@ const lz = <K extends string>(loader: () => Promise<Record<K, React.ComponentTyp
 
 const LoginPage = lz(() => import("./features/auth/AuthPages"), "LoginPage");
 const RegisterPage = lz(() => import("./features/auth/AuthPages"), "RegisterPage");
+const CompleteRegistrationPage = lz(
+  () => import("./features/auth/AuthPages"),
+  "CompleteRegistrationPage",
+);
 const ForgotPasswordPage = lz(() => import("./features/auth/AuthPages"), "ForgotPasswordPage");
 const ResetPasswordPage = lz(() => import("./features/auth/AuthPages"), "ResetPasswordPage");
 const HomePage = lz(() => import("./features/home/HomePage"), "HomePage");
@@ -58,6 +62,7 @@ export function App() {
       <Routes>
         <Route path="/accedi" element={<LoginPage />} />
         <Route path="/registrati" element={<RegisterPage />} />
+        <Route path="/completa-registrazione" element={<CompleteRegistrationPage />} />
         <Route path="/password-dimenticata" element={<ForgotPasswordPage />} />
         <Route path="/reimposta-password" element={<ResetPasswordPage />} />
         <Route path="/installa" element={<InstallPage />} />

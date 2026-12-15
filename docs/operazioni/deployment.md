@@ -46,7 +46,10 @@ curl http://127.0.0.1:8000/healthz
    - `DJANGO_HSTS_SECONDS=31536000` (`DJANGO_SECURE=1`, `DJANGO_SSL_REDIRECT=0` e `BRIGATA_NUM_PROXIES=1`
      sono già imposti da `docker-compose.prod.yml`: il redirect a HTTPS lo fa Caddy);
    - `DJANGO_ADMIN_URL` con un percorso non ovvio (es. `gestione-7f3k/`);
-   - `BRIGATA_PUBLIC_URL=https://brigata.example.org`, SMTP reale per il recupero password;
+   - `BRIGATA_PUBLIC_URL=https://brigata.example.org`, SMTP reale per il recupero password. Con `EMAIL_HOST`
+     impostato la registrazione passa alla conferma via email (nessuna indicazione se l'indirizzo esiste già):
+     `BRIGATA_REGISTRATION_EMAIL_CONFIRMATION=0` la disattiva;
+   - facoltativo: backup cifrati (`BACKUP_GPG_RECIPIENT` o `BACKUP_GPG_PASSPHRASE_FILE`, vedi `backup-ripristino.md`);
    - `BRIGATA_DOMAIN=brigata.example.org`.
    Il file `.env` ha permessi `600` e non entra mai nel repository.
 4. Record DNS A/AAAA del dominio verso il server.

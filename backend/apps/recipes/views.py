@@ -340,7 +340,7 @@ class RecipeViewSet(BaseViewSet):
         dry_run, overrides = self._import_options(request)
         categories = {normalize(label): value for value, label in Course.choices}
         try:
-            doc = docx_import.parse_docx(upload.read(), categories)
+            doc = docx_import.parse_docx(upload, categories)  # file temporaneo su disco: non si carica in memoria
         except (DocxError, ValueError) as exc:
             raise ValidationError({"file": [str(exc)]}) from exc
         result = import_service.run_import(

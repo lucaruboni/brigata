@@ -1,4 +1,4 @@
-# Sicurezza: verifica del 2026-12-12 e correzioni
+# Sicurezza: verifica del 2026-12-12/15 e correzioni
 
 Questo documento riassume **metodo** e **problemi già corretti** della verifica di sicurezza svolta sul commit
 `f23a676` (ramo `feat/mvp`). I problemi non ancora corretti non sono elencati qui: si gestiscono con le segnalazioni
@@ -41,6 +41,12 @@ cache le risposte `/api/`.
 | S-09 | Bassa | Il token del link di reimpostazione password era nella query string e quindi nei log di accesso | il link usa il frammento `#uid=…&token=…` (la pagina legge anche la vecchia forma) | `test_password_reset_link_keeps_token_out_of_the_query_string` |
 | S-10 | Bassa | Su un tablet condiviso le foto restavano nella cache del browser dopo l'uscita | `Clear-Site-Data: "cache"` nella risposta di logout | `test_logout_asks_browser_to_clear_cached_data` |
 | S-11 | Bassa | `backend/media` (foto locali) non era escluso dal contesto di build Docker | voci in `.dockerignore` | verifica del file |
+| S-12 | Media | Esportare il ricettario (150 ricette con foto fittizie da ~0,7 MB: PDF 12,0 s e 731 MB di picco, Word 9,7 s; la memoria del PDF cresce di ~1,4 MB a foto) decodificava e ridimensionava ogni foto a ogni richiesta e ReportLab teneva in memoria i pixel di tutte le foto | copia ridotta (800 px) creata alla prima esportazione e conservata accanto alla foto (`…-print.jpg`, valida solo se più recente di `photo_updated_at`, cancellata con la foto); il PDF rilascia i pixel dopo aver disegnato ogni foto. Misure con le stesse foto fittizie, 150 ricette: PDF 12,0 s → 3,4-5,4 s (macchina più o meno carica) e picco 731 → 115 MB, Word 9,7 s → 1,4 s; 1 000 ricette: PDF 23-35 s, Word 23 s, picco 257 MB (senza il rilascio dei pixel 2,09 GB) | `test_ricettario_export_photo_*`, `test_pdf_photo_pixels_are_released_after_drawing` |
+| S-13 | Bassa | La registrazione rivelava se un'email aveva già un account (errore 400 solo per gli indirizzi esistenti) | modalità «conferma via email» (attiva da sola se è configurato l'SMTP, `BRIGATA_REGISTRATION_EMAIL_CONFIRMATION`): risposta 202 identica per indirizzi nuovi ed esistenti; il nuovo riceve il link per scegliere la password, l'esistente un avviso «hai già un account»; il token è firmato e a tempo, senza stato né password | `test_registration_*` |
+| S-14 | Bassa | Backup (database e foto) non cifrati | cifratura facoltativa con GnuPG (`BACKUP_GPG_RECIPIENT` a chiave pubblica o `BACKUP_GPG_PASSPHRASE_FILE`), supportata da backup, ripristino e verifica; spenta di default, con avviso a ogni backup in chiaro | `scripts/check-backup-encryption.sh` |
+| S-15 | Bassa | Importazione Word da 80 MB: il file veniva letto per intero in memoria e tutte le immagini (fino a 300 MB) restavano in memoria | il file temporaneo dell'upload si legge direttamente dal disco, le immagini solo quando servono, tetto totale 120 MB. Worker con file fittizio da 76 MB (50 ricette con foto): picco 240 MB → 168 MB | `test_docx_import_reads_only_the_images_it_uses_and_accepts_a_file`, `test_docx_total_image_budget_is_bounded` |
+| S-16 | Informativa | Il pulsante «Stampa» della pagina HTML dell'ordine usava `onclick` inline, bloccato dalla CSP (`script-src 'self'`) | script statico `procurement/print.js` | `test_order_print_page_has_no_inline_script_handlers` |
+| S-17 | Informativa | Azioni GitHub non fissate per commit; nessuna analisi statica di sicurezza in CI | tutte le azioni fissate per SHA (commento con la versione, aggiornate da Dependabot); passo `bandit -ll` (gravità media e alta) nel job backend | `.github/workflows/ci.yml` |
 
 I test di regressione sono in `backend/apps/core/tests/test_security_regressions.py`.
 
@@ -51,5 +57,6 @@ cd backend && DJANGO_DEBUG=1 BRIGATA_TEST_DB_NAME=test_brigata_sec .venv/bin/pyt
 scripts/check-secrets.sh
 ```
 
-Gli strumenti usati (`bandit`, `semgrep`, `pip-audit`, `gitleaks`) non sono dipendenze del progetto: si installano in
-un ambiente temporaneo. `pip-audit`, `npm audit` e `gitleaks` sono già nel job `security` della CI.
+`scripts/check-backup-encryption.sh` prova la cifratura dei backup senza database. `bandit` (`bandit -q -r apps brigata
+-ll`), `pip-audit`, `npm audit` e `gitleaks` sono nella CI; `semgrep` non è una dipendenza del progetto: si installa in
+un ambiente temporaneo.

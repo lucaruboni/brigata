@@ -175,6 +175,12 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Brigata <no-reply@localhost>")
+EMAIL_FILE_PATH = os.environ.get("DJANGO_EMAIL_FILE_PATH", "")  # solo per il backend «filebased» (prove locali)
+# Registrazione con conferma via email: la risposta non rivela se l'indirizzo ha già un account e la password si sceglie
+# aprendo il link ricevuto. Di default si attiva da sola se è configurato un server SMTP (EMAIL_HOST); senza posta
+# la registrazione resta immediata (e dice se l'email esiste già).
+BRIGATA_REGISTRATION_EMAIL_CONFIRMATION = env_bool("BRIGATA_REGISTRATION_EMAIL_CONFIRMATION", bool(EMAIL_HOST))
+REGISTRATION_LINK_MAX_AGE = 24 * 60 * 60
 BRIGATA_PUBLIC_URL = os.environ.get("BRIGATA_PUBLIC_URL", "http://localhost:8000")
 # I link di recupero password scadono dopo un'ora.
 PASSWORD_RESET_TIMEOUT = 60 * 60

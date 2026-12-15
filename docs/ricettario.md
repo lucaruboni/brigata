@@ -73,7 +73,8 @@ Estensioni dei payload esistenti (il dettaglio definitivo va in `api-contratto.m
   `DELETE recipes/{id}/photo/`; `GET recipes/{id}/photo/` → l'immagine (solo membri della struttura).
 - `GET recipes/ricettario/?formato=pdf|docx[&ids=1,2,3][&categoria=dessert][&basi=1]` → documento intero o
   selezione (allegato `ricettario-<struttura>.pdf|.docx`). Contenuto: copertina (nome struttura, data), indice,
-  una ricetta per pagina con titolo, foto, porzioni (con «indicative» se `quantities_approximate`), resa della dose
+  una ricetta per pagina con titolo, foto (copia ridotta a 800 px, creata alla prima esportazione e conservata accanto
+  alla foto come `…-print.jpg`; sparisce con la foto), porzioni (con «indicative» se `quantities_approximate`), resa della dose
   per le basi, ingredienti (righe non quantificate con la loro nota; sotto-ricette come «400 g di Pasta frolla →
   vedi pag. N»), procedimento formattato, «Usata in: …» per le basi. Nel .docx ogni ricetta ha un titolo con stile
   `Heading 1` e un segnalibro `brigata_r<ID>` per la reimportazione.

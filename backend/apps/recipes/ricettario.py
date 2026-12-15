@@ -242,13 +242,32 @@ def _procedure_flowables(html: str) -> list[Any]:
     return out
 
 
+class _PhotoImage(Image):
+    """Foto che, dopo il disegno, rilascia i pixel decodificati.
+
+    ReportLab decodifica ogni immagine in RGB per calcolarne l'impronta (``canvas.drawImage``) e tiene il risultato
+    finché esiste il flusso: con centinaia di foto sono ~1,4 MB ciascuna, per due passaggi di impaginazione. Nel PDF
+    finisce comunque il JPEG originale, quindi i pixel non servono più dopo ``draw``.
+    """
+
+    def draw(self) -> None:
+        super().draw()
+        reader = self.__dict__.get("_img")
+        if reader is not None:
+            reader._data = None
+            reader._dataA = None
+            image = getattr(reader, "_image", None)
+            if image is not None and hasattr(image, "close"):
+                image.close()  # libera anche i pixel che PIL tiene dopo la decodifica
+
+
 def _fit_image(data: bytes, max_w: float, max_h: float) -> Image:
     from PIL import Image as PILImage
 
     with PILImage.open(io.BytesIO(data)) as im:
         w, h = im.size
     scale = min(max_w / w, max_h / h)
-    return Image(io.BytesIO(data), width=w * scale, height=h * scale, hAlign="LEFT")
+    return _PhotoImage(io.BytesIO(data), width=w * scale, height=h * scale, hAlign="LEFT")
 
 
 def _line_markup(line: DocLine, pages: dict[int, int]) -> tuple[str, str, str]:

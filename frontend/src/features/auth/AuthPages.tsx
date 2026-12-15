@@ -1,10 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { auth } from "../../api/resources";
 import { ensureCsrf } from "../../api/client";
 import { ConnectionBanner } from "../../components/ConnectionBanner";
-import { Banner, Button, TextField, fieldError, FormError } from "../../components/ui";
+import { Banner, Button, Spinner, TextField, fieldError, FormError } from "../../components/ui";
 import { clearUserData, useAuth } from "../../hooks/auth";
 
 function AuthLayout({
@@ -119,8 +119,18 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const [f, setF] = useState({ full_name: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const config = useQuery({
+    queryKey: ["auth", "config"],
+    queryFn: auth.config,
+    retry: false,
+    staleTime: 60_000,
+  });
   if (user) return <Navigate to="/" replace />;
+  if (config.isPending) return <Spinner />;
+  // Con la conferma via email la password si sceglie dopo, aprendo il link ricevuto.
+  const byEmail = config.data?.registration_email_confirmation === true;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -131,9 +141,13 @@ export function RegisterPage() {
       await ensureCsrf();
       const res = await auth.register({
         email: f.email.trim(),
-        password: f.password,
+        password: byEmail ? undefined : f.password,
         full_name: f.full_name.trim() || undefined,
       });
+      if (!res.user) {
+        setSent(true);
+        return;
+      }
       // Nessun dato in cache di un account precedente deve restare visibile al nuovo utente.
       clearUserData(qc);
       setUser(res.user);
@@ -154,39 +168,117 @@ export function RegisterPage() {
         </p>
       }
     >
-      <form onSubmit={submit} className="stack" noValidate>
-        <FormError error={error} known={["email", "password", "full_name"]} />
-        <TextField
-          label="Nome e cognome"
-          autoComplete="name"
-          value={f.full_name}
-          onChange={(e) => setF({ ...f, full_name: e.target.value })}
-          error={fieldError(error, "full_name")}
-        />
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="username"
-          inputMode="email"
-          required
-          value={f.email}
-          onChange={(e) => setF({ ...f, email: e.target.value })}
-          error={fieldError(error, "email")}
-        />
-        <TextField
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          required
-          value={f.password}
-          onChange={(e) => setF({ ...f, password: e.target.value })}
-          error={fieldError(error, "password")}
-          hint="Almeno 8 caratteri, non troppo semplice."
-        />
-        <Button type="submit" variant="primary" size="lg" busy={busy}>
-          Registrati
-        </Button>
-      </form>
+      {sent ? (
+        <Banner tone="ok" role="status">
+          Se l'indirizzo è valido, ti abbiamo inviato un'email: apri il link per completare la
+          registrazione e scegliere la password. Controlla anche la posta indesiderata.
+        </Banner>
+      ) : (
+        <form onSubmit={submit} className="stack" noValidate>
+          <FormError error={error} known={["email", "password", "full_name"]} />
+          <TextField
+            label="Nome e cognome"
+            autoComplete="name"
+            value={f.full_name}
+            onChange={(e) => setF({ ...f, full_name: e.target.value })}
+            error={fieldError(error, "full_name")}
+          />
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="username"
+            inputMode="email"
+            required
+            value={f.email}
+            onChange={(e) => setF({ ...f, email: e.target.value })}
+            error={fieldError(error, "email")}
+          />
+          {!byEmail && (
+            <TextField
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={f.password}
+              onChange={(e) => setF({ ...f, password: e.target.value })}
+              error={fieldError(error, "password")}
+              hint="Almeno 8 caratteri, non troppo semplice."
+            />
+          )}
+          <Button type="submit" variant="primary" size="lg" busy={busy}>
+            Registrati
+          </Button>
+        </form>
+      )}
+    </AuthLayout>
+  );
+}
+
+export function CompleteRegistrationPage() {
+  const { user, setUser } = useAuth();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  // Il link dell'email porta il token nel frammento (#): non finisce nei log del server.
+  const token = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token") ?? "";
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const mismatch = pw2 !== "" && pw !== pw2;
+  if (user) return <Navigate to="/" replace />;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy || mismatch) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await ensureCsrf();
+      const res = await auth.registerConfirm({ token, password: pw });
+      clearUserData(qc);
+      setUser(res.user);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthLayout title="Scegli la password">
+      {!token ? (
+        <Banner tone="warn">
+          Il link non è completo. Ripeti la <Link to="/registrati">registrazione</Link>.
+        </Banner>
+      ) : (
+        <form onSubmit={submit} className="stack" noValidate>
+          <p>Email confermata. Scegli la password per finire la registrazione.</p>
+          <FormError error={error} known={["password"]} />
+          <TextField
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            error={fieldError(error, "password")}
+            hint="Almeno 8 caratteri, non troppo semplice."
+          />
+          <TextField
+            label="Ripeti la password"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={pw2}
+            onChange={(e) => setPw2(e.target.value)}
+            error={mismatch ? "Le due password non coincidono." : undefined}
+          />
+          <Button type="submit" variant="primary" size="lg" busy={busy} disabled={mismatch || !pw}>
+            Crea l'account
+          </Button>
+        </form>
+      )}
     </AuthLayout>
   );
 }

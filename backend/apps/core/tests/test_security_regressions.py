@@ -259,3 +259,257 @@ def test_logout_asks_browser_to_clear_cached_data(world):
     r = world.c_admin.post("/api/auth/logout/")
     assert r.status_code == 204
     assert r["Clear-Site-Data"] == '"cache"'
+
+
+# ---- O-01 esportazione del ricettario: foto ridotta generata una volta e conservata accanto alla foto
+
+
+def _photo_recipe(world, name="Torta con foto"):
+    from PIL import Image
+
+    from apps.recipes import photos
+
+    recipe = f.make_recipe(world.a, name, [(f.make_ingredient(world.a, f"Farina {name}"), "100", "g")])
+    buf = io.BytesIO()
+    Image.new("RGB", (2400, 1800), (200, 90, 40)).save(buf, "JPEG")
+    photos.set_photo(recipe, buf.getvalue())
+    return recipe
+
+
+def _media_names(settings) -> list[str]:
+    from pathlib import Path
+
+    return sorted(p.name for p in Path(settings.MEDIA_ROOT).rglob("*") if p.is_file())
+
+
+def test_ricettario_export_photo_is_reduced_once_and_cached(world, settings, monkeypatch):
+    from PIL import Image
+
+    from apps.recipes import photos, ricettario
+
+    recipe = _photo_recipe(world)
+    first = ricettario.collect(world.a)[0].photo
+    assert first is not None
+    assert max(Image.open(io.BytesIO(first)).size) <= 800  # ridotta per la stampa
+    assert any(n.endswith("-print.jpg") for n in _media_names(settings))  # conservata su disco
+
+    def boom(*args, **kwargs):
+        raise AssertionError("la foto ridotta andava riletta dalla copia su disco, non rielaborata")
+
+    monkeypatch.setattr(photos, "process_photo", boom)
+    assert ricettario.collect(world.a)[0].photo == first
+    assert recipe.photo  # la foto originale non è toccata
+
+
+def test_ricettario_export_photo_cache_follows_photo_lifecycle(world, settings):
+    from apps.recipes import photos, ricettario
+
+    recipe = _photo_recipe(world)
+    ricettario.collect(world.a)
+    before = [n for n in _media_names(settings) if n.endswith("-print.jpg")]
+    assert len(before) == 1
+    # nuova foto: la copia vecchia sparisce, la nuova si crea al primo export
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (1000, 700), (10, 90, 200)).save(buf, "JPEG")
+    photos.set_photo(recipe, buf.getvalue())
+    ricettario.collect(world.a)
+    after = [n for n in _media_names(settings) if n.endswith("-print.jpg")]
+    assert len(after) == 1 and after != before
+    # rimozione della foto e della ricetta: nessun file residuo
+    photos.clear_photo(recipe)
+    assert _media_names(settings) == []
+    recipe2 = _photo_recipe(world, "Altra")
+    ricettario.collect(world.a)
+    assert any(n.endswith("-print.jpg") for n in _media_names(settings))
+    recipe2.delete()
+    assert _media_names(settings) == []
+
+
+def test_ricettario_export_photo_cache_is_regenerated_when_photo_changes_after_it(world, monkeypatch):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.recipes import photos, ricettario
+    from apps.recipes.models import Recipe
+
+    recipe = _photo_recipe(world)
+    ricettario.collect(world.a)
+    Recipe.objects.filter(pk=recipe.pk).update(photo_updated_at=timezone.now() + timedelta(hours=1))
+    calls: list[int] = []
+    real = photos.process_photo
+    monkeypatch.setattr(photos, "process_photo", lambda *a, **k: calls.append(1) or real(*a, **k))
+    ricettario.collect(world.a)
+    assert calls, "copia più vecchia della foto: va rigenerata"
+
+
+def test_pdf_photo_pixels_are_released_after_drawing():
+    """ReportLab tiene i pixel decodificati (~1,4 MB a foto) fino alla fine: con 1000 ricette erano 2 GB di RSS."""
+    from PIL import Image
+    from reportlab.pdfgen import canvas
+
+    from apps.recipes import ricettario
+
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 600), (30, 120, 60)).save(buf, "JPEG")
+    img = ricettario._fit_image(buf.getvalue(), 300, 200)
+    pdf = io.BytesIO()
+    c = canvas.Canvas(pdf)
+    img.wrap(300, 200)
+    img.drawOn(c, 10, 10)
+    c.save()
+    reader = img.__dict__["_img"]
+    assert reader._data is None
+    with pytest.raises(ValueError):  # immagine PIL chiusa: i pixel non restano in memoria
+        reader._image.load()
+    assert b"/DCTDecode" in pdf.getvalue()  # nel PDF è finito il JPEG, non i pixel
+
+
+# ---- O-03 la registrazione non rivela se un'email esiste (modalità con conferma via email)
+
+
+@pytest.fixture
+def email_registration(settings):
+    settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION = True
+    settings.BRIGATA_PUBLIC_URL = "https://brigata.example.org"
+
+
+def _register_request(api, email, **extra):
+    return api.post("/api/auth/register/", {"email": email, "full_name": "Anna Prova", **extra}, format="json")
+
+
+def _token_from(message) -> str:
+    import re
+
+    m = re.search(r"/completa-registrazione#token=([^\s&]+)", message.body)
+    assert m, message.body
+    return m.group(1)
+
+
+def test_registration_response_is_identical_for_new_and_existing_email(api, email_registration):
+    from django.contrib.auth.models import User
+    from django.core import mail
+
+    f.make_user("esistente@example.com")
+    users_before = User.objects.count()
+    new = _register_request(api, "nuovo@example.com", password=f.PASSWORD)
+    old = _register_request(api, "  Esistente@Example.com ")
+    assert (new.status_code, new.data) == (old.status_code, old.data) == (202, new.data)
+    assert User.objects.count() == users_before  # nessun account finché non si conferma l'email
+    assert api.get("/api/auth/me/").status_code in (401, 403)  # nessuna sessione in nessuno dei due casi
+    assert [m.to for m in mail.outbox] == [["nuovo@example.com"], ["esistente@example.com"]]
+    assert "/completa-registrazione#token=" in mail.outbox[0].body
+    assert "/completa-registrazione" not in mail.outbox[1].body  # l'account c'è già: nessun link di registrazione
+    assert "password" in mail.outbox[1].body.lower()
+
+
+def test_registration_confirm_creates_account_with_chosen_password_once(api, email_registration):
+    from django.contrib.auth.models import User
+    from django.core import mail
+
+    _register_request(api, "Nuovo.Utente@example.com")
+    token = _token_from(mail.outbox[-1])
+    weak = api.post("/api/auth/register/confirm/", {"token": token, "password": "12345678"}, format="json")
+    assert weak.status_code == 400 and "password" in weak.data
+    ok = api.post("/api/auth/register/confirm/", {"token": token, "password": f.PASSWORD}, format="json")
+    assert ok.status_code == 201, ok.data
+    assert ok.data["user"]["email"] == "nuovo.utente@example.com" and ok.data["user"]["full_name"] == "Anna Prova"
+    assert api.get("/api/auth/me/").status_code == 200  # sessione aperta
+    assert User.objects.get(username="nuovo.utente@example.com").check_password(f.PASSWORD)
+    again = api.post("/api/auth/register/confirm/", {"token": token, "password": f.PASSWORD}, format="json")
+    assert again.status_code == 400  # il link vale una volta sola (l'account ora esiste)
+
+
+@pytest.mark.parametrize("mutate", ["tampered", "expired", "garbage"])
+def test_registration_confirm_rejects_bad_tokens(api, email_registration, mutate, monkeypatch):
+    import time
+
+    from django.core import mail
+    from django.core import signing as dj_signing
+
+    _register_request(api, "scaduto@example.com")
+    token = _token_from(mail.outbox[-1])
+    if mutate == "tampered":
+        token = token[:-3] + ("AAA" if not token.endswith("AAA") else "BBB")
+    elif mutate == "garbage":
+        token = "x" * 40
+    else:
+        real = time.time()
+        monkeypatch.setattr(dj_signing.time, "time", lambda: real + 3 * 24 * 3600)
+    r = api.post("/api/auth/register/confirm/", {"token": token, "password": f.PASSWORD}, format="json")
+    assert r.status_code == 400
+    assert api.get("/api/auth/me/").status_code in (401, 403)
+
+
+def test_registration_without_email_confirmation_is_unchanged_and_config_says_so(api, settings):
+    settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION = False
+    assert api.get("/api/auth/config/").data == {"registration_email_confirmation": False}
+    r = api.post("/api/auth/register/", {"email": "diretto@example.com", "password": f.PASSWORD}, format="json")
+    assert r.status_code == 201
+    settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION = True
+    assert api.get("/api/auth/config/").data == {"registration_email_confirmation": True}
+
+
+# ---- O-10 Word grandi: il file non si carica in memoria e le immagini si leggono solo se servono
+
+
+def _docx_with_three_pictures() -> bytes:
+    from docx import Document
+
+    from apps.recipes.tests.docx_fixtures import add_picture
+
+    d = Document()
+    d.add_paragraph("TORTA DI PROVA")
+    d.add_paragraph("Dose per 8 persone")
+    for line in ["Gr 250 di farina", "Gr 150 di zucchero", "N° 3 uova intere"]:
+        d.add_paragraph(line)
+    d.add_paragraph("Mescolare e cuocere a 180 gradi.")
+    for _ in range(3):
+        add_picture(d)
+    buf = io.BytesIO()
+    d.save(buf)
+    return buf.getvalue()
+
+
+def test_docx_import_reads_only_the_images_it_uses_and_accepts_a_file(monkeypatch, tmp_path):
+    from apps.recipes import docx_import
+
+    media_reads: list[str] = []
+    real = docx_reader._read_part
+
+    def spy(zf, name, limit):  # type: ignore[no-untyped-def]
+        if name.startswith("word/media/"):
+            media_reads.append(name)
+        return real(zf, name, limit)
+
+    monkeypatch.setattr(docx_reader, "_read_part", spy)
+    data = _docx_with_three_pictures()
+    path = tmp_path / "grande.docx"
+    path.write_bytes(data)
+    with path.open("rb") as fh:  # file su disco, come l'upload temporaneo di Django: nessun .read() completo
+        parsed = docx_import.parse_docx(fh, {})
+    assert parsed.recipes and parsed.recipes[0].photo
+    assert len(media_reads) == 1, media_reads  # prima: tutte e 3 le immagini venivano lette e tenute in memoria
+    assert docx_import.parse_docx(data, {}).recipes[0].photo == parsed.recipes[0].photo  # i byte restano supportati
+
+
+def test_docx_total_image_budget_is_bounded():
+    assert docx_reader.MAX_IMAGES_TOTAL <= 128 * 1024 * 1024  # era 300 MB tenuti in memoria insieme
+
+
+# ---- O-06 pagina di stampa dell'ordine: nessuno script inline (la CSP di Caddy ha script-src 'self')
+
+
+def test_order_print_page_has_no_inline_script_handlers(world):
+    import re
+
+    from django.contrib.staticfiles import finders
+
+    order = f.make_order(world.a, f.make_supplier(world.a, "Latteria Esempio"))
+    html = world.c_op.get(f"/api/s/{world.a.pk}/orders/{order.pk}/print/").content.decode()
+    assert not re.search(r"\son\w+\s*=", html), "attributo di evento inline: bloccato da script-src 'self'"
+    assert not re.search(r"<script(?![^>]*\ssrc=)", html), "script inline"
+    assert 'src="/static/procurement/print.js"' in html
+    assert finders.find("procurement/print.js")  # il file esiste e finisce in collectstatic
