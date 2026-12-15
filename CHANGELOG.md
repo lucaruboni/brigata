@@ -5,6 +5,15 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 ## [Unreleased]
 
 ### Aggiunto
+- **Ordini più chiari**: nel dettaglio dell'ordine le date e le note della bozza stanno nella testata (modificabili
+  sul posto, niente blocco «Dati della bozza») e le righe da ordinare vengono subito dopo, con nome grande e
+  **−** / **+** accanto alla quantità (passo = multiplo d'acquisto del prodotto, altrimenti 1; il numero resta
+  scrivibile; salvataggi in coda, nessuna modifica persa; a 0 la riga resta, si toglie solo con «Togli»). Azioni ed
+  esportazioni sono sotto le righe. Su schermo largo l'elenco ordini sta a sinistra dell'ordine aperto (`/ordini/:id`).
+- **Magazzino** (ex «Scorte», `/magazzino`; `/scorte` rimanda alla nuova pagina): vista **Tabella** ordinabile
+  (Ingrediente, Categoria, Scorta, Unità, Contata il, In arrivo) commutabile con la lista e ricordata, conteggio
+  compatto con − / +. Nuovo `GET /api/s/{id}/stock-counts/overview/` (sola lettura) con ultimo conteggio e quantità
+  in arrivo da ordini confermati/inviati.
 - Guida ai file CSV per prodotti e ricette (`docs/guida-csv.md`), con un test che verifica che i suoi esempi restino importabili.
 - **Buffet**: nuova opzione «Buffet» per i piatti dei servizi e dei menu ciclici, con la quota di ospiti che ne
   prende una porzione (vuota = ripartita in parti uguali fra i piatti a buffet della portata, con avviso

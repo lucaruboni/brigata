@@ -40,7 +40,7 @@ test("ricettario personale: crealo, aggiungi una ricetta con base, portala in un
   // navigazione ridotta: solo Ricette, Ingredienti, Menu ciclici
   const nav = page.getByRole("navigation", { name: "Navigazione principale" });
   for (const name of ["Ricette", "Ingredienti", "Menu ciclici"]) await expect(nav.getByRole("link", { name })).toBeVisible();
-  for (const name of ["Pianifica", "Ordini", "Fornitori", "Scorte"])
+  for (const name of ["Pianifica", "Ordini", "Fornitori", "Magazzino"])
     await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
 
   // le API dell'albergo non esistono nel ricettario personale

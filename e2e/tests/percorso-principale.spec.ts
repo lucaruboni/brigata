@@ -178,7 +178,7 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
   const dlg = page.getByRole("dialog", { name: "Confermare l'ordine?" });
   await expect(dlg).toContainText("Non viene inviato al fornitore");
   await dlg.getByRole("button", { name: "Conferma", exact: true }).click();
-  await expect(page.getByText("Confermato internamente").first()).toBeVisible();
+  await expect(page.locator(".od").getByText("Confermato internamente").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Registra invio" })).toBeVisible();
   await expect(page.getByLabel(/Confezioni di .*Panna/)).toHaveCount(0); // righe non più modificabili
   await expect(page.getByRole("region", { name: "Differenze rispetto al fabbisogno attuale" })).toBeVisible();

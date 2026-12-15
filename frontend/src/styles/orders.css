@@ -1724,3 +1724,35 @@
     background: var(--fill);
   }
 }
+
+/* telefono: la tabella del magazzino tiene le colonne che servono a contare (le altre sono nella vista a schermo largo) */
+@media (max-width: 839.98px) {
+  .mg-table {
+    min-width: 0;
+  }
+  .mg-table .mg-wide {
+    display: none;
+  }
+  .mg-table td,
+  .mg-table tbody th {
+    padding: 6px 8px;
+  }
+  .mg-sort {
+    padding: 0 8px;
+  }
+  .mg-table .mg-qty .qs .with-unit input {
+    width: 64px;
+  }
+  .mg-table .mg-unit select {
+    width: 72px;
+    padding-left: 6px;
+  }
+}
+.mg-form {
+  grid-template-columns: minmax(0, 1fr) 96px;
+}
+@media (min-width: 840px) {
+  .mg-form {
+    grid-template-columns: 190px 84px auto auto;
+  }
+}

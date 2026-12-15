@@ -36,12 +36,12 @@ function readView(): StockView {
 }
 
 export type SortKey = "nome" | "categoria" | "scorta" | "unita" | "contata" | "in_arrivo";
-const COLUMNS: { key: SortKey; label: string; num?: boolean }[] = [
+const COLUMNS: { key: SortKey; label: string; num?: boolean; wide?: boolean }[] = [
   { key: "nome", label: "Ingrediente" },
-  { key: "categoria", label: "Categoria" },
+  { key: "categoria", label: "Categoria", wide: true },
   { key: "scorta", label: "Scorta", num: true },
   { key: "unita", label: "Unità" },
-  { key: "contata", label: "Contata il" },
+  { key: "contata", label: "Contata il", wide: true },
   { key: "in_arrivo", label: "In arrivo", num: true },
 ];
 
@@ -247,7 +247,10 @@ function StockTable({
                 <th
                   key={c.key}
                   scope="col"
-                  className={c.num ? "num" : undefined}
+                  className={
+                    [c.num ? "num" : "", c.wide ? "mg-wide" : ""].filter(Boolean).join(" ") ||
+                    undefined
+                  }
                   aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
                 >
                   <button type="button" className="mg-sort" onClick={() => onSort(c.key)}>
@@ -297,7 +300,7 @@ function StockTableRow({ sid, item }: { sid: number; item: StockOverviewItem }) 
           </small>
         )}
       </th>
-      <td className="mg-cat">{item.category_name || <span className="na">—</span>}</td>
+      <td className="mg-cat mg-wide">{item.category_name || <span className="na">—</span>}</td>
       <td className="num mg-qty">
         <QtyStepper
           name={item.ingredient_name}
@@ -330,7 +333,7 @@ function StockTableRow({ sid, item }: { sid: number; item: StockOverviewItem }) 
           </SelectField>
         )}
       </td>
-      <td className="mg-date">
+      <td className="mg-date mg-wide">
         {item.count ? formatDateTime(item.count.counted_at) : <span className="na">mai</span>}
       </td>
       <td className="num mg-in">
