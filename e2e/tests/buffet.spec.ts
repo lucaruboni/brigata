@@ -236,3 +236,124 @@ test("opzioni buffet: minimo in esposizione, quota proposta dagli avanzi e sched
   const saved = await api.get(`${base}/services/?date_from=${isoDate(-1)}&date_to=${isoDate(-1)}`);
   expect(saved[0].dishes[0].leftover_portions).toBe("25.00");
 });
+
+test("grammi a testa: porzioni dal peso della porzione, formula nel «Perché» e ripiego sulla quota se il peso non si calcola", async ({
+  page,
+}) => {
+  const api = new Api(page);
+  const { sid } = await api.registerAndCreateStructure("Hotel Grammi a Testa");
+  const base = `/api/s/${sid}`;
+  const supplier = await api.post(`${base}/suppliers/`, {
+    name: "Fornitore Buffet",
+    delivery_weekdays: [],
+    order_lead_days: 0,
+  });
+  // Una ricetta per porzione: la riga dà il peso della porzione (in g) oppure, se a pezzi, non lo dà.
+  const recipe = async (name: string, ingredient: string, qty: string, unit: string, pack: [string, string]) => {
+    const ing = await api.post(`${base}/ingredients/`, { name: ingredient });
+    await api.post(`${base}/products/`, {
+      supplier: supplier.id,
+      ingredient: ing.id,
+      name: `${ingredient} ${pack[0]} ${pack[1]}`,
+      pack_size: pack[0],
+      pack_unit: pack[1],
+      price: "2.00",
+    });
+    return api.post(`${base}/recipes/`, {
+      name,
+      category: "contorno",
+      reference_portions: "1",
+      lines: [{ ingredient: ing.id, quantity: qty, unit, basis: "netto", sort: 0 }],
+    });
+  };
+  const patate = await recipe("Patate al forno", "Patate gialle", "120", "g", ["1", "kg"]);
+  const verdure = await recipe("Verdure grigliate", "Verdure miste", "100", "g", ["1", "kg"]);
+  const riso = await recipe("Riso pilaf", "Riso Carnaroli", "200", "g", ["1", "kg"]);
+  const zucchine = await recipe("Zucchine trifolate", "Zucchine verdi", "120", "g", ["1", "kg"]);
+  const frittata = await recipe("Frittata di prova", "Uova fresche", "3", "pz", ["30", "pz"]);
+
+  // interruttore della struttura: «Grammi a testa» (spento di default)
+  await page.goto(`/s/${sid}/impostazioni`);
+  const group = page.getByRole("group", { name: "Buffet" });
+  await group.getByRole("checkbox", { name: /Grammi a testa/ }).check();
+  await page.getByRole("button", { name: "Salva impostazioni" }).click();
+  await expect(page.getByRole("button", { name: "Salva impostazioni" })).toBeDisabled();
+  expect((await api.get(`${base}/settings/`)).buffet_grams_per_head).toBe(true);
+
+  // 80 coperti, tre contorni 50 / 30 / (mancante → 20%): porzioni da 120 / 100 / 200 g
+  const date = isoDate(4);
+  const cena = await api.post(`${base}/services/`, {
+    date,
+    service_type: "cena",
+    covers: 80,
+    planning_mode: "stima",
+    margin_percent: "5",
+  });
+  const dish = (service: { id: number }, body: object) =>
+    api.post(`${base}/services/${service.id}/dishes/`, { course: "contorno", serving: "buffet", ...body });
+  await dish(cena, { recipe: patate.id, share_percent: "50" });
+  await dish(cena, { recipe: verdure.id, share_percent: "30" });
+  await dish(cena, { recipe: riso.id });
+
+  await page.goto(`/s/${sid}/pianifica?data=${date}&servizio=cena&periodo=giorno`);
+  const menu = page.getByRole("region", { name: "Menu del giorno" });
+  // senza grammi a testa vale la quota: 80 × 50% = 40 → 42 porzioni
+  await menu.getByRole("button", { name: /^Patate al forno/ }).click();
+  await expect(menu.getByText("Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42")).toBeVisible();
+
+  await menu.getByLabel("Grammi a testa").fill("150");
+  await menu.getByRole("button", { name: "Salva g" }).click();
+  await expect(menu.getByRole("button", { name: "Salva g" })).toHaveCount(0);
+  expect((await api.get(`${base}/services/${cena.id}/`)).courses[0].grams_per_head).toBe("150.00");
+
+  // 80 × 150 g × 50% = 6000 g ÷ 120 g = 50 porzioni, + 5% = 53
+  await expect(
+    menu.getByText("Buffet: 80 partecipanti × 150 g × 50% = 6000 g ÷ 120 g a porzione = 50 porzioni, + margine 5% = 53"),
+  ).toBeVisible();
+  // 80 × 150 g × 30% = 3600 g ÷ 100 g = 36 → 38; quota mancante = 20% della parte restante: 2400 g ÷ 200 g = 12 → 13
+  await menu.getByRole("button", { name: /^Verdure grigliate/ }).click();
+  await expect(
+    menu.getByText("Buffet: 80 partecipanti × 150 g × 30% = 3600 g ÷ 100 g a porzione = 36 porzioni, + margine 5% = 38"),
+  ).toBeVisible();
+  await menu.getByRole("button", { name: /^Riso pilaf/ }).click();
+  await expect(
+    menu.getByText("Buffet: 80 partecipanti × 150 g × 20% = 2400 g ÷ 200 g a porzione = 12 porzioni, + margine 5% = 13"),
+  ).toBeVisible();
+
+  // Da ordinare: quantità dalle porzioni (53 × 120 g = 6,36 kg) e formula nel «Perché»
+  const { row: patateRow } = await openIngredient(page, "Patate gialle");
+  await expect(patateRow).toContainText("Da acquistare 6,36 kg = 7 confezioni");
+  await patateRow.locator("button.need-row-head").click();
+  await expect(
+    patateRow.getByText("Buffet: 80 partecipanti × 150 g × 50% = 6000 g ÷ 120 g a porzione = 50 porzioni, + margine 5% = 53"),
+  ).toBeVisible();
+  const { row: risoRow } = await openIngredient(page, "Riso Carnaroli");
+  await expect(risoRow).toContainText("Da acquistare 2,6 kg = 3 confezioni");
+
+  // Ripiego: la frittata è solo a pezzi, il peso della porzione non si calcola → vale la quota, con avviso
+  const pranzo = await api.post(`${base}/services/`, {
+    date,
+    service_type: "pranzo",
+    covers: 50,
+    planning_mode: "stima",
+    margin_percent: "5",
+  });
+  await api.put(`${base}/services/${pranzo.id}/courses/`, [
+    { course: "contorno", participation_percent: "100", grams_per_head: "100" },
+  ]);
+  await dish(pranzo, { recipe: zucchine.id, share_percent: "60" });
+  await dish(pranzo, { recipe: frittata.id, share_percent: "40" });
+
+  await page.goto(`/s/${sid}/pianifica?data=${date}&servizio=pranzo&periodo=giorno`);
+  const lunch = page.getByRole("region", { name: "Menu del giorno" });
+  // 50 × 100 g × 60% = 3000 g ÷ 120 g = 25 → 27
+  await lunch.getByRole("button", { name: /^Zucchine trifolate/ }).click();
+  await expect(
+    lunch.getByText("Buffet: 50 partecipanti × 100 g × 60% = 3000 g ÷ 120 g a porzione = 25 porzioni, + margine 5% = 27"),
+  ).toBeVisible();
+  // frittata: quota 40% → 20 → 21, senza grammi, e l'avviso lo dice
+  await lunch.getByRole("button", { name: /^Frittata di prova/ }).click();
+  await expect(lunch.getByText("Buffet: 50 partecipanti × 40% = 20 porzioni, + margine 5% = 21")).toBeVisible();
+  await expect(lunch.getByText(/peso della porzione non calcolabile per «Frittata di prova»/).first()).toBeVisible();
+  await expect(lunch.getByText(/si usa la quota/).first()).toBeVisible();
+});
