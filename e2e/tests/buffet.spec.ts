@@ -144,7 +144,13 @@ test("opzioni buffet: minimo in esposizione, quota proposta dagli avanzi e sched
   await group.getByRole("checkbox", { name: /Minimo in esposizione/ }).check();
   await group.getByRole("checkbox", { name: /Avanzi e quota proposta/ }).check();
   await group.getByRole("checkbox", { name: /Banchi e teglie/ }).check();
-  await page.getByRole("button", { name: "Salva impostazioni" }).click();
+  // si aspetta la risposta del salvataggio: il pulsante è disattivato anche mentre salva
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes("/settings/") && r.request().method() !== "GET" && r.ok(),
+    ),
+    page.getByRole("button", { name: "Salva impostazioni" }).click(),
+  ]);
   await expect(page.getByRole("button", { name: "Salva impostazioni" })).toBeDisabled();
   const settings = await api.get(`${base}/settings/`);
   expect([settings.buffet_min_display, settings.buffet_learn_leftovers, settings.buffet_trays]).toEqual([
@@ -276,7 +282,13 @@ test("grammi a testa: porzioni dal peso della porzione, formula nel «Perché» 
   await page.goto(`/s/${sid}/impostazioni`);
   const group = page.getByRole("group", { name: "Buffet" });
   await group.getByRole("checkbox", { name: /Grammi a testa/ }).check();
-  await page.getByRole("button", { name: "Salva impostazioni" }).click();
+  // si aspetta la risposta del salvataggio: il pulsante è disattivato anche mentre salva
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes("/settings/") && r.request().method() !== "GET" && r.ok(),
+    ),
+    page.getByRole("button", { name: "Salva impostazioni" }).click(),
+  ]);
   await expect(page.getByRole("button", { name: "Salva impostazioni" })).toBeDisabled();
   expect((await api.get(`${base}/settings/`)).buffet_grams_per_head).toBe(true);
 
