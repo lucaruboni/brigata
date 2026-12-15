@@ -239,8 +239,13 @@ test("opzioni buffet: minimo in esposizione, quota proposta dagli avanzi e sched
   await past.getByLabel("Porzioni avanzate").fill("25");
   await past.getByRole("button", { name: "Salva piatto" }).click();
   await expect(past.getByRole("button", { name: "Salva piatto" })).toHaveCount(0);
-  const saved = await api.get(`${base}/services/?date_from=${isoDate(-1)}&date_to=${isoDate(-1)}`);
-  expect(saved[0].dishes[0].leftover_portions).toBe("25.00");
+  // rilettura ripetuta: la finestra si chiude prima che la risposta del salvataggio sia elaborata
+  await expect
+    .poll(async () => {
+      const saved = await api.get(`${base}/services/?date_from=${isoDate(-1)}&date_to=${isoDate(-1)}`);
+      return saved[0].dishes[0].leftover_portions;
+    })
+    .toBe("25.00");
 });
 
 test("grammi a testa: porzioni dal peso della porzione, formula nel «Perché» e ripiego sulla quota se il peso non si calcola", async ({
@@ -316,7 +321,9 @@ test("grammi a testa: porzioni dal peso della porzione, formula nel «Perché» 
   await menu.getByLabel("Grammi a testa").fill("150");
   await menu.getByRole("button", { name: "Salva g" }).click();
   await expect(menu.getByRole("button", { name: "Salva g" })).toHaveCount(0);
-  expect((await api.get(`${base}/services/${cena.id}/`)).courses[0].grams_per_head).toBe("150.00");
+  await expect
+    .poll(async () => (await api.get(`${base}/services/${cena.id}/`)).courses[0].grams_per_head)
+    .toBe("150.00");
 
   // 80 × 150 g × 50% = 6000 g ÷ 120 g = 50 porzioni, + 5% = 53
   await expect(
