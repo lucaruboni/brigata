@@ -1,2 +1,3 @@
 # Falsi positivi verificati: password fittizie usate solo nei test.
 54917e060d341fd86e7b40dc6e91d2ad96be0208:backend/apps/core/tests/factories.py:generic-api-key:20
+ad8a97af2d9ddf3ce0fa9a06751c06bdba364e8b:frontend/src/features/auth/AuthPages.test.tsx:generic-api-key:89
