@@ -65,6 +65,11 @@ cancellare build e worktree finiti.
   `SPECTACULAR_SETTINGS["ENUM_NAME_OVERRIDES"]`.
 - Con la macchina carica (più agenti che eseguono test insieme) alcuni test Vitest possono superare i 5 s: prima di
   considerarli rotti, rieseguire il solo file.
+- E2E: dopo un salvataggio dall'interfaccia non rileggere subito via API. Un pulsante che sparisce o si disattiva
+  può farlo già *durante* il salvataggio: usare `page.waitForResponse(...)` intorno al clic oppure `expect.poll(...)`
+  (così falliva a volte `buffet.spec.ts` in CI). Per trovare test instabili: `--repeat-each=8 --workers=4`.
+- `gitleaks` (CI, job «Dipendenze e segreti») guarda tutta la cronologia: password fittizie nei test possono dare falsi
+  positivi; dopo averle verificate si aggiunge l'impronta (`commit:file:regola:riga`) a `.gitleaksignore`.
 - Buffet: i piatti `serving=buffet` (o ogni piatto in `solo_buffet`) sono sempre stimati; le opzioni extra (minimo in
   esposizione, grammi a testa, avanzi/quota proposta, banchi e teglie) sono interruttori per struttura, spenti di default;
   la quota proposta dagli avanzi è solo un suggerimento, mai applicata da sola (`calcolo-fabbisogni.md` §1-bis).
