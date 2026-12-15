@@ -63,5 +63,7 @@ export const useOrders = (
   p: { status?: string; supplier?: number; date_from?: string; date_to?: string } = {},
   enabled = true,
 ) => useQuery({ queryKey: keys.orders(sid, p), queryFn: () => orders.list(sid, p), enabled });
+export const useStockOverview = (sid: number) =>
+  useQuery({ queryKey: [...keys.stock(sid), "overview"], queryFn: () => stock.overview(sid) });
 export const useStockLatest = (sid: number) =>
   useQuery({ queryKey: keys.stock(sid), queryFn: () => stock.latest(sid) });

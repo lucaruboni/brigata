@@ -1,11 +1,11 @@
 import { Copy, Download, FileText, Printer, Trash2 } from "lucide-react";
 import { Stat } from "../../components/ui";
 import { useToast } from "../../components/Toast";
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orders as api } from "../../api/resources";
-import type { Order, OrderLine, OrderStatus } from "../../api/types";
+import type { Order, OrderLine, OrderStatus, Product } from "../../api/types";
 import { ApiError, errorMessage } from "../../api/client";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import {
@@ -32,6 +32,7 @@ import { useIdempotentAction } from "../../lib/idempotency";
 import { PRICE_BASIS_LABEL } from "../../lib/labels";
 import { WarningList } from "../plan/WarningList";
 import { StatusBadge } from "./OrdersPage";
+import { QtyStepper, useQtySaver } from "./QtyStepper";
 import { ConfirmAndSendButton, SendPdfButton, TransitionDialog } from "./OrderSend";
 
 type Action = "confermato" | "inviato" | "bozza" | "annullato" | "ricezione";
@@ -39,6 +40,9 @@ type Action = "confermato" | "inviato" | "bozza" | "annullato" | "ricezione";
 export function OrderDetailPage() {
   const { sid, canWrite } = useStructure();
   const id = Number(useParams().id);
+  // dentro l'elenco ordini (schermo largo) la pagina non ha margini propri né «Tutti gli ordini» a parte
+  const { search } = useLocation();
+  const embedded = useOutletContext<{ embedded?: boolean } | undefined>()?.embedded === true;
   const qc = useQueryClient();
   const q = useQuery({ queryKey: keys.order(sid, id), queryFn: () => api.get(sid, id) });
   const [action, setAction] = useState<Action | null>(null);
@@ -46,114 +50,42 @@ export function OrderDetailPage() {
     void qc.invalidateQueries({ queryKey: keys.ordersAll(sid) });
     void qc.invalidateQueries({ queryKey: keys.planAll(sid) });
   };
+  const reload = () => {
+    void q.refetch();
+    refresh();
+  };
 
   if (q.isLoading) return <Spinner />;
   if (q.isError)
     return (
-      <div className="page">
+      <div className={embedded ? "od" : "page"}>
         <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
       </div>
     );
   const o = q.data!;
   const draft = o.status === "bozza";
+  const editable = draft && canWrite;
 
   return (
-    <div className="page cx od">
-      <BackLink to={`/s/${sid}/ordini`}>Tutti gli ordini</BackLink>
+    <div className={`${embedded ? "" : "page "}cx od`}>
+      <BackLink to={`/s/${sid}/ordini${search}`}>Tutti gli ordini</BackLink>
       <PageHeader
         title={`Ordine n. ${o.id} — ${o.supplier_name}`}
         actions={<StatusBadge status={o.status} />}
       />
-      <section className="od-top" aria-label="Riepilogo dell'ordine">
-        <div className="cx-facts od-facts">
-          <Stat
-            label="Totale stimato"
-            value={formatMoney(o.estimated_total)}
-            hint={
-              !o.total_complete ? (
-                <Badge tone="warn" title="Alcune righe non hanno il prezzo">
-                  parziale
-                </Badge>
-              ) : undefined
-            }
-            small
-          />
-          <Stat label="Consegna" value={formatDateShort(o.delivery_date)} small />
-          <Stat
-            label="Da ordinare entro"
-            value={formatDateShort(o.send_date)}
-            hint={
-              o.deadline_passed && o.status === "bozza" ? (
-                <Badge tone="err">Termine superato</Badge>
-              ) : undefined
-            }
-            small
-          />
-          <Stat
-            label="Periodo coperto"
-            value={
-              o.covers_from
-                ? o.covers_from === o.covers_to
-                  ? formatDateShort(o.covers_from)
-                  : `${formatDateShort(o.covers_from)} – ${formatDateShort(o.covers_to)}`
-                : "—"
-            }
-            small
-          />
-          {o.confirmed_at && (
-            <Stat label="Confermato" value={formatDateTime(o.confirmed_at)} small />
-          )}
-          {o.sent_at && (
-            <Stat
-              label="Inviato"
-              value={formatDateTime(o.sent_at)}
-              hint={o.sent_note ? o.sent_note : undefined}
-              small
-            />
-          )}
-        </div>
-        {o.notes && <p className="od-notes">Note: {o.notes}</p>}
-        <WarningList warnings={o.warnings} />
+      <OrderSummary sid={sid} o={o} editable={editable} onSaved={reload} />
+      <LinesTable sid={sid} o={o} editable={editable} onChanged={reload} />
+      {editable && <AddLine sid={sid} o={o} onAdded={reload} />}
+      {(o.status === "confermato" ||
+        o.status === "inviato" ||
+        o.status === "ricevuto_parziale") && <DiffPanel sid={sid} o={o} />}
+      <section className="od-bottom" aria-label="Azioni sull'ordine">
         <Actions o={o} canWrite={canWrite} onAction={setAction} />
         <Exports sid={sid} o={o} />
         <p className="cx-note">
           «Confermato» e «Inviato» sono registrazioni manuali: Brigata non invia nulla al fornitore.
         </p>
       </section>
-
-      {draft && canWrite && (
-        <HeaderEdit
-          key={o.row_version}
-          sid={sid}
-          o={o}
-          onSaved={() => {
-            void q.refetch();
-            refresh();
-          }}
-        />
-      )}
-      <LinesTable
-        sid={sid}
-        o={o}
-        editable={draft && canWrite}
-        onChanged={() => {
-          void q.refetch();
-          refresh();
-        }}
-      />
-      {draft && canWrite && (
-        <AddLine
-          sid={sid}
-          o={o}
-          onAdded={() => {
-            void q.refetch();
-            refresh();
-          }}
-        />
-      )}
-      {(o.status === "confermato" ||
-        o.status === "inviato" ||
-        o.status === "ricevuto_parziale") && <DiffPanel sid={sid} o={o} />}
 
       {action && action !== "ricezione" && (
         <TransitionDialog
@@ -164,8 +96,7 @@ export function OrderDetailPage() {
           onDone={(updated) => {
             setAction(null);
             qc.setQueryData(keys.order(sid, id), updated);
-            void q.refetch();
-            refresh();
+            reload();
           }}
           onReload={() => {
             setAction(null);
@@ -180,12 +111,167 @@ export function OrderDetailPage() {
           onClose={() => setAction(null)}
           onDone={() => {
             setAction(null);
-            void q.refetch();
-            refresh();
+            reload();
           }}
         />
       )}
     </div>
+  );
+}
+
+const coversText = (o: Order) =>
+  o.covers_from
+    ? o.covers_from === o.covers_to
+      ? formatDateShort(o.covers_from)
+      : `${formatDateShort(o.covers_from)} – ${formatDateShort(o.covers_to)}`
+    : "—";
+
+/**
+ * Testata dell'ordine: consegna, termine e periodo in una riga sola. Nelle bozze consegna,
+ * termine e note si cambiano qui, sul posto, senza un blocco a sé che spinga giù le righe.
+ */
+function OrderSummary({
+  sid,
+  o,
+  editable,
+  onSaved,
+}: {
+  sid: number;
+  o: Order;
+  editable: boolean;
+  onSaved: () => void;
+}) {
+  const { save } = useSave();
+  const [delivery, setDelivery] = useState(o.delivery_date);
+  const [send, setSend] = useState(o.send_date ?? "");
+  const [notes, setNotes] = useState(o.notes);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const dirty = delivery !== o.delivery_date || send !== (o.send_date ?? "") || notes !== o.notes;
+  useDirtyFlag(`order-head-${o.id}`, editable && dirty);
+  // dati nuovi dal server (altro utente, ricarica): si accettano se non c'è nulla da salvare
+  const serverKey = `${o.delivery_date}|${o.send_date ?? ""}|${o.notes}`;
+  useEffect(() => {
+    setDelivery(o.delivery_date);
+    setSend(o.send_date ?? "");
+    setNotes(o.notes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo quando cambia il valore del server
+  }, [serverKey]);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await save(() =>
+      api.update(sid, o.id, { delivery_date: delivery, send_date: send || null, notes }),
+    );
+    setBusy(false);
+    if (r.ok) onSaved();
+    else setError(r.error);
+  };
+  const reset = () => {
+    setDelivery(o.delivery_date);
+    setSend(o.send_date ?? "");
+    setNotes(o.notes);
+    setError(null);
+  };
+  const late = o.deadline_passed && o.status === "bozza";
+  const total = (
+    <Stat
+      label="Totale stimato"
+      value={formatMoney(o.estimated_total)}
+      hint={
+        !o.total_complete ? (
+          <Badge tone="warn" title="Alcune righe non hanno il prezzo">
+            parziale
+          </Badge>
+        ) : undefined
+      }
+      small
+    />
+  );
+  return (
+    <section className="od-top" aria-label="Riepilogo dell'ordine">
+      {editable ? (
+        <form
+          className="od-head"
+          aria-label="Date e note della bozza"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <div className="cx-facts od-facts">
+            <div className="stat stat-sm od-edit">
+              <TextField
+                label="Consegna"
+                type="date"
+                value={delivery}
+                onChange={(e) => setDelivery(e.target.value)}
+                error={fieldError(error, "delivery_date")}
+              />
+            </div>
+            <div className="stat stat-sm od-edit">
+              <TextField
+                label="Da ordinare entro"
+                type="date"
+                value={send}
+                onChange={(e) => setSend(e.target.value)}
+                error={fieldError(error, "send_date")}
+              />
+              {late && <Badge tone="err">Termine superato</Badge>}
+            </div>
+            <Stat label="Periodo coperto" value={coversText(o)} small />
+            {total}
+          </div>
+          <TextField
+            label="Note"
+            className="od-notes-field"
+            value={notes}
+            placeholder="Note per il fornitore (facoltative)"
+            onChange={(e) => setNotes(e.target.value)}
+            error={fieldError(error, "notes")}
+          />
+          <FormError error={error} known={["delivery_date", "send_date", "notes"]} />
+          {dirty && (
+            <div className="od-head-foot">
+              <Button type="submit" variant="primary" busy={busy}>
+                Salva date e note
+              </Button>
+              <Button onClick={reset} disabled={busy}>
+                Annulla
+              </Button>
+              <span className="cx-dirty">Modifiche non salvate</span>
+            </div>
+          )}
+        </form>
+      ) : (
+        <>
+          <div className="cx-facts od-facts">
+            <Stat label="Consegna" value={formatDateShort(o.delivery_date)} small />
+            <Stat
+              label="Da ordinare entro"
+              value={formatDateShort(o.send_date)}
+              hint={late ? <Badge tone="err">Termine superato</Badge> : undefined}
+              small
+            />
+            <Stat label="Periodo coperto" value={coversText(o)} small />
+            {total}
+            {o.confirmed_at && (
+              <Stat label="Confermato" value={formatDateTime(o.confirmed_at)} small />
+            )}
+            {o.sent_at && (
+              <Stat
+                label="Inviato"
+                value={formatDateTime(o.sent_at)}
+                hint={o.sent_note ? o.sent_note : undefined}
+                small
+              />
+            )}
+          </div>
+          {o.notes && <p className="od-notes">Note: {o.notes}</p>}
+        </>
+      )}
+      <WarningList warnings={o.warnings} />
+    </section>
   );
 }
 
@@ -301,70 +387,14 @@ function Exports({ sid, o }: { sid: number; o: Order }) {
   );
 }
 
-function HeaderEdit({ sid, o, onSaved }: { sid: number; o: Order; onSaved: () => void }) {
-  const { save } = useSave();
-  const [delivery, setDelivery] = useState(o.delivery_date);
-  const [send, setSend] = useState(o.send_date ?? "");
-  const [notes, setNotes] = useState(o.notes);
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const dirty = delivery !== o.delivery_date || send !== (o.send_date ?? "") || notes !== o.notes;
-  useDirtyFlag(`order-head-${o.id}`, dirty);
-  const submit = async () => {
-    setBusy(true);
-    setError(null);
-    const r = await save(() =>
-      api.update(sid, o.id, { delivery_date: delivery, send_date: send || null, notes }),
-    );
-    setBusy(false);
-    if (r.ok) onSaved();
-    else setError(r.error);
-  };
-  return (
-    <form
-      className="od-block"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      aria-label="Dati della bozza"
-    >
-      <h2 className="cx-sechead">Dati della bozza</h2>
-      <FormError error={error} known={["delivery_date", "send_date", "notes"]} />
-      <div className="cx-group cx-fields">
-        <TextField
-          label="Data di consegna"
-          type="date"
-          value={delivery}
-          onChange={(e) => setDelivery(e.target.value)}
-          error={fieldError(error, "delivery_date")}
-        />
-        <TextField
-          label="Da ordinare entro"
-          type="date"
-          value={send}
-          onChange={(e) => setSend(e.target.value)}
-          error={fieldError(error, "send_date")}
-        />
-        <TextField
-          label="Note"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          error={fieldError(error, "notes")}
-        />
-        <div className="cx-foot">
-          <Button type="submit" variant="primary" busy={busy} disabled={!dirty}>
-            Salva dati
-          </Button>
-          {dirty && <span className="cx-dirty">Modifiche non salvate</span>}
-        </div>
-      </div>
-    </form>
-  );
-}
-
 function lineName(l: OrderLine) {
   return l.description || "(articolo)";
+}
+
+/** Passo di − / +: il multiplo d'acquisto del prodotto, altrimenti 1. */
+export function stepFor(product: Product | undefined): number {
+  const m = product ? Number(product.order_multiple) : 1;
+  return Number.isFinite(m) && m > 0 ? m : 1;
 }
 
 function LinesTable({
@@ -378,10 +408,12 @@ function LinesTable({
   editable: boolean;
   onChanged: () => void;
 }) {
+  const products = useProducts(sid, { supplier: o.supplier }, editable);
+  const byId = new Map((products.data ?? []).map((p) => [p.id, p]));
   return (
-    <section className="od-block">
-      <h2 className="cx-sechead">
-        Righe<span className="cx-sechead-n">{o.lines.length}</span>
+    <section className="od-block od-lines-block" aria-label="Righe da ordinare">
+      <h2 className="cx-sechead od-lines-head">
+        Da ordinare<span className="cx-sechead-n">{o.lines.length}</span>
       </h2>
       {o.lines.length === 0 ? (
         <p className="cx-empty">Nessuna riga.</p>
@@ -390,24 +422,25 @@ function LinesTable({
           <table className="od-lines" role="table">
             <thead role="rowgroup">
               <tr role="row">
-                <th role="columnheader">Articolo</th>
-                <th role="columnheader" className="num">
-                  Confezioni
+                <th role="columnheader" scope="col">
+                  Articolo
                 </th>
-                <th role="columnheader">Confezione</th>
-                <th role="columnheader" className="num">
+                <th role="columnheader" scope="col" className="num">
+                  Quantità
+                </th>
+                <th role="columnheader" scope="col" className="num">
                   Prezzo
                 </th>
-                <th role="columnheader" className="num">
+                <th role="columnheader" scope="col" className="num">
                   Totale riga
                 </th>
                 {o.status !== "bozza" && (
-                  <th role="columnheader" className="num">
+                  <th role="columnheader" scope="col" className="num">
                     Ricevute
                   </th>
                 )}
                 {editable && (
-                  <th role="columnheader">
+                  <th role="columnheader" scope="col">
                     <span className="sr-only">Azioni</span>
                   </th>
                 )}
@@ -416,10 +449,11 @@ function LinesTable({
             <tbody role="rowgroup">
               {o.lines.map((l) => (
                 <LineRow
-                  key={`${l.id}-${l.packs}-${l.notes}`}
+                  key={l.id}
                   sid={sid}
                   o={o}
                   l={l}
+                  step={stepFor(l.product ? byId.get(l.product) : undefined)}
                   editable={editable}
                   onChanged={onChanged}
                 />
@@ -436,44 +470,48 @@ function LineRow({
   sid,
   o,
   l,
+  step,
   editable,
   onChanged,
 }: {
   sid: number;
   o: Order;
   l: OrderLine;
+  step: number;
   editable: boolean;
   onChanged: () => void;
 }) {
   const { save } = useSave();
-  const [packs, setPacks] = useState(decimalToInput(l.packs));
-  const [error, setError] = useState<unknown>(null);
+  const [removeError, setRemoveError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [del, setDel] = useState(false);
-  const parsed = parseDecimal(packs);
-  const dirty = parsed !== null && Number(parsed) !== Number(l.packs);
-  useDirtyFlag(`line-${l.id}`, dirty);
-  const submit = async () => {
-    if (parsed === null) return;
-    setBusy(true);
-    setError(null);
-    const r = await save(() => api.updateLine(sid, o.id, l.id, { packs: parsed }));
-    setBusy(false);
-    if (r.ok) onChanged();
-    else setError(r.error);
-  };
+  const qty = useQtySaver({
+    serverValue: l.packs,
+    step,
+    save: async (value) => {
+      const r = await save(() => api.updateLine(sid, o.id, l.id, { packs: value }));
+      return r.ok ? { ok: true } : { ok: false, error: r.error };
+    },
+    onSettled: onChanged,
+  });
+  useDirtyFlag(`line-${l.id}`, editable && qty.dirty);
+  const zero = Number(parseDecimal(qty.text) ?? l.packs) === 0;
   const remove = async () => {
     setBusy(true);
     const r = await save(() => api.removeLine(sid, o.id, l.id));
     setBusy(false);
     if (r.ok) onChanged();
     else {
-      setError(r.error);
+      setRemoveError(r.error);
       setDel(false);
     }
   };
+  const error = qty.error ?? removeError;
+  const unit = `${l.purchase_unit_label || "confezione"}${
+    l.pack_size ? ` da ${formatNumber(l.pack_size)} ${l.pack_unit}` : ""
+  }`;
   return (
-    <tr role="row">
+    <tr role="row" className={zero && editable ? "is-zero" : undefined}>
       <td role="cell" data-label="Articolo" className="line-name">
         <strong>{lineName(l)}</strong>
         {(l.manual_override || l.is_manual_line) && (
@@ -488,34 +526,31 @@ function LineRow({
           </div>
         )}
         {l.notes && <small className="muted">{l.notes}</small>}
+        {zero && editable && (
+          <small className="od-zero">
+            Quantità 0: la riga non verrà ordinata. Usa «Togli» per toglierla.
+          </small>
+        )}
         {error != null && (
           <p className="field-error" role="alert">
             {errorMessage(error)}
           </p>
         )}
       </td>
-      <td role="cell" data-label="Confezioni" className="line-packs num">
+      <td role="cell" data-label="Quantità" className="line-packs num">
         {editable ? (
-          <div className="ol-edit">
-            <DecimalField
-              label={`Confezioni di ${lineName(l)}`}
-              value={packs}
-              onChange={setPacks}
-              className="cell-field"
-            />
-            {dirty && (
-              <Button size="sm" variant="primary" busy={busy} onClick={() => void submit()}>
-                Salva
-              </Button>
-            )}
-          </div>
+          <QtyStepper
+            name={lineName(l)}
+            text={qty.text}
+            setText={qty.setText}
+            bump={qty.bump}
+            commit={qty.commit}
+            atZero={zero}
+          />
         ) : (
-          formatNumber(l.packs)
+          <strong className="line-qty">{formatNumber(l.packs)}</strong>
         )}
-      </td>
-      <td role="cell" data-label="Confezione" className="line-pack">
-        {l.purchase_unit_label || "confezione"}
-        {l.pack_size ? ` da ${formatNumber(l.pack_size)} ${l.pack_unit}` : ""}
+        <span className="line-pack">{unit}</span>
       </td>
       <td role="cell" data-label="Prezzo" className="line-price num">
         {l.unit_price === null ? (
@@ -547,8 +582,10 @@ function LineRow({
             icon={Trash2}
             onClick={() => setDel(true)}
             aria-label={`Rimuovi la riga ${lineName(l)}`}
-            title="Rimuovi"
-          />
+            title="Togli dall'ordine"
+          >
+            <span className="line-remove-txt">Togli</span>
+          </Button>
           {del && (
             <ConfirmDialog
               title="Rimuovere la riga?"

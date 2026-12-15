@@ -1,5 +1,12 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import type { Order, OrderStatus } from "../../api/types";
 import { ChevronRight, ClipboardList, FileText, ListFilter, Plus, Send } from "lucide-react";
 import {
@@ -122,149 +129,165 @@ export function OrdersPage() {
 
   const created = sp.get("nuovi");
   const updated = sp.get("aggiornati");
+  // «/ordini/:id»: l'ordine aperto sta accanto all'elenco (schermo largo) o lo sostituisce (telefono)
+  const open = useMatch("/s/:sid/ordini/:id");
+  const openId = open ? Number(open.params.id) : null;
 
   return (
-    <div className="page cx ord">
-      <PageHeader
-        title="Ordini"
-        actions={
-          <>
-            {(orders.data?.length ?? 0) > 0 && (
-              <BatchPdfButton sid={sid} orders={orders.data!} size="md" />
-            )}
-            <IconButton
-              icon={Plus}
-              label="Nuova bozza manuale"
-              filled
-              disabled={!canWrite}
-              onClick={() => setCreating(true)}
-            />
-          </>
-        }
-      />
-      {created !== null && (
-        <Banner tone="ok" role="status">
-          Bozze generate: {created} nuove, {updated ?? 0} aggiornate. Controllale, poi confermale
-          una per una: nulla viene inviato ai fornitori.
-        </Banner>
-      )}
-      <div className="ord-bar">
-        <div className="cx-seg" role="radiogroup" aria-label="Raggruppa per">
-          {(
-            [
-              ["consegna", "Per consegna"],
-              ["fornitore", "Per fornitore"],
-            ] as const
-          ).map(([v, label]) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={groupBy === v}
-              className={`cx-seg-btn ${groupBy === v ? "active" : ""}`}
-              onClick={() => setParam("raggruppa", v === "consegna" ? "" : v)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <ChipFilter
-          label="Stato"
-          value={status}
-          onChange={(v) => setParam("stato", v)}
-          options={[
-            { value: "", label: "Tutti" },
-            ...(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[]).map((s) => ({
-              value: s,
-              label: ORDER_STATUS_LABEL[s],
-            })),
-          ]}
+    <div className={`page cx ord ord-split${openId !== null ? " has-detail" : ""}`}>
+      <div className="ord-list-pane" data-testid="elenco-ordini">
+        <PageHeader
+          title="Ordini"
+          actions={
+            <>
+              {(orders.data?.length ?? 0) > 0 && (
+                <BatchPdfButton sid={sid} orders={orders.data!} size="md" />
+              )}
+              <IconButton
+                icon={Plus}
+                label="Nuova bozza manuale"
+                filled
+                disabled={!canWrite}
+                onClick={() => setCreating(true)}
+              />
+            </>
+          }
         />
-        <button
-          type="button"
-          className="ord-filter-toggle"
-          aria-expanded={filtersOpen}
-          aria-controls={filtersId}
-          onClick={() => setFiltersOpen(!filtersOpen)}
-        >
-          <ListFilter size={18} aria-hidden="true" />
-          <span>
-            Filtri <span className="sr-only">per fornitore e data</span>
-          </span>
-          {activeFilters > 0 && <span className="ord-filter-count">{activeFilters}</span>}
-          <ChevronRight className="ord-filter-chev" size={18} aria-hidden="true" />
-        </button>
-      </div>
-      <div id={filtersId} className="ord-filters" hidden={!filtersOpen}>
-        <SelectField
-          label="Fornitore"
-          value={supplier ?? ""}
-          onChange={(e) => setParam("fornitore", e.target.value)}
-        >
-          <option value="">Tutti</option>
-          {(suppliers.data ?? []).map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </SelectField>
-        <TextField
-          label="Consegna dal"
-          type="date"
-          value={from}
-          onChange={(e) => setParam("dal", e.target.value)}
-        />
-        <TextField
-          label="al"
-          type="date"
-          value={to}
-          onChange={(e) => setParam("al", e.target.value)}
-        />
-      </div>
-      {orders.isLoading && <Spinner />}
-      {orders.isError && <ErrorBox error={orders.error} onRetry={() => void orders.refetch()} />}
-      {orders.data && orders.data.length === 0 && (
-        <EmptyState title="Nessun ordine" icon={ClipboardList}>
-          <p>Genera le bozze dalla schermata di pianificazione, partendo dal menu.</p>
-          <Link className="btn btn-primary" to={`/s/${sid}/pianifica`}>
-            Vai a Pianifica
-          </Link>
-        </EmptyState>
-      )}
-      {groups.length > 0 && (
-        <div className="ord-table">
-          <div className="ord-cols" aria-hidden="true">
-            <span className="ord-cols-main">
-              <span>{groupBy === "consegna" ? "Fornitore" : "Consegna"}</span>
-              <span>Ordine</span>
-              <span>Prodotti</span>
-              <span>Stato</span>
-              <span>Totale</span>
-            </span>
+        {created !== null && (
+          <Banner tone="ok" role="status">
+            Bozze generate: {created} nuove, {updated ?? 0} aggiornate. Controllale, poi confermale
+            una per una: nulla viene inviato ai fornitori.
+          </Banner>
+        )}
+        <div className="ord-bar">
+          <div className="cx-seg" role="radiogroup" aria-label="Raggruppa per">
+            {(
+              [
+                ["consegna", "Per consegna"],
+                ["fornitore", "Per fornitore"],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={groupBy === v}
+                className={`cx-seg-btn ${groupBy === v ? "active" : ""}`}
+                onClick={() => setParam("raggruppa", v === "consegna" ? "" : v)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          {groups.map((g) => {
-            const total = groupTotal(g.orders);
-            return (
-              <section key={g.key} className="cx-group ord-group">
-                <h2 className="cx-gh">
-                  <span className="cx-gname">{g.name}</span>
-                  {g.tag && <span className="cx-gtag">{g.tag}</span>}
-                  <span className="cx-gmeta">
-                    {plural(g.orders.length, "ordine", "ordini")}
-                    {total ? ` · ${total}` : ""}
-                  </span>
-                </h2>
-                <ul className="cx-list">
-                  {g.orders.map((o) => (
-                    <OrderRow key={o.id} sid={sid} o={o} lead={groupBy} />
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+          <ChipFilter
+            label="Stato"
+            value={status}
+            onChange={(v) => setParam("stato", v)}
+            options={[
+              { value: "", label: "Tutti" },
+              ...(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[]).map((s) => ({
+                value: s,
+                label: ORDER_STATUS_LABEL[s],
+              })),
+            ]}
+          />
+          <button
+            type="button"
+            className="ord-filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls={filtersId}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            <ListFilter size={18} aria-hidden="true" />
+            <span>
+              Filtri <span className="sr-only">per fornitore e data</span>
+            </span>
+            {activeFilters > 0 && <span className="ord-filter-count">{activeFilters}</span>}
+            <ChevronRight className="ord-filter-chev" size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <div id={filtersId} className="ord-filters" hidden={!filtersOpen}>
+          <SelectField
+            label="Fornitore"
+            value={supplier ?? ""}
+            onChange={(e) => setParam("fornitore", e.target.value)}
+          >
+            <option value="">Tutti</option>
+            {(suppliers.data ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            label="Consegna dal"
+            type="date"
+            value={from}
+            onChange={(e) => setParam("dal", e.target.value)}
+          />
+          <TextField
+            label="al"
+            type="date"
+            value={to}
+            onChange={(e) => setParam("al", e.target.value)}
+          />
+        </div>
+        {orders.isLoading && <Spinner />}
+        {orders.isError && <ErrorBox error={orders.error} onRetry={() => void orders.refetch()} />}
+        {orders.data && orders.data.length === 0 && (
+          <EmptyState title="Nessun ordine" icon={ClipboardList}>
+            <p>Genera le bozze dalla schermata di pianificazione, partendo dal menu.</p>
+            <Link className="btn btn-primary" to={`/s/${sid}/pianifica`}>
+              Vai a Pianifica
+            </Link>
+          </EmptyState>
+        )}
+        {groups.length > 0 && (
+          <div className="ord-table">
+            <div className="ord-cols" aria-hidden="true">
+              <span className="ord-cols-main">
+                <span>{groupBy === "consegna" ? "Fornitore" : "Consegna"}</span>
+                <span>Ordine</span>
+                <span>Prodotti</span>
+                <span>Stato</span>
+                <span>Totale</span>
+              </span>
+            </div>
+            {groups.map((g) => {
+              const total = groupTotal(g.orders);
+              return (
+                <section key={g.key} className="cx-group ord-group">
+                  <h2 className="cx-gh">
+                    <span className="cx-gname">{g.name}</span>
+                    {g.tag && <span className="cx-gtag">{g.tag}</span>}
+                    <span className="cx-gmeta">
+                      {plural(g.orders.length, "ordine", "ordini")}
+                      {total ? ` · ${total}` : ""}
+                    </span>
+                  </h2>
+                  <ul className="cx-list">
+                    {g.orders.map((o) => (
+                      <OrderRow
+                        key={o.id}
+                        sid={sid}
+                        o={o}
+                        lead={groupBy}
+                        current={o.id === openId}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )}
+        {creating && <ManualOrderDialog sid={sid} onClose={() => setCreating(false)} />}
+      </div>
+      {openId !== null && (
+        <div className="ord-detail-pane">
+          <Outlet context={{ embedded: true }} />
         </div>
       )}
-      {creating && <ManualOrderDialog sid={sid} onClose={() => setCreating(false)} />}
     </div>
   );
 }
@@ -285,12 +308,27 @@ function OrderTotal({ o }: { o: Order }) {
  * Un ordine: riga compatta. Su telefono tocco per il dettaglio, swipe a destra per inviare,
  * a sinistra per aprire; da 840 px le colonne sono allineate sotto l'intestazione della tabella.
  */
-function OrderRow({ sid, o, lead }: { sid: number; o: Order; lead: GroupBy }) {
+function OrderRow({
+  sid,
+  o,
+  lead,
+  current,
+}: {
+  sid: number;
+  o: Order;
+  lead: GroupBy;
+  current: boolean;
+}) {
   const navigate = useNavigate();
   const ref = useRef<HTMLLIElement>(null);
+  // i filtri dell'elenco restano mentre si apre un ordine (l'elenco sta accanto all'ordine)
+  const params = new URLSearchParams(useLocation().search);
+  params.delete("nuovi");
+  params.delete("aggiornati");
+  const href = `/s/${sid}/ordini/${o.id}${params.size > 0 ? `?${params}` : ""}`;
   const sendable = o.status !== "annullato";
   return (
-    <li className="cx-row ord-row" ref={ref}>
+    <li className={`cx-row ord-row${current ? " is-current" : ""}`} ref={ref}>
       <SwipeRow
         right={
           sendable
@@ -309,11 +347,11 @@ function OrderRow({ sid, o, lead }: { sid: number; o: Order; lead: GroupBy }) {
         left={{
           label: "Apri",
           icon: <ChevronRight size={22} aria-hidden="true" />,
-          onTrigger: () => navigate(`/s/${sid}/ordini/${o.id}`),
+          onTrigger: () => navigate(href),
         }}
       >
         <div className="ord-line">
-          <Link to={`/s/${sid}/ordini/${o.id}`} className="ord-main">
+          <Link to={href} className="ord-main" aria-current={current ? "page" : undefined}>
             <span className="ord-name">
               {lead === "consegna" ? o.supplier_name : formatDateShort(o.delivery_date)}
             </span>

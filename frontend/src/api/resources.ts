@@ -243,6 +243,7 @@ export const services = {
 
 export const stock = {
   latest: (sid: number) => api.get<T.StockCount[]>(S(sid, "stock-counts/latest/")),
+  overview: (sid: number) => api.get<T.StockOverviewItem[]>(S(sid, "stock-counts/overview/")),
   create: (sid: number, b: { ingredient: number; quantity: string; unit: T.Unit; note?: string }) =>
     api.post<T.StockCount>(S(sid, "stock-counts/"), b),
 };

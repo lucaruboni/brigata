@@ -391,6 +391,22 @@ export interface StockCount {
   note: string;
 }
 
+/** Una riga del magazzino: ultimo conteggio (null = scorta sconosciuta) e quantità in arrivo. */
+export interface StockOverviewItem {
+  ingredient: number;
+  ingredient_name: string;
+  category: number | null;
+  category_name: string;
+  count: { id: number; quantity: Dec; unit: Unit; counted_at: string } | null;
+  incoming: {
+    order_id: number;
+    supplier_name: string;
+    delivery_date: string;
+    unit: string;
+    quantity: Dec;
+  }[];
+}
+
 // ---- Piano / fabbisogni ----
 export type DishStatus = "misto" | "confermato" | "stimato" | "mancante";
 export interface PlanDish {
