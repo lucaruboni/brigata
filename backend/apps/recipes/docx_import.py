@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
+from typing import IO
 
 from apps.core.text import normalize
 
@@ -546,9 +547,16 @@ def _brigata_rows(table: DocTable) -> list[ParsedLine]:
 # --------------------------------------------------------------------------- documento intero
 
 
-def parse_docx(data: bytes, categories: dict[str, str] | None = None) -> ParsedDocument:
-    """Estrae le ricette da un .docx. Solleva ``DocxError`` se il file non è valido o supera i limiti."""
+def parse_docx(data: bytes | IO[bytes], categories: dict[str, str] | None = None) -> ParsedDocument:
+    """Estrae le ricette da un .docx (byte o file). Solleva ``DocxError`` se il file non è valido o supera i limiti."""
     content = read_docx(data)
+    try:
+        return _parse_content(content, categories)
+    finally:
+        content.close()
+
+
+def _parse_content(content: DocContent, categories: dict[str, str] | None) -> ParsedDocument:
     categories = categories or {}
     sections = split_sections(content.body)
     recipes: list[ParsedRecipe] = []

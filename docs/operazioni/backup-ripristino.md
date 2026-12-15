@@ -8,6 +8,27 @@
 
 Gli script funzionano con il container compose `db` oppure con `DATABASE_URL` e `pg_dump`/`pg_restore` locali.
 
+## Cifratura (facoltativa)
+
+Di default i backup **non sono cifrati** (cartella `backups/` con permessi 700, file 600; lo script lo segnala a ogni
+esecuzione). Per cifrarli, con GnuPG installato, imposta **una** delle due variabili (nell'ambiente di cron o in
+`.env`; mai la chiave o la frase dentro il repository):
+
+| Variabile | Modalità | Note |
+|---|---|---|
+| `BACKUP_GPG_RECIPIENT=<id o email della chiave>` | chiave pubblica | consigliata: sul server basta la chiave **pubblica** (`gpg --import pubblica.asc`); la chiave privata resta sul tuo computer o in cassaforte e serve solo per ripristinare. Un server compromesso non può decifrare i backup passati |
+| `BACKUP_GPG_PASSPHRASE_FILE=/percorso/frase` | frase segreta (AES-256) | file con permessi 600 fuori dal repository e **non nello stesso posto dei backup**; senza la frase i backup sono irrecuperabili |
+
+I file diventano `brigata-<data>.dump.gpg` e `brigata-<data>-media.tar.gz.gpg` (nessun file in chiaro resta; la
+rotazione vale anche per i `.gpg`). `scripts/restore.sh` e `scripts/verify-restore.sh` riconoscono il suffisso `.gpg`: per il
+ripristino serve la chiave privata nel portachiavi (modalità a chiave pubblica) oppure la stessa
+`BACKUP_GPG_PASSPHRASE_FILE`; le copie in chiaro temporanee (permessi 600) sono cancellate alla fine. Se imposti entrambe le
+variabili o il file della frase manca, lo script si ferma prima di creare il backup.
+
+Prova locale senza database né container (portachiavi temporaneo, `pg_dump`/`pg_restore` finti):
+`scripts/check-backup-encryption.sh`. **Conserva la chiave privata o la frase a parte e prova un ripristino cifrato
+prima di fidarti del sistema.**
+
 ## Foto delle ricette
 
 Le foto delle ricette **non sono nel database**: sono file JPEG nel volume Docker `media` (montato in `/data/media`

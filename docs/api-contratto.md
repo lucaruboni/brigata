@@ -29,7 +29,9 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
 | Metodo | Percorso | Note |
 |---|---|---|
 | GET | `csrf/` | imposta cookie CSRF, 204 |
-| POST | `register/` | `{email, password, full_name?}` → crea utente + login. 201 `{user}` |
+| GET | `config/` | pubblico: `{registration_email_confirmation: bool}`. La pagina di registrazione lo usa per sapere se chiedere la password |
+| POST | `register/` | **Senza conferma via email** (predefinito se `EMAIL_HOST` non è impostato): `{email, password, full_name?}` → crea utente + login. 201 `{user}`; 400 se l'email esiste già (senza posta non si può confermare l'indirizzo; limitato da `auth`). **Con conferma via email** (`BRIGATA_REGISTRATION_EMAIL_CONFIRMATION=1`, predefinito se `EMAIL_HOST` è impostato): `{email, full_name?}` (la password non serve né si legge) → **sempre 202** `{detail}`, identico per indirizzi nuovi ed esistenti, nessuna sessione. Indirizzo nuovo: email con il link `/completa-registrazione#token=…` (valido 24 h); indirizzo già registrato: email «hai già un account» con i link per accedere o reimpostare la password. Nessun account esiste finché non si conferma |
+| POST | `register/confirm/` | solo con la conferma via email: `{token, password}` → crea utente + login, 201 `{user}`; 400 se il token è alterato, scaduto o già usato (l'account esiste), 400 `{password: [...]}` se la password è debole (il link resta valido). Il token è firmato (nessuno stato sul server) e non contiene la password |
 | POST | `login/` | `{email, password}` → 200 `{user}`; 400 credenziali errate (messaggio generico) |
 | POST | `logout/` | 204 (con `Clear-Site-Data: "cache"`: svuota la cache del browser, es. foto, sui dispositivi condivisi) |
 | GET | `me/` | 200 `{id, email, full_name, memberships: [{structure: {id, name, is_demo, kind: "albergo"|"personale"}, role}], personal_structure: {id, name}|null}`; 403 se non autenticato |
@@ -38,7 +40,7 @@ Fonte di verità condivisa tra backend e frontend. Lo schema OpenAPI generato
 | POST | `password-reset/confirm/` | `{uid, token, new_password}` → 204 / 400 |
 | POST | `password-change/` | `{old_password, new_password}` → 204 |
 
-Throttling (`auth`) su login/register/reset.
+Throttling (`auth`) su login/register/register-confirm/reset.
 
 ## Strutture — `/api/structures/`
 
@@ -50,7 +52,7 @@ Throttling (`auth`) su login/register/reset.
 | GET/PATCH | `/api/s/{sid}/settings/` | campi `Structure` (sotto). PATCH solo admin (e chef per i campi cucina) |
 | GET/PATCH | `/api/s/{sid}/onboarding/` | `{path: "rapido"|"completo"|null, current_step: 1..6, completed_steps: [int], data: {...}, completed: bool}` — salvataggio progressivo, ✱ no: admin+chef |
 | GET | `/api/s/{sid}/members/` | lista membri (email, ruolo) |
-| POST | `/api/s/{sid}/members/` | admin: `{email, role}` aggiunge utente esistente |
+| POST | `/api/s/{sid}/members/` | admin: `{email, role}` aggiunge utente esistente. 400 se l'email non ha un account o la persona è già membro: serve sapere se la persona deve prima creare un account; solo per gli admin della struttura, con limite `members` (30/min per utente) |
 | PATCH/DELETE | `/api/s/{sid}/members/{id}/` | admin; non si può rimuovere l'ultimo admin |
 | GET | `/api/s/{sid}/events/` | ultimi eventi di modifica (audit) |
 | GET | `/api/s/{sid}/export/` | admin: JSON completo dei dati della struttura (download) |

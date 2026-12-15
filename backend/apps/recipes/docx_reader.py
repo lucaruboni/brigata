@@ -14,7 +14,7 @@ import re
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import IO, Any
 from xml.etree.ElementTree import Element
 
 from defusedxml import ElementTree as SafeET
@@ -25,7 +25,7 @@ MAX_ENTRIES = 2000
 MAX_XML_PART = 60 * 1024 * 1024
 MAX_IMAGE_PART = 30 * 1024 * 1024
 # Somma massima delle immagini lette davvero (le intestazioni ZIP possono dichiarare meno del reale).
-MAX_IMAGES_TOTAL = 300 * 1024 * 1024
+MAX_IMAGES_TOTAL = 120 * 1024 * 1024
 # Limiti sulla struttura XML. Il tempo e la memoria dipendono dal NUMERO di elementi, non dai byte: un
 # document.xml di 12 MB di «<w:p/>» (18 KB zippati) occupava oltre 1 GB. Un ricettario reale di 400 ricette ha
 # poche centinaia di migliaia di elementi.
@@ -109,6 +109,8 @@ class DocContent:
     body: list[BodyItem]
     get_image: Callable[[str], bytes | None]
     media_count: int = 0
+    # Le immagini si leggono dallo ZIP solo quando servono (una per ricetta), non tutte insieme: chiudere a fine uso.
+    close: Callable[[], None] = lambda: None
 
 
 def _check_zip(zf: zipfile.ZipFile) -> None:
@@ -414,50 +416,59 @@ def _extent(el: Element) -> tuple[int | None, int | None]:
         return None, None
 
 
-def read_docx(data: bytes) -> DocContent:
-    """Legge un .docx (in memoria). Solleva DocxError per file non validi o oltre i limiti di sicurezza."""
+def read_docx(data: bytes | IO[bytes]) -> DocContent:
+    """Legge un .docx, da byte o da un file (anche temporaneo su disco: non va caricato tutto in memoria).
+
+    Solleva DocxError per file non validi o oltre i limiti di sicurezza. Il file resta aperto per leggere le immagini
+    su richiesta: chiamare ``DocContent.close()`` a fine uso.
+    """
     try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
+        zf = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, bytes | bytearray) else data)
     except zipfile.BadZipFile as exc:
         raise DocxError("Il file non è un documento Word (.docx) valido.") from exc
-    with zf:
-        _check_zip(zf)
-        raw = _read_part(zf, "word/document.xml", MAX_XML_PART)
-        if raw is None:
-            raise DocxError("Il file non è un documento Word (.docx) valido: manca il testo del documento.")
-        root = _parse_xml(raw, "testo")
-        body_el = root.find(_q(W, "body"))
-        if body_el is None:
-            raise DocxError("Il documento Word è vuoto.")
-        reader = _Reader(_styles(zf), _numbering(zf))
-        body = reader.body(body_el)
-        rels = _relationships(zf)
-        media = [n for n in zf.namelist() if n.startswith("word/media/")]
-        images: dict[str, bytes | None] = {}
-        images_read = [0]
+    try:
+        return _read_open_docx(zf)
+    except BaseException:
+        zf.close()
+        raise
 
-        def get_image(rel_id: str) -> bytes | None:
-            if rel_id in images:
-                return images[rel_id]
-            target = rels.get(rel_id)
-            payload: bytes | None = None
-            if target and images_read[0] < MAX_IMAGES_TOTAL:
-                try:
-                    payload = _read_part(zf, target, MAX_IMAGE_PART)
-                except DocxError:
+
+def _read_open_docx(zf: zipfile.ZipFile) -> DocContent:
+    _check_zip(zf)
+    raw = _read_part(zf, "word/document.xml", MAX_XML_PART)
+    if raw is None:
+        raise DocxError("Il file non è un documento Word (.docx) valido: manca il testo del documento.")
+    root = _parse_xml(raw, "testo")
+    del raw
+    body_el = root.find(_q(W, "body"))
+    if body_el is None:
+        raise DocxError("Il documento Word è vuoto.")
+    reader = _Reader(_styles(zf), _numbering(zf))
+    body = reader.body(body_el)
+    del root, body_el
+    rels = _relationships(zf)
+    media = [n for n in zf.namelist() if n.startswith("word/media/")]
+    images: dict[str, bytes | None] = {}
+    images_read = [0]
+
+    def get_image(rel_id: str) -> bytes | None:
+        if rel_id in images:
+            return images[rel_id]
+        target = rels.get(rel_id)
+        payload: bytes | None = None
+        if target and images_read[0] < MAX_IMAGES_TOTAL:
+            try:
+                payload = _read_part(zf, target, MAX_IMAGE_PART)
+            except (DocxError, ValueError):  # ValueError: ZIP già chiuso
+                payload = None
+            if payload is not None:
+                images_read[0] += len(payload)
+                if images_read[0] > MAX_IMAGES_TOTAL:
                     payload = None
-                if payload is not None:
-                    images_read[0] += len(payload)
-                    if images_read[0] > MAX_IMAGES_TOTAL:
-                        payload = None
-            images[rel_id] = payload
-            return payload
+        images[rel_id] = payload
+        return payload
 
-        # Le immagini si leggono qui, finché lo ZIP è aperto: la chiusura avviene dopo.
-        for item in _paragraphs(body):
-            for img in item.images:
-                get_image(img.rel_id)
-        return DocContent(body, lambda rid: images.get(rid), len(media))
+    return DocContent(body, get_image, len(media), zf.close)
 
 
 def _paragraphs(body: list[BodyItem]) -> list[DocParagraph]:

@@ -1,4 +1,4 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -23,9 +23,10 @@
     tr { page-break-inside: avoid; }
   }
 </style>
+<script src="{% static 'procurement/print.js' %}" defer></script>
 </head>
 <body>
-<div class="actions"><button type="button" onclick="window.print()">Stampa</button></div>
+<div class="actions"><button type="button" id="print-button">Stampa</button></div>
 <h1>Ordine a {{ order.supplier.name }}</h1>
 <div class="meta">
   {{ order.structure.name }}<br>

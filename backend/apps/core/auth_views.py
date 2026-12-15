@@ -9,9 +9,10 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth import password_validation as pv
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
+from django.core import signing
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -118,12 +119,68 @@ class RegisterSerializer(serializers.Serializer[Any]):
         return attrs
 
 
+REGISTRATION_SALT = "brigata.register"
+
+
+@extend_schema(
+    responses={200: inline_serializer("AuthConfig", {"registration_email_confirmation": serializers.BooleanField()})}
+)
+class AuthConfigView(APIView):
+    """Pubblico: dice alla pagina di registrazione se la password si sceglie dopo la conferma dell'email."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request: Request) -> Response:
+        return Response({"registration_email_confirmation": bool(settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION)})
+
+
+class RegisterRequestSerializer(serializers.Serializer[Any]):
+    """Registrazione con conferma via email: nessuna password finché l'indirizzo non è confermato."""
+
+    email = serializers.EmailField(max_length=150)
+    full_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+
+
+def _send_registration_mail(email: str, full_name: str) -> None:
+    exists = User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists()
+    base = settings.BRIGATA_PUBLIC_URL.rstrip("/")
+    if exists:
+        subject = "Brigata: hai già un account"
+        message = (
+            "Qualcuno ha provato a creare un account Brigata con questo indirizzo, ma ne esiste già uno.\n\n"
+            f"Se sei stato tu, accedi da {base}/accedi oppure, se non ricordi la password, "
+            f"reimpostala da {base}/password-dimenticata.\n\nSe non sei stato tu, ignora questa email."
+        )
+    else:
+        token = signing.dumps({"email": email, "full_name": full_name}, salt=REGISTRATION_SALT)
+        # Nel frammento (#) il token non arriva al server: niente log di accesso, né Referer.
+        link = f"{base}/completa-registrazione#token={token}"
+        subject = "Brigata: conferma la registrazione"
+        message = (
+            "Hai chiesto di creare un account Brigata con questo indirizzo.\n\n"
+            f"Apri questo link per confermare l'email e scegliere la password:\n{link}\n\n"
+            "Il link è valido 24 ore e si usa una volta sola. Se non hai fatto tu la richiesta, ignora questa email."
+        )
+    send_mail(
+        subject=subject,
+        message=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[email],
+        fail_silently=True,
+    )
+
+
 @extend_schema(
     request=RegisterSerializer,
-    responses={201: inline_serializer("AuthUserResponse", {"user": serializers.DictField()})},
+    responses={
+        201: inline_serializer("AuthUserResponse", {"user": serializers.DictField()}),
+        202: inline_serializer("RegistrationRequested", {"detail": serializers.CharField()}),
+    },
 )
 class RegisterView(AuthBase):
     def post(self, request: Request) -> Response:
+        if settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION:
+            return self._request_by_email(request)
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -134,6 +191,63 @@ class RegisterView(AuthBase):
                 password=data["password"],
                 first_name=data.get("full_name", "").strip(),
             )
+        login(request._request, user)
+        return Response({"user": user_payload(user)}, status=status.HTTP_201_CREATED)
+
+    def _request_by_email(self, request: Request) -> Response:
+        serializer = RegisterRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        _send_registration_mail(email, serializer.validated_data["full_name"].strip())
+        # Stessa risposta in ogni caso: non rivela se l'email è già registrata.
+        return Response(
+            {
+                "detail": (
+                    "Se l'indirizzo è valido ti abbiamo inviato un'email: apri il link per completare la registrazione."
+                )
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class RegisterConfirmSerializer(serializers.Serializer[Any]):
+    token = serializers.CharField(max_length=1000)
+    password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+
+
+@extend_schema(
+    request=RegisterConfirmSerializer,
+    responses={201: inline_serializer("AuthUserConfirmResponse", {"user": serializers.DictField()})},
+)
+class RegisterConfirmView(AuthBase):
+    def post(self, request: Request) -> Response:
+        serializer = RegisterConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        invalid = Response(
+            {"detail": "Il link non è valido o è scaduto. Ripeti la registrazione."}, status=status.HTTP_400_BAD_REQUEST
+        )
+        try:
+            payload = signing.loads(
+                serializer.validated_data["token"],
+                salt=REGISTRATION_SALT,
+                max_age=settings.REGISTRATION_LINK_MAX_AGE,
+            )
+            email = str(payload["email"]).strip().lower()
+            full_name = str(payload.get("full_name", ""))
+        except (signing.BadSignature, KeyError, TypeError, AttributeError):
+            return invalid
+        if User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
+            return invalid  # il link vale una volta sola
+        password = serializer.validated_data["password"]
+        try:
+            validate_new_password(password, User(username=email, email=email, first_name=full_name))
+        except serializers.ValidationError as exc:
+            raise serializers.ValidationError({"password": exc.detail}) from exc
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(username=email, email=email, password=password, first_name=full_name)
+        except IntegrityError:  # due conferme insieme dello stesso link
+            return invalid
         login(request._request, user)
         return Response({"user": user_payload(user)}, status=status.HTTP_201_CREATED)
 
