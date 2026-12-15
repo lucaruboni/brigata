@@ -5,6 +5,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 ## [Unreleased]
 
 ### Aggiunto
+- Guida ai file CSV per prodotti e ricette (`docs/guida-csv.md`), con un test che verifica che i suoi esempi restino importabili.
 - **Buffet**: nuova opzione «Buffet» per i piatti dei servizi e dei menu ciclici, con la quota di ospiti che ne
   prende una porzione (vuota = ripartita in parti uguali fra i piatti a buffet della portata, con avviso
   informativo). I piatti a buffet sono sempre stimati, anche nella modalità «Scelta anticipata» (ex «Confermato»), e
@@ -105,6 +106,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 Prima versione (MVP).
 
 ### Aggiunto
+- Guida ai file CSV per prodotti e ricette (`docs/guida-csv.md`), con un test che verifica che i suoi esempi restino importabili.
 - Strutture con isolamento dei dati, ruoli (amministratore, responsabile cucina, operatore), registrazione,
   accesso e recupero account.
 - Onboarding guidato in 6 passi, salvato progressivamente, con percorso rapido o completo e ambiente dimostrativo separato.

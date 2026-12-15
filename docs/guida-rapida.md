@@ -33,7 +33,7 @@ Puoi fermarti quando vuoi: quello che hai salvato resta, e riparti dal punto in 
    e, se serve, le equivalenze (grammi per pezzo, densità). Senza equivalenze l'app **non converte** da
    grammi a litri o a pezzi.
 3. **Prodotti**: per ogni ingrediente indica il prodotto del fornitore (per esempio "panna da 1 l"). Se hai un
-   listino, puoi caricarlo da file CSV.
+   listino, puoi caricarlo da file CSV (come prepararlo: [guida ai CSV](guida-csv.md)).
 4. **Ricette**: ingredienti e quantità per un certo numero di porzioni. Se una quantità è solo indicativa, segnalalo.
    Quando cambi una ricetta si crea una **nuova versione**: i servizi passati e gli ordini confermati non cambiano.
 
