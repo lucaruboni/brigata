@@ -263,3 +263,47 @@ def test_picture_in_free_text_becomes_photo_only_once(world):
     r = post(world.c_chef, world, docx_from(build))
     assert r.data["created"] == 1 and r.data["recipes"][0]["photo"] is True
     assert Recipe.objects.get(structure=world.a, name="Pane di prova").photo
+
+
+def test_subtitle_without_colon_before_ingredients_opens_a_group():
+    """«Per la frolla» senza i due punti, poi ingredienti «400 g di…»: non spinge tutto nel procedimento."""
+
+    def build(d):
+        d.add_heading("Sbriciolata di prova", level=1)
+        for text in [
+            "Per la frolla",
+            "400 g di farina 00",
+            "150 g di burro freddo",
+            "2 uova",
+            "Per il ripieno",
+            "2 mele",
+            "1 cucchiaio di succo di limone",
+            "Procedimento",
+            "Impastare la frolla, stenderne metà nella teglia, aggiungere il ripieno e coprire con il resto.",
+        ]:
+            d.add_paragraph(text)
+
+    doc = parse_docx(docx_from(build))
+    main = next(r for r in doc.recipes if r.proposed_for is None)
+    assert main.title == "Sbriciolata di prova"
+    texts = [ln.text for r in doc.recipes for ln in r.lines if ln.kind == "ingredient"]
+    assert {"400 g di farina 00", "150 g di burro freddo", "2 uova", "2 mele"} <= set(texts)
+    assert "Impastare la frolla" in main.procedure_html
+    assert "400 g di farina" not in main.procedure_html
+
+
+def test_a_sentence_before_ingredients_is_still_procedure():
+    """Una frase lunga prima degli ingredienti non diventa un gruppo."""
+
+    def build(d):
+        d.add_heading("Biscotti di prova", level=1)
+        for text in [
+            "Ricetta della nonna, da preparare il giorno prima e conservare in una scatola di latta.",
+            "Gr 200 di farina",
+            "Gr 100 di burro",
+        ]:
+            d.add_paragraph(text)
+
+    doc = parse_docx(docx_from(build))
+    main = next(r for r in doc.recipes if r.proposed_for is None)
+    assert [ln.text for ln in main.lines if ln.kind == "ingredient"] == ["Gr 200 di farina", "Gr 100 di burro"]

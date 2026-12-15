@@ -80,6 +80,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   brevi hanno tutte la stessa larghezza, con l'unità («kg», «%», «€») dentro la casella.
 
 ### Corretto
+- Importazione da Word: un sottotitolo senza i due punti («Per la frolla», «Per il ripieno») seguito da ingredienti apre un gruppo invece di spingere tutte le righe nel procedimento; «Procedimento» da solo su una riga non finisce nel testo.
 - Anteprima PDF nitida: il foglio era disegnato a 280 px e poi allargato (sfocato). Ora è disegnato almeno al
   doppio dei pixel mostrati e ridisegnato al cambio di larghezza; «Ingrandisci» raddoppia il foglio per leggerlo
   sul telefono.

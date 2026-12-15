@@ -203,6 +203,22 @@ def _is_subtitle(text: str) -> str | None:
     return title
 
 
+_SECTION_WORDS = {"ingredienti", "procedimento", "preparazione", "esecuzione", "metodo"}
+_RE_BARE_SUBTITLE = re.compile(r"^per\s+(?:la|il|lo|l'|l’|i|gli|le|un|una)\b", re.IGNORECASE)
+
+
+def _bare_subtitle(text: str, following: list[tuple[str, DocParagraph]]) -> str | None:
+    """«Per la frolla» senza «:»: sottotitolo solo se corto, inizia con «Per …» e la riga dopo è un ingrediente."""
+    if len(text) > 40 or len(text.split()) > 6 or text[-1:] in ".;!?" or not _RE_BARE_SUBTITLE.match(text):
+        return None
+    if parse_ingredient_line(text) is not None:
+        return None
+    nxt = next((t for t, _p in following if t), "")
+    if not nxt or not any(parse_ingredient_line(part) for part in split_multi(nxt)):
+        return None
+    return text.strip(" :")
+
+
 def _bare_ingredient(text: str) -> IngredientLine | None:
     """Riga corta senza quantità nell'elenco («vaniglia», «cedro candito»): ingrediente «q.b.»."""
     words = text.split()
@@ -314,12 +330,19 @@ def parse_free_section(section: list[BodyItem], content: DocContent, key: str, i
                 continue
             continue
         label = _RE_SECTION_LABEL.match(text)
+        if label and text.strip(" :").lower() in _SECTION_WORDS:
+            if text.strip(" :").lower() != "ingredienti":
+                zone = "proc"
+            continue
         if label and len(text) < 40 and _is_subtitle(text) is not None or (label and text.endswith(":")):
             word = label.group("label").lower() if label else ""
             if word in {"procedimento", "preparazione", "esecuzione", "metodo"}:
                 zone = "proc"
             continue
         subtitle = _is_subtitle(text)
+        if subtitle is None and (not seen_ingredient or zone == "ing"):
+            # Sottotitolo senza i due punti («Per la frolla», «Per il ripieno») seguito da righe ingrediente.
+            subtitle = _bare_subtitle(text, entries[i:])
         if subtitle is not None and zone != "proc":
             if not groups[-1].lines and not groups[-1].title:
                 groups[-1].title = subtitle
