@@ -15,6 +15,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.catalog.models import Ingredient
 from apps.core.api import BaseViewSet, ChildViewSet
 from apps.core.idempotency import run_idempotent
 from apps.core.params import is_id, parse_iso_date
@@ -22,7 +23,7 @@ from apps.core.renderers import PDF_RENDERERS
 from apps.core.tenancy import READ_ROLES, bump_row_version, check_row_version
 
 from . import exports, pdf
-from .models import Order, OrderLine, OrderStatus, StockCount
+from .models import ARRIVAL_STATUSES, Order, OrderLine, OrderStatus, StockCount
 from .serializers import (
     OrderCreateSerializer,
     OrderLineCreateSerializer,
@@ -50,7 +51,11 @@ class StockCountViewSet(BaseViewSet):
     serializer_class = StockCountSerializer
     audit_entity = "stock_count"
     # Tutti i ruoli (operatore incluso) registrano i conteggi; correzioni ed eliminazioni solo admin/chef.
-    action_roles: ClassVar[dict[str, frozenset[str]]] = {"create": READ_ROLES, "latest": READ_ROLES}
+    action_roles: ClassVar[dict[str, frozenset[str]]] = {
+        "create": READ_ROLES,
+        "latest": READ_ROLES,
+        "overview": READ_ROLES,
+    }
 
     def get_queryset(self) -> QuerySet[Any]:
         qs = super().get_queryset()
@@ -71,6 +76,76 @@ class StockCountViewSet(BaseViewSet):
     def latest(self, request: Request, sid: int) -> Response:
         qs = self.get_queryset().order_by("ingredient_id", "-counted_at", "-id").distinct("ingredient_id")
         return Response(self.get_serializer(qs, many=True).data)
+
+    @action(detail=False, methods=["get"])
+    def overview(self, request: Request, sid: int) -> Response:
+        """Magazzino in una sola richiesta (sola lettura): ingredienti attivi, ultimo conteggio e in arrivo.
+
+        «In arrivo» = quota non ancora ricevuta delle righe di ordini confermati/inviati/ricevuti
+        parzialmente (le bozze non sono arrivi), nell'unità della confezione; stessa regola del motore.
+        """
+        ingredients = list(
+            Ingredient.objects.filter(structure=self.structure, active=True)
+            .select_related("category")
+            .order_by("name", "id")
+        )
+        latest = {
+            c.ingredient_id: c
+            for c in StockCount.objects.filter(structure=self.structure)
+            .order_by("ingredient_id", "-counted_at", "-id")
+            .distinct("ingredient_id")
+        }
+        incoming: dict[int, dict[tuple[int, str], dict[str, Any]]] = {}
+        lines = (
+            OrderLine.objects.filter(order__structure=self.structure, order__status__in=ARRIVAL_STATUSES)
+            .select_related("order", "order__supplier", "product")
+            .annotate(
+                received=Coalesce(
+                    Sum("receipt_lines__packs_received"), Value(Decimal("0")), output_field=DecimalField()
+                )
+            )
+            .order_by("order__delivery_date", "order_id", "id")
+        )
+        for line in lines:
+            outstanding = line.packs - line.received
+            size = line.usable_pack_size if line.usable_pack_size is not None else line.pack_size
+            ing_id = line.ingredient_id or (line.product.ingredient_id if line.product else None)
+            if outstanding <= 0 or size is None or not line.pack_unit or ing_id is None:
+                continue
+            slot = incoming.setdefault(ing_id, {}).setdefault(
+                (line.order_id, line.pack_unit),
+                {
+                    "order_id": line.order_id,
+                    "supplier_name": line.order.supplier.name,
+                    "delivery_date": line.order.delivery_date.isoformat(),
+                    "unit": line.pack_unit,
+                    "quantity": Decimal("0"),
+                },
+            )
+            slot["quantity"] += outstanding * size
+        data = []
+        for ing in ingredients:
+            count = latest.get(ing.pk)
+            data.append(
+                {
+                    "ingredient": ing.pk,
+                    "ingredient_name": ing.name,
+                    "category": ing.category_id,
+                    "category_name": ing.category.name if ing.category else "",
+                    "count": None
+                    if count is None
+                    else {
+                        "id": count.pk,
+                        "quantity": f"{count.quantity:.4f}",
+                        "unit": count.unit,
+                        "counted_at": count.counted_at.isoformat(),
+                    },
+                    "incoming": [
+                        {**row, "quantity": f"{row['quantity']:.3f}"} for row in incoming.get(ing.pk, {}).values()
+                    ],
+                }
+            )
+        return Response(data)
 
 
 class OrderViewSet(BaseViewSet):

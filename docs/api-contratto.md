@@ -345,6 +345,14 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 `{id, ingredient, ingredient_name, quantity, unit, counted_at, note}`; `GET ?ingredient=` ; `GET stock-counts/latest/` → ultimo conteggio per ingrediente.
 Assenza di conteggio = disponibilità **sconosciuta** (≠ zero).
 
+`GET stock-counts/overview/` → **sola lettura**, una richiesta per la pagina «Magazzino» (tutti i ruoli della struttura; i non
+membri ricevono 404). Un elemento per ingrediente **attivo**, ordinati per nome:
+`{ingredient, ingredient_name, category: id|null, category_name: "", count: {id, quantity, unit, counted_at}|null,
+incoming: [{order_id, supplier_name, delivery_date, unit, quantity}]}`. `count: null` = scorta **sconosciuta**.
+`incoming` = quota non ancora ricevuta delle righe di ordini `confermato`/`inviato`/`ricevuto_parziale` (le bozze non
+sono arrivi), in unità della confezione (`usable_pack_size` se c'è, altrimenti `pack_size`); un elemento per ordine e
+unità; le righe senza ingrediente o senza peso di confezione non compaiono. Stessa regola degli arrivi del motore.
+
 ## Fabbisogni (motore) — `/api/s/{sid}/plan/`
 
 `GET plan/?date_from=&date_to=&supplier=` → `PlanResult` (sola lettura, ricalcolato a ogni richiesta, deterministico).

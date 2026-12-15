@@ -1,10 +1,11 @@
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.utils import timezone
 
 from apps.core.tests import factories as f
-from apps.procurement.models import StockCount
+from apps.procurement.models import Receipt, ReceiptLine, StockCount
 
 pytestmark = pytest.mark.django_db
 
@@ -82,3 +83,58 @@ def test_stock_count_with_foreign_ingredient_rejected(world, world_b):
     r = world.c_op.post(url(world), {"ingredient": world_b.ingredient.pk, "quantity": "1", "unit": "l"}, format="json")
     assert r.status_code == 400
     assert not StockCount.objects.filter(structure=world.a).exists()
+
+
+def test_overview_lists_active_ingredients_with_count_and_incoming(world):
+    from datetime import date
+
+    category = f.make_category(world.a, "Latticini")
+    panna = f.make_ingredient(world.a, "Panna", category=category)
+    burro = f.make_ingredient(world.a, "Burro")
+    f.make_ingredient(world.a, "Vecchio", active=False)
+    supplier = f.make_supplier(world.a)
+    product = f.make_product(world.a, supplier, panna, pack_size="2", pack_unit="l")
+    f.make_stock_count(world.a, panna, "1.5", "l")
+    # confermato: 3 confezioni da 2 l, 1 già ricevuta -> restano 4 l in arrivo
+    confirmed = f.make_order(world.a, supplier, date(2027, 1, 5), status="confermato")
+    line = f.make_order_line(confirmed, product, packs="3")
+    receipt = Receipt.objects.create(order=confirmed, received_at=timezone.now())
+    ReceiptLine.objects.create(receipt=receipt, order_line=line, packs_received=Decimal("1"))
+    # una bozza non è un arrivo
+    f.make_order_line(f.make_order(world.a, supplier, date(2027, 1, 6)), product, packs="5")
+
+    r = world.c_op.get(url(world, "overview/"))
+    assert r.status_code == 200
+    assert [i["ingredient_name"] for i in r.data] == ["Burro", "Panna"]  # attivi, per nome
+    by_name = {i["ingredient_name"]: i for i in r.data}
+    assert by_name["Burro"]["count"] is None and by_name["Burro"]["incoming"] == []  # sconosciuta, non zero
+    assert by_name["Panna"]["category_name"] == "Latticini"
+    assert by_name["Panna"]["count"]["quantity"] == "1.5000" and by_name["Panna"]["count"]["unit"] == "l"
+    assert by_name["Panna"]["incoming"] == [
+        {
+            "order_id": confirmed.pk,
+            "supplier_name": supplier.name,
+            "delivery_date": "2027-01-05",
+            "unit": "l",
+            "quantity": "4.000",
+        }
+    ]
+    assert burro.pk == by_name["Burro"]["ingredient"]
+
+
+def test_overview_is_read_only_and_isolated_between_structures(world, world_b):
+    r = world.c_admin_b.get(url(world, "overview/"))
+    assert r.status_code == 404  # non membro: come una struttura inesistente
+    assert world.c_admin_b.get(url(world, "latest/")).status_code == 404
+    mine = world.c_admin.get(url(world, "overview/"))
+    assert mine.status_code == 200 and mine.data == []  # nulla della struttura B
+    other = world.c_admin_b.get(f"/api/s/{world.b.pk}/stock-counts/overview/")
+    assert [i["ingredient_name"] for i in other.data] == ["Ingrediente B"]
+    assert world.c_admin.post(url(world, "overview/"), {}, format="json").status_code in (404, 405)
+    assert world.c_admin.get(f"/api/s/{world.b.pk}/stock-counts/overview/").status_code == 404
+
+
+def test_overview_requires_authentication(world):
+    from rest_framework.test import APIClient
+
+    assert APIClient().get(url(world, "overview/")).status_code in (401, 403)
