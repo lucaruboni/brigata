@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell, RequireAuth, StructureIndex, StructureLayout } from "./components/Layout";
 import { Spinner } from "./components/ui";
 
@@ -79,8 +79,9 @@ export function App() {
               <Route path="pianifica/buffet" element={<BuffetSheetPage />} />
               <Route path="cicli" element={<CyclesPage />} />
               <Route path="cicli/:id" element={<CycleDetailPage />} />
-              <Route path="ordini" element={<OrdersPage />} />
-              <Route path="ordini/:id" element={<OrderDetailPage />} />
+              <Route path="ordini" element={<OrdersPage />}>
+                <Route path=":id" element={<OrderDetailPage />} />
+              </Route>
               <Route path="ordini/:id/pdf" element={<OrderPdfPage />} />
               <Route path="ricette" element={<RecipesPage />} />
               <Route path="ricette/ricettario" element={<RicettarioPage />} />
@@ -90,7 +91,9 @@ export function App() {
               <Route path="ricette/:id" element={<RecipeDetailPage />} />
               <Route path="fornitori" element={<SuppliersPage />} />
               <Route path="ingredienti" element={<IngredientsPage />} />
-              <Route path="scorte" element={<StockPage />} />
+              <Route path="magazzino" element={<StockPage />} />
+              {/* vecchio indirizzo della pagina «Scorte» */}
+              <Route path="scorte" element={<Navigate to="../magazzino" replace />} />
               <Route path="impostazioni" element={<SettingsPage />} />
             </Route>
           </Route>

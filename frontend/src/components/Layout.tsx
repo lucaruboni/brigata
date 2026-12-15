@@ -61,7 +61,7 @@ interface NavDef {
 const PIANIFICA: NavDef = { to: "pianifica", label: "Pianifica", icon: CalendarDays };
 const ORDINI: NavDef = { to: "ordini", label: "Ordini", icon: ClipboardList };
 const RICETTE: NavDef = { to: "ricette", label: "Ricette", icon: ChefHat };
-const SCORTE: NavDef = { to: "scorte", label: "Scorte", icon: Package };
+const MAGAZZINO: NavDef = { to: "magazzino", label: "Magazzino", icon: Package };
 const CICLI: NavDef = { to: "cicli", label: "Menu ciclici", icon: Repeat };
 const INGREDIENTI: NavDef = { to: "ingredienti", label: "Ingredienti", icon: Carrot };
 const FORNITORI: NavDef = { to: "fornitori", label: "Fornitori", icon: Store };
@@ -74,9 +74,9 @@ export const PERSONAL_SECTIONS = ["ricette", "ingredienti", "cicli", "impostazio
 export const isPersonal = (s: { kind?: string } | undefined | null) => s?.kind === "personale";
 
 /** Rail laterale (tablet e desktop): tutte le sezioni. */
-const NAV_WIDE: NavDef[] = [PIANIFICA, ORDINI, RICETTE, INGREDIENTI, FORNITORI, SCORTE, CICLI];
+const NAV_WIDE: NavDef[] = [PIANIFICA, ORDINI, RICETTE, INGREDIENTI, FORNITORI, MAGAZZINO, CICLI];
 /** Tab bar (telefono): le quattro sezioni di ogni giorno + «Altro». */
-const NAV_TABS: NavDef[] = [PIANIFICA, ORDINI, RICETTE, SCORTE];
+const NAV_TABS: NavDef[] = [PIANIFICA, ORDINI, RICETTE, MAGAZZINO];
 const NAV_MORE: NavDef[] = [CICLI, INGREDIENTI, FORNITORI, IMPOSTAZIONI];
 
 /** Richiede l'accesso: altrimenti manda a /accedi (con ritorno alla pagina richiesta). */
