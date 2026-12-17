@@ -16,10 +16,13 @@ from apps.core.api import BaseViewSet, ChildViewSet, parse_bool
 from apps.core.models import Role
 from apps.core.params import require_dict
 from apps.core.tenancy import MANAGE_ROLES, READ_ROLES
+from apps.recipes.models import Recipe
 
 from .models import CycleCourse, CycleDish, MenuCycle, Service, ServiceCourse, ServiceDish
 from .serializers import (
     ApplySerializer,
+    BulkDishesSerializer,
+    BulkDishSerializer,
     CourseUpsertSerializer,
     CycleCourseSerializer,
     CycleDishSerializer,
@@ -106,6 +109,66 @@ class CycleViewSet(BaseViewSet):
         data = CycleCourseSerializer(cycle.courses.order_by("day_index", "service_type", "course"), many=True).data
         return Response(data)
 
+    @extend_schema(request=BulkDishesSerializer, responses=None)
+    @action(detail=True, methods=["post"], url_path="dishes/bulk")
+    def dishes_bulk(self, request: Request, sid: int, pk: str) -> Response:
+        """Inserimento in blocco dei piatti del ciclo, tutto in una transazione."""
+        try:
+            return self._dishes_bulk(request)
+        except BulkRowError as exc:
+            return exc.response()
+
+    def _dishes_bulk(self, request: Request) -> Response:
+        cycle = self.get_object()
+        envelope = BulkDishesSerializer(data=request.data)
+        envelope.is_valid(raise_exception=True)
+        rows: list[dict[str, Any]] = []
+        for index, raw in enumerate(envelope.validated_data["dishes"]):
+            ser = BulkDishSerializer(data=raw)
+            if not ser.is_valid():
+                raise BulkRowError(index, ser.errors)
+            data = ser.validated_data
+            if data["day_index"] > cycle.length_days:
+                raise BulkRowError(index, {"day_index": [f"Il giorno deve essere tra 1 e {cycle.length_days}."]})
+            rows.append(data)
+        replace = envelope.validated_data["replace"]
+        for item in replace:
+            if item["day_index"] > cycle.length_days:
+                raise ValidationError({"replace": [f"Il giorno deve essere tra 1 e {cycle.length_days}."]})
+        wanted = {row["recipe"] for row in rows}
+        found = set(Recipe.objects.filter(structure=self.structure, pk__in=wanted).values_list("pk", flat=True))
+        for index, row in enumerate(rows):
+            if row["recipe"] not in found:
+                raise BulkRowError(index, {"recipe": ["Ricetta non valida: non esiste in questa struttura."]})
+        with transaction.atomic():
+            deleted = 0
+            for pair in {(item["day_index"], item["service_type"]) for item in replace}:
+                deleted += CycleDish.objects.filter(cycle=cycle, day_index=pair[0], service_type=pair[1]).delete()[0]
+            CycleDish.objects.bulk_create(
+                [
+                    CycleDish(
+                        cycle=cycle,
+                        day_index=row["day_index"],
+                        service_type=row["service_type"],
+                        course=row["course"],
+                        recipe_id=row["recipe"],
+                        serving=row["serving"],
+                        share_percent=row.get("share_percent"),
+                        min_portions=row.get("min_portions"),
+                        station=row["station"],
+                        sort=row["sort"],
+                    )
+                    for row in rows
+                ]
+            )
+            self.audit(
+                "update",
+                cycle,
+                f"Piatti del ciclo «{cycle.name}» inseriti in blocco",
+                {"created": len(rows), "deleted": deleted},
+            )
+        return Response({"created": len(rows), "deleted": deleted}, status=status.HTTP_201_CREATED)
+
     @extend_schema(request=ApplySerializer, responses=None)
     @action(detail=True, methods=["post"])
     def apply(self, request: Request, sid: int, pk: str) -> Response:
@@ -127,6 +190,19 @@ class CycleViewSet(BaseViewSet):
             {"created": result.created, "replaced": result.replaced, "skipped": len(result.skipped)},
         )
         return Response(result.as_dict())
+
+
+class BulkRowError(Exception):
+    """Riga non valida nell'inserimento in blocco: risposta 400 con l'indice (da 0) della riga."""
+
+    def __init__(self, index: int, errors: Any) -> None:
+        super().__init__(index)
+        self.index = index
+        self.errors = errors
+
+    def response(self) -> Response:
+        body = {"detail": f"Piatto n. {self.index + 1}: dati non validi.", "index": self.index, "errors": self.errors}
+        return Response(body, status=status.HTTP_400_BAD_REQUEST)
 
 
 class CycleDishViewSet(ChildViewSet):

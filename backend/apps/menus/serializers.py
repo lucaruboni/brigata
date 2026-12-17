@@ -126,6 +126,35 @@ class CourseUpsertSerializer(serializers.Serializer[Any]):
     )
 
 
+MAX_BULK_DISHES = 2000
+
+
+class BulkDishSerializer(serializers.Serializer[Any]):
+    """Una riga dell'inserimento in blocco. La ricetta si controlla in una sola query dalla vista."""
+
+    day_index = serializers.IntegerField(min_value=1)
+    service_type = serializers.ChoiceField(choices=ServiceType.choices)
+    course = serializers.ChoiceField(choices=Course.choices)
+    recipe = serializers.IntegerField(min_value=1)
+    serving = serializers.ChoiceField(choices=Serving.choices, default=Serving.ALTERNATIVA)
+    share_percent = serializers.DecimalField(
+        max_digits=5, decimal_places=2, allow_null=True, required=False, min_value=PCT_MIN, max_value=PCT_MAX
+    )
+    min_portions = serializers.IntegerField(min_value=0, allow_null=True, required=False)
+    station = serializers.CharField(max_length=40, allow_blank=True, required=False, default="")
+    sort = serializers.IntegerField(min_value=0, max_value=32767, required=False, default=0)
+
+
+class BulkReplaceSerializer(serializers.Serializer[Any]):
+    day_index = serializers.IntegerField(min_value=1)
+    service_type = serializers.ChoiceField(choices=ServiceType.choices)
+
+
+class BulkDishesSerializer(serializers.Serializer[Any]):
+    dishes = serializers.ListField(child=serializers.DictField(), max_length=MAX_BULK_DISHES)
+    replace = BulkReplaceSerializer(many=True, required=False, default=list)
+
+
 class ApplySerializer(serializers.Serializer[Any]):
     date_from = serializers.DateField()
     date_to = serializers.DateField()
