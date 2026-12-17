@@ -434,6 +434,16 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   Torna in bozza solo da `confermato` (non da `inviato`).
 - `POST orders/{id}/receipts/` (+ `Idempotency-Key`) ✱ `{received_at, note, lines: [{order_line, packs_received}]}` →
   stato `ricevuto_parziale` o `ricevuto` (tutto ricevuto). Solo da `inviato`/`ricevuto_parziale`.
+- `GET orders/{id}/context/` (sola lettura, tutti i ruoli, 404 ai non membri) → `{lines: [{order_line, stock, last_order, last_4_weeks, incoming}]}`,
+  una voce per riga, con numero fisso di query. Aiuto alla lettura per correggere le bozze: non cambia le quantità.
+  - `stock`: `{quantity, unit, counted_at}` ultimo conteggio dell'ingrediente, oppure `null` = sconosciuta (non è 0).
+  - `last_order`: `{order, status, delivery_date, packs}` ultimo ordine non in bozza e non annullato (confermato, inviato,
+    ricevuto parziale, ricevuto) con lo stesso prodotto, con consegna non oltre quella dell'ordine corrente; l'ordine corrente è escluso; `null` se assente.
+  - `last_4_weeks`: `{packs, orders}` confezioni e numero di ordini (non in bozza, non annullati, escluso il corrente) con consegna da 28 giorni prima
+    (compreso) fino al giorno prima della consegna corrente.
+  - `incoming`: `{packs, orders}` quota non ancora ricevuta delle righe di altri ordini confermati/inviati/ricevuti parzialmente (stessa regola di `stock-counts/overview/`).
+  - Righe senza prodotto (solo ingrediente): `stock` e `incoming` per ingrediente (solo righe altrui senza prodotto); `last_order` e `last_4_weeks` sono `null`.
+  - Quantità in confezioni, stringhe con 3 decimali (`stock.quantity` con 4).
 - `GET orders/{id}/diff/` → differenze tra righe dell'ordine e fabbisogno attuale (ricalcolato escludendo
   l'ordine stesso dagli arrivi) per stesso fornitore, consegna e periodo coperto:
   `{available: bool, reason?: str, computed_at, has_differences, lines: [{description, ordered_packs,
