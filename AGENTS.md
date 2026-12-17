@@ -36,7 +36,7 @@ Questo repository è sviluppato anche con agenti AI. Le regole valgono per quals
 docker compose up -d db
 cd backend && DJANGO_DEBUG=1 .venv/bin/pytest          # test backend
 cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check .
-cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
 cd e2e && npx playwright test                           # richiede l'app avviata
 scripts/check-secrets.sh                                # prima di ogni push
 ```

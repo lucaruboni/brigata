@@ -89,7 +89,9 @@ describe("client API", () => {
   });
 
   it("429 -> messaggio in italiano senza i secondi del server", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(429, { detail: "Request was throttled. Expected available in 3541 seconds." }));
+    fetchMock.mockResolvedValue(
+      jsonResponse(429, { detail: "Request was throttled. Expected available in 3541 seconds." }),
+    );
     const err = await caught(request("/api/s/1/members/", { method: "POST", body: {} }));
     expect(err.status).toBe(429);
     expect(errorMessage(err)).toBe("Troppe richieste ravvicinate: riprova più tardi.");

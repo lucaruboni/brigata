@@ -68,6 +68,8 @@ cancellare build e worktree finiti.
 - E2E: dopo un salvataggio dall'interfaccia non rileggere subito via API. Un pulsante che sparisce o si disattiva
   può farlo già *durante* il salvataggio: usare `page.waitForResponse(...)` intorno al clic oppure `expect.poll(...)`
   (così falliva a volte `buffet.spec.ts` in CI). Per trovare test instabili: `--repeat-each=8 --workers=4`.
+- `npm run lint` è solo ESLint: la formattazione si controlla a parte con `npm run format:check` (Prettier), che la CI
+  esegue nel job frontend. Prima di ogni push vanno lanciati tutti e due.
 - `gitleaks` (CI, job «Dipendenze e segreti») guarda tutta la cronologia: password fittizie nei test possono dare falsi
   positivi; dopo averle verificate si aggiunge l'impronta (`commit:file:regola:riga`) a `.gitleaksignore`.
 - Buffet: i piatti `serving=buffet` (o ogni piatto in `solo_buffet`) sono sempre stimati; le opzioni extra (minimo in
