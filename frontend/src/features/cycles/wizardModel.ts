@@ -286,9 +286,9 @@ export function buildDishes(state: WizardState): CycleDishInput[] {
 }
 
 /**
- * Il motore conta 0% un'alternativa senza percentuale (avviso `share_missing`): dove in una portata ci sono più
- * alternative e nessuna ha la percentuale, le si dà in parti uguali (interi che sommano a 100, resti ai primi).
- * Se lo chef ne ha indicata almeno una, il gruppo resta com'è.
+ * Dove in una portata ci sono più alternative e nessuna ha la percentuale, le si dà in parti uguali (interi che
+ * sommano a 100, resti ai primi): il motore farebbe lo stesso (`share_default`), ma così le quote restano visibili
+ * e modificabili nel ciclo. Se lo chef ne ha indicata almeno una, il gruppo resta com'è.
  */
 export function withEqualShares(dishes: CycleDishInput[]): CycleDishInput[] {
   const groups = new Map<string, CycleDishInput[]>();

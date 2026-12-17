@@ -866,3 +866,26 @@ def test_suggest_share_percent_is_a_mean_of_the_last_five_services() -> None:
     # limiti 0–100: avanzo maggiore delle pianificate non rende la quota negativa
     assert suggest_share_percent([LeftoverSample("2027-01-01", 10, D("50"), 100)]) == D("0.0")
     assert suggest_share_percent([LeftoverSample("2027-01-01", 300, D("0"), 100)]) == D("100.0")
+
+
+def test_alternatives_without_any_share_are_split_equally_with_notice() -> None:
+    sp = compute_service_portions(
+        ServiceIn(1, 100, "stima", dishes=[DishIn(i, "primo", "alternativa", label=f"P{i}") for i in (1, 2, 3)])
+    )
+    assert [d.base for d in sp.dishes] == [34, 33, 33]
+    assert codes(sp) == {"share_default"}
+    notice = next(w for w in sp.warnings if w.code == "share_default")
+    assert "3 alternative in parti uguali (33,33% ciascuna)" in notice.message
+
+
+def test_alternatives_with_some_shares_keep_missing_as_zero() -> None:
+    sp = compute_service_portions(
+        ServiceIn(
+            1,
+            100,
+            "stima",
+            dishes=[DishIn(1, "primo", "alternativa", D("70")), DishIn(2, "primo", "alternativa")],
+        )
+    )
+    assert [d.base for d in sp.dishes] == [70, 0]
+    assert {"share_missing", "shares_inconsistent"} <= codes(sp)

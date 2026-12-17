@@ -146,6 +146,17 @@ def largest_remainder(total: int, shares: Sequence[Decimal]) -> list[int]:
 def _distribute(remaining: int, dishes: Sequence[DishIn], warnings: list[Notice], course: str) -> list[int]:
     shares: list[Decimal] = []
     single = len(dishes) == 1
+    if not single and all(d.share_percent is None for d in dishes):
+        # Nessuna percentuale indicata nella portata: parti uguali (resti maggiori), avviso solo informativo.
+        each = HUNDRED / len(dishes)
+        warnings.append(
+            Notice(
+                "share_default",
+                f"Portata {course}: percentuali non indicate: {len(dishes)} alternative in parti uguali "
+                f"({fmt_number(each)}% ciascuna).",
+            )
+        )
+        return largest_remainder(remaining, [each] * len(dishes))
     for d in dishes:
         if d.share_percent is None:
             if single:

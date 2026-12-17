@@ -28,6 +28,10 @@ Per ogni servizio (data + colazione/pranzo/cena) e per ogni **portata** (antipas
   grandi (a parità, ordine dei piatti). Così la somma è esattamente `R`.
   Se le percentuali non sommano a 100 il servizio è segnalato (`shares_inconsistent`)
   e ogni piatto è arrotondato singolarmente (il totale può differire da `R`).
+- **Nessuna percentuale nella portata**: se **nessuna** alternativa della portata ha la percentuale, le alternative
+  valgono in parti uguali (`100 / n` ciascuna, poi resti maggiori: 100 su 3 piatti → 34, 33, 33), con avviso
+  informativo `share_default`. Se almeno una ha la percentuale, quelle mancanti valgono 0% (`share_missing`) come
+  sopra: una scelta parziale dello chef non viene completata dall'app.
 - **Margine prudenziale** (servizio, altrimenti predefinito della struttura):
   `porzioni pianificate = ⌈porzioni × (1 + margine/100)⌉` (arrotondate per eccesso
   alla porzione intera).
@@ -225,7 +229,8 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 |---|---|
 | `covers_missing` | coperti non indicati in un servizio in modalità stima/mista/solo buffet, o con piatti a buffet |
 | `dish_missing_confirmed` | piatto senza quantità confermata in modalità confermata |
-| `share_missing` | alternativa senza percentuale in stima/mista |
+| `share_missing` | alternativa senza percentuale in stima/mista, quando altre della portata ce l'hanno (vale 0%) |
+| `share_default` | nessuna alternativa della portata ha la percentuale: parti uguali (informativo) |
 | `shares_inconsistent` | percentuali alternative che non sommano a 100 |
 | `buffet_share_default` | piatto a buffet senza quota: usata la ripartizione uguale fra i piatti a buffet della portata (informativo) |
 | `buffet_shares_over_100` | grammi a testa con quote buffet oltre 100%: normalizzate (informativo) |

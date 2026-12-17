@@ -127,6 +127,7 @@ export const WARNING_LABEL: Record<string, string> = {
   covers_missing: "Coperti non indicati",
   dish_missing_confirmed: "Manca la quantità confermata",
   share_missing: "Manca la percentuale stimata",
+  share_default: "Percentuali non indicate: alternative in parti uguali",
   shares_inconsistent: "Le percentuali non sommano a 100",
   confirmed_exceed_covers: "Confermati più dei partecipanti",
   no_product: "Nessun fornitore o confezione",
@@ -148,7 +149,7 @@ export const WARNING_LABEL: Record<string, string> = {
 /** Avvisi gravi (bloccanti per l'ordine) rispetto a quelli informativi. */
 export const SEVERE_WARNINGS = new Set(["no_product", "incompatible_units", "deadline_passed"]);
 /** Avvisi puramente informativi: non indicano un errore dei dati. */
-export const INFO_WARNINGS = new Set(["buffet_share_default"]);
+export const INFO_WARNINGS = new Set(["buffet_share_default", "share_default"]);
 
 export function normalizeWarning(w: string | PlanWarning): PlanWarning {
   return typeof w === "string" ? { code: "", message: w } : w;
