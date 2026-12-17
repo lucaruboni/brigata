@@ -156,6 +156,8 @@ jobs:
       # La suite E2E registra molti account in pochi secondi: limite di frequenza alzato solo qui.
       BRIGATA_AUTH_THROTTLE: 1000/min
       BRIGATA_HEAVY_THROTTLE: 1000/min
+      BRIGATA_REGISTER_THROTTLE: 1000/min
+      BRIGATA_MEMBERS_ADD_THROTTLE: 1000/min
       BRIGATA_FRONTEND_DIST: ${{ github.workspace }}/frontend/dist
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

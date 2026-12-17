@@ -113,6 +113,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
   non scrivibile dall'utente dell'app.
 - Backup scritti in modo atomico; deploy remoto che accetta solo ref validi.
 - Il frontend svuota la cache dei dati a ogni accesso.
+- Foto delle ricette: la copia ridotta per le esportazioni nasce al caricamento, all'importazione Word e nella copia
+  fra strutture (prima solo alla prima esportazione: con 1000 ricette il PDF superava il timeout del server). Per le
+  foto già presenti: `manage.py make_photo_copies`; l'esportazione ridimensiona al massimo 150 foto per richiesta (S-18).
+- Aggiunta di un membro per email: limite di 20/ora per utente e registro dei tentativi senza account (S-19).
+  Registrazione: limite di 30/ora per IP (S-20). Messaggio in italiano per l'errore 429.
 
 ## [0.1.0] - 2026-12-09
 

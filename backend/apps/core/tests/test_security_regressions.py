@@ -345,6 +345,89 @@ def test_ricettario_export_photo_cache_is_regenerated_when_photo_changes_after_i
     assert calls, "copia più vecchia della foto: va rigenerata"
 
 
+def test_photo_upload_creates_export_copy_so_export_never_resizes(world, settings, monkeypatch):
+    """S-18: la copia ridotta nasce al caricamento: la prima esportazione non ridimensiona nulla."""
+    from apps.recipes import photos, ricettario
+
+    _photo_recipe(world)
+    assert any(n.endswith("-print.jpg") for n in _media_names(settings))
+
+    def boom(*args, **kwargs):
+        raise AssertionError("la prima esportazione non deve ridimensionare")
+
+    monkeypatch.setattr(photos, "process_photo", boom)
+    assert ricettario.collect(world.a)[0].photo is not None
+
+
+def test_copy_photo_carries_the_export_copy(world, settings):
+    from apps.recipes import photos
+
+    src = _photo_recipe(world, "Origine")
+    dst = f.make_recipe(world.a, "Destinazione", [(f.make_ingredient(world.a, "Sale d"), "1", "g")])
+    photos.copy_photo(src, dst)
+    dst.refresh_from_db()
+    assert photos.export_name(str(dst.photo.name)).rsplit("/", 1)[-1] in _media_names(settings)
+
+
+def test_export_resizes_at_most_budget_photos_per_request(world, settings, monkeypatch):
+    """S-18: foto senza copia ridotta (anteriori): oltre il tetto la foto è omessa, non ridimensionata."""
+    from pathlib import Path
+
+    from apps.recipes import photos, ricettario
+
+    for i in range(5):
+        _photo_recipe(world, f"Ricetta {i}")
+    for p in Path(settings.MEDIA_ROOT).rglob("*-print.jpg"):
+        p.unlink()
+    monkeypatch.setattr(ricettario, "MAX_PHOTO_RESIZES", 2)
+    calls: list[int] = []
+    real = photos.process_photo
+    monkeypatch.setattr(photos, "process_photo", lambda *a, **k: calls.append(1) or real(*a, **k))
+    docs = ricettario.collect(world.a)
+    assert len(calls) == 2
+    assert sum(1 for d in docs if d.photo) == 2  # le altre 3 sono omesse (l'originale da 1600 px non si incorpora)
+    assert len([n for n in _media_names(settings) if n.endswith("-print.jpg")]) == 2
+    # chi legge il documento sa che mancano: avviso al posto della foto, in PDF e in Word
+    assert [d.photo_omitted for d in docs].count(True) == 3
+    assert not any(d.photo_omitted for d in docs if d.photo)
+    import io
+    import zipfile
+
+    from reportlab.platypus import Paragraph
+
+    def pdf_notes(rec: ricettario.DocRecipe) -> int:
+        flow = ricettario._recipe_flowables(rec, {}, 400)
+        return sum(1 for f in flow if isinstance(f, Paragraph) and "Foto non inclusa" in f.getPlainText())
+
+    assert sum(pdf_notes(d) for d in docs) == 3
+    assert ricettario.build_pdf("Prova", docs).startswith(b"%PDF")
+    with zipfile.ZipFile(io.BytesIO(ricettario.build_docx("Prova", docs))) as z:
+        assert z.read("word/document.xml").decode().count("Foto non inclusa") == 3
+    # la seconda esportazione usa le copie appena create e ne crea altre: le foto arrivano
+    assert sum(1 for d in ricettario.collect(world.a) if d.photo) == 4
+
+
+def test_make_photo_copies_command_creates_missing_copies(world, settings):
+    from io import StringIO
+    from pathlib import Path
+
+    from django.core.management import call_command
+
+    _photo_recipe(world)
+    for p in Path(settings.MEDIA_ROOT).rglob("*-print.jpg"):
+        p.unlink()
+    for p in Path(settings.MEDIA_ROOT).rglob("*-thumb.jpg"):
+        p.unlink()
+    out = StringIO()
+    call_command("make_photo_copies", stdout=out)
+    assert "copie create: 2" in out.getvalue()
+    names = _media_names(settings)
+    assert any(n.endswith("-print.jpg") for n in names) and any(n.endswith("-thumb.jpg") for n in names)
+    out = StringIO()
+    call_command("make_photo_copies", stdout=out)
+    assert "copie create: 0" in out.getvalue()
+
+
 def test_pdf_photo_pixels_are_released_after_drawing():
     """ReportLab tiene i pixel decodificati (~1,4 MB a foto) fino alla fine: con 1000 ricette erano 2 GB di RSS."""
     from PIL import Image
@@ -513,3 +596,51 @@ def test_order_print_page_has_no_inline_script_handlers(world):
     assert not re.search(r"<script(?![^>]*\ssrc=)", html), "script inline"
     assert 'src="/static/procurement/print.js"' in html
     assert finders.find("procurement/print.js")  # il file esiste e finisce in collectstatic
+
+
+# ---- S-19 aggiunta di membri per email: enumerazione degli account
+
+
+def test_adding_members_by_email_has_a_strict_throttle_and_logs_misses(world, monkeypatch, caplog):
+    """L'aggiunta rivela se un'email ha un account: limite «members_add» e registro senza l'email."""
+    import logging
+
+    from rest_framework.throttling import ScopedRateThrottle
+
+    monkeypatch.setattr(
+        ScopedRateThrottle, "THROTTLE_RATES", {**ScopedRateThrottle.THROTTLE_RATES, "members_add": "3/hour"}
+    )
+    cache_clear()
+    base = f"/api/s/{world.a.pk}/members/"
+    with caplog.at_level(logging.WARNING, logger="apps.core.serializers"):
+        codes = [
+            world.c_admin.post(
+                base, {"email": f"nessuno{i}@example.test", "role": "operatore"}, format="json"
+            ).status_code
+            for i in range(5)
+        ]
+    assert codes == [400, 400, 400, 429, 429], codes
+    assert "email senza account" in caplog.text and "nessuno0@example.test" not in caplog.text
+    assert world.c_admin.get(base).status_code == 200  # le letture usano un altro limite
+    cache_clear()
+
+
+def test_registration_has_its_own_per_ip_throttle(monkeypatch):
+    """S-20: senza SMTP la registrazione rivela se l'email esiste: limite per indirizzo IP più stretto di «auth»."""
+    from rest_framework.test import APIClient
+    from rest_framework.throttling import ScopedRateThrottle
+
+    monkeypatch.setattr(
+        ScopedRateThrottle, "THROTTLE_RATES", {**ScopedRateThrottle.THROTTLE_RATES, "register": "3/hour"}
+    )
+    cache_clear()
+    codes = [
+        APIClient()
+        .post(
+            "/api/auth/register/", {"email": f"n{i}@example.test", "password": "Una-password-lunga-1!"}, format="json"
+        )
+        .status_code
+        for i in range(5)
+    ]
+    assert codes == [201, 201, 201, 429, 429], codes
+    cache_clear()

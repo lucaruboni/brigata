@@ -63,6 +63,7 @@ export function errorMessage(err: unknown): string {
         return first || "Controlla i dati inseriti.";
       }
       default:
+        if (err.status === 429) return "Troppe richieste ravvicinate: riprova più tardi.";
         return err.detail || "Operazione non riuscita.";
     }
   }

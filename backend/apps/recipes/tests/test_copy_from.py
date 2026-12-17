@@ -603,7 +603,7 @@ def test_use_existing_recipe_does_not_bring_its_ingredients(kit):
 def test_photo_is_duplicated_as_a_separate_file(kit, settings):
     set_photo(kit.tart, jpeg())
     originals = media_files(settings)
-    assert len(originals) == 2  # foto e miniatura
+    assert len(originals) == 3  # foto, miniatura e copia ridotta
     r = post(kit, recipes=[kit.tart.pk])
     assert r.data["photos"] == 1
     copied = Recipe.objects.get(structure=kit.hotel, name="Crostata alla confettura")
@@ -611,7 +611,7 @@ def test_photo_is_duplicated_as_a_separate_file(kit, settings):
     assert f"recipes/{kit.hotel.pk}/" in copied.photo.name
     assert copied.photo_updated_at is not None
     files = media_files(settings)
-    assert len(files) == 4 and all(p in files for p in originals)
+    assert len(files) == 6 and all(p in files for p in originals)
     assert copied.photo.read() == kit.tart.photo.read()
     # eliminare la copia non tocca la sorgente
     copied.delete()

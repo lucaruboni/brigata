@@ -156,9 +156,14 @@ class MembershipViewSet(BaseViewSet):
     queryset = Membership.objects.select_related("user").order_by("user__email", "id")
     write_roles = ADMIN_ROLES
     audit_entity = "membership"
-    # Aggiungere membri per email rivela se un indirizzo è registrato: limitiamo la frequenza.
+    # Aggiungere membri per email rivela se un indirizzo è registrato: l'aggiunta (POST) ha un limite molto più
+    # stretto (``members_add``) delle altre operazioni (``members``).
     throttle_scope = "members"
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
+        self.throttle_scope = "members_add" if request.method == "POST" else "members"  # type: ignore[misc]
+        super().initial(request, *args, **kwargs)
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         if self.structure.kind == StructureKind.PERSONALE:

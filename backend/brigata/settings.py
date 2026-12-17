@@ -194,7 +194,11 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": os.environ.get("BRIGATA_AUTH_THROTTLE", "20/min"),
         "members": os.environ.get("BRIGATA_MEMBERS_THROTTLE", "30/min"),
+        # aggiunta di un membro per email (rivela se l'email ha un account): molto più stretto di «members»
+        "members_add": os.environ.get("BRIGATA_MEMBERS_ADD_THROTTLE", "20/hour"),
         # Importazioni (Word/CSV) ed esportazioni del ricettario: operazioni costose in CPU e memoria.
+        # registrazione: senza SMTP la risposta rivela se l'email esiste; il limite per IP rallenta l'enumerazione
+        "register": os.environ.get("BRIGATA_REGISTER_THROTTLE", "30/hour"),
         "heavy": os.environ.get("BRIGATA_HEAVY_THROTTLE", "20/min"),
     },
     # Numero di proxy fidati davanti all'app (1 con Caddy): serve a ricavare l'IP reale per i limiti di frequenza.
