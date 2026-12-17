@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSlot,
   buildDishes,
+  withEqualShares,
   buildParticipation,
   changedPairs,
   clearDay,
@@ -125,6 +126,7 @@ describe("payload del bulk", () => {
         course: "antipasto",
         recipe: 10,
         serving: "alternativa",
+        share_percent: "50",
         sort: 0,
       },
       {
@@ -133,6 +135,7 @@ describe("payload del bulk", () => {
         course: "antipasto",
         recipe: 11,
         serving: "alternativa",
+        share_percent: "50",
         sort: 1,
       },
       {
@@ -156,6 +159,25 @@ describe("payload del bulk", () => {
     expect(dishes).toHaveLength(7 + 14 + 2);
     expect(dishes.every((d) => d.day_index >= 1 && d.day_index <= 7)).toBe(true);
     expect(replaceAll(s)).toHaveLength(14);
+  });
+
+  it("dà quote uguali alle alternative senza percentuale, ma non tocca un gruppo già impostato", () => {
+    const d = (course: "primo" | "secondo", recipe: number, share?: string) => ({
+      day_index: 1,
+      service_type: "cena" as const,
+      course,
+      recipe,
+      serving: "alternativa" as const,
+      ...(share ? { share_percent: share } : {}),
+    });
+    const out = withEqualShares([
+      d("primo", 1),
+      d("primo", 2),
+      d("primo", 3),
+      d("secondo", 4, "70"),
+      d("secondo", 5),
+    ]);
+    expect(out.map((x) => x.share_percent)).toEqual(["34", "33", "33", "70", undefined]);
   });
 
   it("le caselle vuote non producono piatti", () => {

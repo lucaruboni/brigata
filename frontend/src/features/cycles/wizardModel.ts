@@ -282,7 +282,31 @@ export function buildDishes(state: WizardState): CycleDishInput[] {
         });
     }
   }
-  return out;
+  return withEqualShares(out);
+}
+
+/**
+ * Il motore conta 0% un'alternativa senza percentuale (avviso `share_missing`): dove in una portata ci sono più
+ * alternative e nessuna ha la percentuale, le si dà in parti uguali (interi che sommano a 100, resti ai primi).
+ * Se lo chef ne ha indicata almeno una, il gruppo resta com'è.
+ */
+export function withEqualShares(dishes: CycleDishInput[]): CycleDishInput[] {
+  const groups = new Map<string, CycleDishInput[]>();
+  for (const d of dishes) {
+    if ((d.serving ?? "alternativa") !== "alternativa") continue;
+    const k = `${d.day_index}|${d.service_type}|${d.course}`;
+    groups.set(k, [...(groups.get(k) ?? []), d]);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2 || group.some((d) => d.share_percent != null && d.share_percent !== ""))
+      continue;
+    const base = Math.floor(100 / group.length);
+    const rest = 100 - base * group.length;
+    group.forEach((d, i) => {
+      d.share_percent = String(base + (i < rest ? 1 : 0));
+    });
+  }
+  return dishes;
 }
 
 function slotToInput(s: Slot, day: number, sv: ServiceType, sort: number): CycleDishInput {
