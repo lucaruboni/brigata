@@ -75,3 +75,8 @@ cancellare build e worktree finiti.
 - Buffet: i piatti `serving=buffet` (o ogni piatto in `solo_buffet`) sono sempre stimati; le opzioni extra (minimo in
   esposizione, grammi a testa, avanzi/quota proposta, banchi e teglie) sono interruttori per struttura, spenti di default;
   la quota proposta dagli avanzi è solo un suggerimento, mai applicata da sola (`calcolo-fabbisogni.md` §1-bis).
+- Ordine guidato («Prepara gli ordini», `/s/:sid/ordini/prepara`): lista della spesa senza fornitori
+  (`GET plan/shopping-list/`, quantità = stessa base del motore, §4-bis di `calcolo-fabbisogni.md`), scelte di prodotto
+  ed esclusioni «per questo giro» (`choices`, `exclude`, `remember_choices` su `generate-orders/`; anteprima senza
+  scrittura in `POST plan/preview/`). Nessuna scelta automatica del «più conveniente»: decide lo chef. Le quantità delle
+  bozze si ritoccano nel dettaglio ordine, dopo la creazione (non nel riepilogo del wizard).

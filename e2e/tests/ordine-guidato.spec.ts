@@ -62,7 +62,7 @@ test("prepara gli ordini: fornitore non preferito per una voce, un'altra esclusa
 
   const recipe = await api.post(`${base}/recipes/`, {
     name: "Torta Prova",
-    category: "dolce",
+    category: "dessert",
     reference_portions: "1",
     quantities_approximate: false,
     lines: [
@@ -97,7 +97,7 @@ test("prepara gli ordini: fornitore non preferito per una voce, un'altra esclusa
     margin_percent: "0",
   });
   await api.post(`${base}/services/${service.id}/dishes/`, {
-    course: "dolce",
+    course: "dessert",
     recipe: recipe.id,
     serving: "tutti",
   });
@@ -110,8 +110,8 @@ test("prepara gli ordini: fornitore non preferito per una voce, un'altra esclusa
   ).toBeVisible();
 
   // 1. periodo
-  await page.getByLabel("Dal").fill(date);
-  await page.getByLabel("Al").fill(date);
+  await page.getByLabel("Dal", { exact: true }).fill(date);
+  await page.getByLabel("Al", { exact: true }).fill(date);
   await expect(page.getByText("1 servizio nel periodo")).toBeVisible();
   await page.getByRole("button", { name: "Avanti" }).click();
 
@@ -137,7 +137,7 @@ test("prepara gli ordini: fornitore non preferito per una voce, un'altra esclusa
     page.getByRole("heading", { name: "Da chi compro" }),
   ).toBeVisible();
   await page.getByRole("button", { name: /^Panna da cucina/ }).click();
-  await page.getByRole("radio", { name: /Caseificio Prova/ }).check();
+  await page.getByRole("radio", { name: /Caseificio Prova/ }).click();
   await expect(
     page.getByRole("button", { name: /^Panna da cucina/ }),
   ).toContainText("Caseificio Prova");
@@ -265,8 +265,8 @@ test("prepara gli ordini: «Ricorda queste scelte» cambia il preferito e la boz
   });
 
   await page.goto(`/s/${sid}/ordini/prepara`);
-  await page.getByLabel("Dal").fill(date);
-  await page.getByLabel("Al").fill(date);
+  await page.getByLabel("Dal", { exact: true }).fill(date);
+  await page.getByLabel("Al", { exact: true }).fill(date);
   await page.getByRole("button", { name: "Avanti" }).click();
   await expect(
     page.getByRole("heading", { name: "Cosa comprare" }),
@@ -283,7 +283,7 @@ test("prepara gli ordini: «Ricorda queste scelte» cambia il preferito e la boz
   await page.getByRole("button", { name: "Avanti" }).click();
 
   await page.getByRole("button", { name: /^Olio extravergine/ }).click();
-  await page.getByRole("radio", { name: /Fornitore Due/ }).check();
+  await page.getByRole("radio", { name: /Fornitore Due/ }).click();
   await page.getByRole("checkbox", { name: /Ricorda queste scelte/ }).check();
   await page.getByRole("button", { name: "Avanti" }).click();
   const generated = page.waitForResponse(
