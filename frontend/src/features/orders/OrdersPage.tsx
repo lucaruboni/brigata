@@ -8,7 +8,15 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import type { Order, OrderStatus } from "../../api/types";
-import { ChevronRight, ClipboardList, FileText, ListFilter, Plus, Send } from "lucide-react";
+import {
+  ChevronRight,
+  ClipboardList,
+  FileText,
+  ListChecks,
+  ListFilter,
+  Plus,
+  Send,
+} from "lucide-react";
 import {
   Badge,
   Banner,
@@ -140,6 +148,12 @@ export function OrdersPage() {
           title="Ordini"
           actions={
             <>
+              {canWrite && (
+                <Link className="btn btn-primary btn-sm" to={`/s/${sid}/ordini/prepara`}>
+                  <ListChecks size={18} aria-hidden="true" />
+                  Prepara gli ordini
+                </Link>
+              )}
               {(orders.data?.length ?? 0) > 0 && (
                 <BatchPdfButton sid={sid} orders={orders.data!} size="md" />
               )}
@@ -236,10 +250,18 @@ export function OrdersPage() {
         {orders.isError && <ErrorBox error={orders.error} onRetry={() => void orders.refetch()} />}
         {orders.data && orders.data.length === 0 && (
           <EmptyState title="Nessun ordine" icon={ClipboardList}>
-            <p>Genera le bozze dalla schermata di pianificazione, partendo dal menu.</p>
-            <Link className="btn btn-primary" to={`/s/${sid}/pianifica`}>
-              Vai a Pianifica
-            </Link>
+            <p>
+              Parti dal menu: l&apos;app ti guida passo passo, dalla lista della spesa alle bozze.
+            </p>
+            {canWrite ? (
+              <Link className="btn btn-primary" to={`/s/${sid}/ordini/prepara`}>
+                Prepara gli ordini
+              </Link>
+            ) : (
+              <Link className="btn btn-primary" to={`/s/${sid}/pianifica`}>
+                Vai a Pianifica
+              </Link>
+            )}
           </EmptyState>
         )}
         {groups.length > 0 && (

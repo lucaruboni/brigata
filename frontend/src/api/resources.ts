@@ -256,11 +256,22 @@ export const stock = {
 export const plan = {
   get: (sid: number, date_from: string, date_to: string, supplier?: number) =>
     api.get<T.PlanResult>(S(sid, "plan/"), { date_from, date_to, supplier }),
-  generateOrders: (
-    sid: number,
-    b: { date_from: string; date_to: string; supplier?: number },
-    idempotencyKey: string,
-  ) => api.post<T.GenerateOrdersResult>(S(sid, "plan/generate-orders/"), b, { idempotencyKey }),
+  generateOrders: (sid: number, b: T.GenerateOrdersBody, idempotencyKey: string) =>
+    api.post<T.GenerateOrdersResult>(S(sid, "plan/generate-orders/"), b, { idempotencyKey }),
+  /** Anteprima delle bozze con scelte ed esclusioni del wizard: non scrive nulla. */
+  preview: (sid: number, b: T.GenerateOrdersBody) =>
+    api.post<T.PlanResult>(S(sid, "plan/preview/"), b),
+  /** Cosa comprare nel periodo, senza fornitori; `exclude` = ingredienti già scartati dal wizard. */
+  shoppingList: (sid: number, date_from: string, date_to: string) =>
+    api.get<T.ShoppingList>(S(sid, "plan/shopping-list/"), { date_from, date_to }),
+  shoppingText: (sid: number, date_from: string, date_to: string, exclude: number[] = []) =>
+    api.get<{ text: string }>(S(sid, "plan/shopping-list/text/"), {
+      date_from,
+      date_to,
+      exclude: exclude.join(","),
+    }),
+  shoppingPdfUrl: (sid: number, date_from: string, date_to: string, exclude: number[] = []) =>
+    buildUrl(S(sid, "plan/shopping-list/pdf/"), { date_from, date_to, exclude: exclude.join(",") }),
   /** Scheda «Produzione buffet» del giorno (serve l'opzione «Banchi e teglie»). */
   buffetSheet: (sid: number, date: string, service_type?: string) =>
     api.get<T.BuffetSheet>(S(sid, "plan/buffet-sheet/"), { date, service_type }),

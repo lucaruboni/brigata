@@ -21,6 +21,10 @@ const CyclesPage = lz(() => import("./features/cycles/CyclesPage"), "CyclesPage"
 const CycleDetailPage = lz(() => import("./features/cycles/CycleDetailPage"), "CycleDetailPage");
 const OrdersPage = lz(() => import("./features/orders/OrdersPage"), "OrdersPage");
 const OrderDetailPage = lz(() => import("./features/orders/OrderDetailPage"), "OrderDetailPage");
+const PrepareOrdersPage = lz(
+  () => import("./features/orders/prepare/PrepareOrdersPage"),
+  "PrepareOrdersPage",
+);
 const OrderPdfPage = lz(() => import("./features/orders/OrderPdfPage"), "OrderPdfPage");
 const BuffetSheetPage = lz(() => import("./features/plan/BuffetSheetPage"), "BuffetSheetPage");
 const NeedsPdfPage = lz(() => import("./features/plan/NeedsPdfPage"), "NeedsPdfPage");
@@ -79,6 +83,7 @@ export function App() {
               <Route path="pianifica/buffet" element={<BuffetSheetPage />} />
               <Route path="cicli" element={<CyclesPage />} />
               <Route path="cicli/:id" element={<CycleDetailPage />} />
+              <Route path="ordini/prepara" element={<PrepareOrdersPage />} />
               <Route path="ordini" element={<OrdersPage />}>
                 <Route path=":id" element={<OrderDetailPage />} />
               </Route>
