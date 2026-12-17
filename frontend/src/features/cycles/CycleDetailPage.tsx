@@ -57,6 +57,12 @@ export function CycleDetailPage() {
                   <Button disabled={!canWrite} onClick={() => setDialog("edit")}>
                     Modifica
                   </Button>
+                  <Button
+                    disabled={!canWrite}
+                    onClick={() => navigate(`/s/${sid}/cicli/${cycle.id}/compila`)}
+                  >
+                    Compila velocemente
+                  </Button>
                   {personal ? (
                     <BringToHotelButton
                       from={{ sid, name: structure.name }}
@@ -70,7 +76,7 @@ export function CycleDetailPage() {
                         disabled={!canWrite}
                         onClick={() => setDialog("apply")}
                       >
-                        Applica alle date
+                        Applica a un periodo
                       </Button>
                       {canWrite && (
                         <SaveToPersonalButton
@@ -103,9 +109,9 @@ export function CycleDetailPage() {
               <Banner tone="info">
                 <span>
                   <strong>Modificare il ciclo non cambia le date già generate.</strong> Per
-                  aggiornarle usa «Applica alle date» con «Rigenera quelli non modificati a mano»: i
-                  servizi modificati a mano (eccezioni) e quelli con ordini confermati non vengono
-                  toccati.
+                  aggiornarle usa «Applica a un periodo» con «Rigenera quelli non modificati a
+                  mano»: i servizi modificati a mano (eccezioni) e quelli con ordini confermati non
+                  vengono toccati.
                 </span>
               </Banner>
             )}

@@ -309,6 +309,11 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 `CycleCourse`: `{id, day_index, service_type, course, participation_percent, grams_per_head|null}` (`PUT cycles/{id}/courses/` come per i servizi: `grams_per_head` cambia solo se presente)
 
 - CRUD su `cycles/`; nested: `cycles/{id}/dishes/` (CRUD), `cycles/{id}/courses/` (PUT upsert lista).
+- `POST cycles/{id}/dishes/bulk/` ✱ `{dishes: [{day_index, service_type, course, recipe, serving?, share_percent?, min_portions?, station?, sort?}], replace?: [{day_index, service_type}]}`:
+  inserimento in blocco, **tutto in una transazione** (max 2000 piatti). `replace` cancella prima i piatti esistenti di
+  quei giorni/servizi (rende il «riprova» idempotente). Stesse regole del CRUD singolo (ricetta della stessa struttura,
+  `day_index` ≤ `length_days`, scrittura per admin/chef: 403 all'operatore, 404 ai non membri). Risposta `201`
+  `{created, deleted}`; riga non valida: `400 {detail, index (da 0), errors: {campo: [messaggi]}}` e nulla viene salvato.
 - `GET cycles/{id}/day-for/?date=2027-01-01` → `{day_index}`.
 - `POST cycles/{id}/apply/` `{date_from, date_to, service_types?: [...], overwrite: "skip"|"replace_unmodified"}`:
   crea `Service` + `ServiceDish` (versione corrente della ricetta) + `ServiceCourse` per ogni data.

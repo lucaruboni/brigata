@@ -20,9 +20,18 @@ export function CyclesPage() {
       <PageHeader
         title="Menu ciclici"
         actions={
-          <Button variant="primary" disabled={!canWrite} onClick={() => setCreating(true)}>
-            Nuovo ciclo
-          </Button>
+          <>
+            <Button disabled={!canWrite} onClick={() => setCreating(true)}>
+              Ciclo semplice
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!canWrite}
+              onClick={() => navigate(`/s/${sid}/cicli/nuovo`)}
+            >
+              Nuovo ciclo guidato
+            </Button>
+          </>
         }
       />
       <ReadOnlyNotice />

@@ -1,0 +1,292 @@
+/* Wizard «Nuovo ciclo» e «Compila velocemente»: bianco e nero, linee nette, elenchi compatti. */
+.wz {
+  max-width: 880px;
+}
+.wz-stepline {
+  margin: 0 0 var(--s2);
+  font-size: 0.875rem;
+  color: var(--label-2);
+}
+.wz-steps {
+  display: flex;
+  list-style: none;
+  margin: 0 0 var(--s4);
+  padding: 0;
+  border-top: 2px solid var(--label);
+  border-bottom: 1px solid var(--rule);
+}
+.wz-steps li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.wz-steps li + li {
+  border-left: 1px solid var(--rule);
+}
+.wz-steps button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--s3);
+  border: 0;
+  background: transparent;
+  color: var(--label-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.wz-steps button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.wz-steps li[aria-current="step"] button {
+  background: var(--label);
+  color: var(--bg);
+  font-weight: 650;
+}
+.wz-stepnum {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.wz-steplabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .wz-steplabel {
+    display: none;
+  }
+  .wz-steps button {
+    justify-content: center;
+  }
+}
+@media (min-width: 701px) {
+  .wz-stepline {
+    display: none;
+  }
+}
+.wz-panel {
+  border: 1px solid var(--rule);
+  padding: var(--s4);
+  background: var(--surface);
+}
+.wz-h {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.wz-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+.wz-draft {
+  border: 1px solid var(--label);
+  padding: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+/* Schema delle portate */
+.wz-scheme {
+  gap: 0;
+  border-top: 1px solid var(--rule);
+}
+.wz-scheme-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.wz-scheme-name {
+  font-weight: 650;
+}
+@media (min-width: 701px) {
+  .wz-scheme-row {
+    grid-template-columns: 9rem 8rem 1fr;
+    align-items: end;
+  }
+  .wz-scheme-name {
+    padding-bottom: var(--s3);
+  }
+}
+
+/* Piatti fissi */
+.wz-fixed-form {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--rule);
+}
+.wz-fixed-list {
+  gap: 0;
+  border-top: 1px solid var(--rule);
+}
+.wz-fixed-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Giorno per giorno */
+.wz-daynav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.wz-daytitle {
+  text-align: center;
+}
+.wz-daytitle h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.wz-daychips {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: var(--s3) 0;
+  padding: 0 0 var(--s1);
+  overflow-x: auto;
+}
+.wz-daychip {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.wz-daychip.part {
+  background: var(--fill);
+}
+.wz-daychip.done {
+  border-color: var(--label);
+  border-bottom-width: 3px;
+}
+.wz-daychip[aria-current="step"] {
+  background: var(--label);
+  color: var(--bg);
+  border-color: var(--label);
+}
+.wz-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.wz-service {
+  border-top: 2px solid var(--label);
+  margin-top: var(--s4);
+  padding-top: var(--s2);
+}
+.wz-service-title {
+  margin: 0 0 var(--s2);
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.wz-course {
+  border-top: 1px solid var(--rule);
+  padding: var(--s2) 0;
+}
+.wz-course-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--label-2);
+  margin-bottom: 2px;
+}
+.wz-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap-lg, 52px);
+  border-bottom: 1px solid var(--sep);
+}
+.wz-slot:last-child {
+  border-bottom: 0;
+}
+.wz-slot-input {
+  flex: 1;
+  min-width: 0;
+}
+.wz-slot-input .field {
+  margin: 0;
+}
+.wz-slot-input input {
+  min-height: 48px;
+  font-size: 1rem;
+}
+.wz-slot-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.wz-slot-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wz-fixed {
+  margin: var(--s2) 0 0;
+  font-size: 0.875rem;
+}
+.wz-addrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s1);
+  margin-top: var(--s2);
+  font-size: 0.8125rem;
+}
+
+/* Riepilogo */
+.wz-tablewrap {
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+}
+.wz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.wz-table th,
+.wz-table td {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  font-weight: 500;
+}
+.wz-table thead th {
+  border-bottom: 2px solid var(--label);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.wz-table tbody th {
+  font-weight: 650;
+}
+.wz-warn {
+  font-weight: 650;
+}
