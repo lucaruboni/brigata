@@ -47,6 +47,10 @@ export interface Structure {
   buffet_learn_leftovers: boolean;
   buffet_trays: boolean;
   buffet_grams_per_head: boolean;
+  /** Menu stampato per gli ospiti: testi scelti dalla struttura. */
+  menu_title: string;
+  menu_alternatives_title: string;
+  menu_footer: string;
   is_demo: boolean;
   row_version: number;
 }
@@ -220,6 +224,8 @@ export interface Recipe {
   /** Buffet: porzioni per teglia e come si chiama («GN 1/1»). */
   portions_per_tray?: number | null;
   tray_label?: string;
+  /** Segni accanto al nome nel menu stampato (es. «*», «V»): li sceglie lo chef. */
+  menu_marks?: string;
   photo_url?: string | null;
   photo_updated_at?: string | null;
   /** Ricette che la usano come base. */
@@ -705,4 +711,31 @@ export interface CopyRequest {
   cycles?: number[];
   conflicts?: Record<string, CopyAction>;
   dry_run?: boolean;
+}
+
+/** Menu del giorno da stampare (`plan/menu-del-giorno/`): solo nomi, segni dello chef e testi della struttura. */
+export interface MenuDish {
+  name: string;
+  marks: string;
+}
+export interface MenuService {
+  service_type: ServiceType;
+  label: string;
+  buffet: MenuDish[];
+  courses: { course: Course; label: string; dishes: MenuDish[] }[];
+  alternatives: MenuDish[];
+}
+export interface MenuDay {
+  date: string;
+  date_long: string;
+  services: MenuService[];
+}
+export interface DailyMenu {
+  title: string;
+  alternatives_title: string;
+  buffet_title: string;
+  footer: string;
+  date_from: string;
+  date_to: string;
+  days: MenuDay[];
 }

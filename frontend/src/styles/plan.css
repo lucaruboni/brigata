@@ -1285,3 +1285,98 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Percorso guidato «Pianifica il servizio» ---------- */
+.sw-steps {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin: 0 calc(-1 * var(--s4)) var(--s4);
+  padding: var(--s3) var(--s4);
+  background: var(--material-thick);
+  border-bottom: 1px solid var(--rule);
+}
+.sw-now {
+  margin: 0 0 var(--s2);
+  font-size: 15px;
+}
+.sw-list {
+  display: flex;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sw-step {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  padding-bottom: var(--s1);
+  border-bottom: 2px solid var(--rule);
+  color: var(--label-2);
+  font-size: 13px;
+}
+.sw-step.is-done {
+  border-bottom-color: var(--label-2);
+}
+.sw-step.is-current {
+  border-bottom-color: var(--label);
+  color: var(--label);
+  font-weight: 600;
+}
+.sw-num {
+  font-family: var(--mono);
+}
+.sw-name {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .sw-name {
+    display: inline;
+  }
+  .sw-now {
+    display: none;
+  }
+}
+.sw-sub {
+  margin: 0 0 var(--s3) var(--s4);
+  padding-left: var(--s3);
+  border-left: 1px solid var(--rule);
+}
+.sw-sources {
+  display: grid;
+  gap: var(--s2);
+}
+.sw-add {
+  display: grid;
+  gap: var(--s3);
+}
+.sw-dish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.sw-dish-name small {
+  display: block;
+  color: var(--label-2);
+}
+.sw-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: var(--s5);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+}
+.sw-nav .btn {
+  flex: 1 1 auto;
+}

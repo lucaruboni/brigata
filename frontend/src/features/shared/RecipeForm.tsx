@@ -47,6 +47,8 @@ interface FormState {
   /** Buffet: porzioni per teglia e nome della teglia (opzione «Banchi e teglie»). */
   tray_per: string;
   tray_label: string;
+  /** Segni accanto al nome nel menu stampato (scelti dallo chef). */
+  menu_marks: string;
   reference_portions: string;
   approx: boolean;
   procedure: string;
@@ -78,6 +80,7 @@ function fromRecipe(
     is_base: r?.is_base ?? false,
     tray_per: r?.portions_per_tray ? String(r.portions_per_tray) : "",
     tray_label: r?.tray_label ?? "",
+    menu_marks: r?.menu_marks ?? "",
     reference_portions: ver ? decimalToInput(ver.reference_portions) : "10",
     approx: ver?.quantities_approximate ?? false,
     procedure: sanitizeHtml(ver?.procedure),
@@ -224,6 +227,7 @@ export function RecipeForm({
             name: f.name.trim(),
             category: f.category,
             is_base: f.is_base,
+            ...(f.menu_marks.trim() ? { menu_marks: f.menu_marks.trim() } : {}),
             ...trayInput,
             ...versionInput,
           }),
@@ -235,12 +239,14 @@ export function RecipeForm({
         f.category !== recipe.category ||
         f.is_base !== (recipe.is_base ?? false) ||
         f.tray_per !== initial.tray_per ||
-        f.tray_label !== initial.tray_label
+        f.tray_label !== initial.tray_label ||
+        f.menu_marks !== initial.menu_marks
       ) {
         current = await recipes.update(sid, recipe.id, {
           name: f.name.trim(),
           category: f.category,
           is_base: f.is_base,
+          menu_marks: f.menu_marks.trim(),
           ...trayInput,
         });
       }
@@ -280,6 +286,7 @@ export function RecipeForm({
           "is_base",
           "portions_per_tray",
           "tray_label",
+          "menu_marks",
           "reference_portions",
           "quantities_approximate",
           "procedure",
@@ -330,6 +337,15 @@ export function RecipeForm({
             checked={f.is_base}
             disabled={readOnly}
             onChange={(v) => set("is_base", v)}
+          />
+          <TextField
+            label="Segni nel menu (es. * V)"
+            value={f.menu_marks}
+            maxLength={12}
+            disabled={readOnly}
+            onChange={(e) => set("menu_marks", e.target.value)}
+            error={fieldError(error, "menu_marks")}
+            hint="Compaiono accanto al nome nel menu stampato. Li scegli tu: l'app non li ricava dagli ingredienti."
           />
           {showTrays && (
             <>

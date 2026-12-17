@@ -79,3 +79,83 @@
     border-top: 0;
   }
 }
+
+/* ---------- Menu del giorno per gli ospiti (anteprima e stampa) ---------- */
+.menu-sheets {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+.menu-sheet {
+  max-width: 640px;
+  width: 100%;
+  margin-inline: auto;
+  padding: var(--s6) var(--s5);
+  background: #fff;
+  color: #000;
+  border: 1px solid var(--rule);
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.mn-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+.mn-date {
+  margin: var(--s1) 0 var(--s4);
+  font-style: italic;
+}
+.mn-svc {
+  margin: var(--s5) 0 var(--s3);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mn-heading {
+  margin: var(--s2) 0;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.mn-dish {
+  margin: 0 0 var(--s1);
+  font-size: 16px;
+}
+.mn-sep {
+  margin: var(--s2) 0;
+  letter-spacing: 0.3em;
+}
+.mn-footer {
+  margin: var(--s6) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px solid #000;
+  font-size: 12px;
+  font-style: italic;
+  white-space: pre-line;
+}
+@media print {
+  .no-print,
+  .pdf-actions {
+    display: none !important;
+  }
+  .menu-page {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .menu-sheets {
+    display: block;
+    margin: 0;
+  }
+  .menu-sheet {
+    max-width: none;
+    border: 0;
+    padding: 0;
+    page-break-after: always;
+    break-after: page;
+  }
+  .menu-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
