@@ -163,3 +163,10 @@ def test_structure_settings_expose_menu_fields(world):
     )
     assert r.status_code == 200, r.data
     assert (r.data["menu_title"], r.data["menu_footer"]) == ("Carta", "a\nb")
+
+
+def test_footer_keeps_typographic_characters():
+    from apps.procurement.menu_del_giorno import footer_text
+
+    assert footer_text("Piatti per l’ospite – 10 € «sì»") == "Piatti per l’ospite – 10 € «sì»"
+    assert footer_text("ok ✓") == "ok ?"

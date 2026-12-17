@@ -122,6 +122,11 @@ S_SEP = ParagraphStyle("msep", parent=_base, fontSize=12, leading=16, spaceBefor
 S_FOOT = ParagraphStyle("mfoot", parent=_base, fontName="Times-Italic", fontSize=10, leading=13)
 
 
+def footer_text(line: str) -> str:
+    """Testo per i font standard del PDF (codifica WinAnsi = cp1252): tiene ’ – € «», sostituisce il resto con «?»."""
+    return line.encode("cp1252", "replace").decode("cp1252")
+
+
 def _dish_text(dish: dict[str, Any]) -> str:
     marks = f" {_esc(dish['marks'])}" if dish["marks"] else ""
     return f"{_esc(dish['name'])}{marks}"
@@ -153,7 +158,7 @@ def menu_del_giorno_pdf(menu: dict[str, Any], structure_name: str) -> bytes:
         canvas.setFont("Times-Italic", 10)
         y = 12 * mm + 5 * mm * (len(footer_lines) - 1)
         for line in footer_lines:
-            canvas.drawCentredString(A4[0] / 2, y, line.encode("latin-1", "replace").decode("latin-1"))
+            canvas.drawCentredString(A4[0] / 2, y, footer_text(line))
             y -= 5 * mm
         canvas.restoreState()
 
