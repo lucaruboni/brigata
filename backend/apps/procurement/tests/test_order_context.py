@@ -124,3 +124,13 @@ def test_fixed_number_of_queries(world, setup, django_assert_max_num_queries):
     with django_assert_max_num_queries(14):
         r = world.c_op.get(url(world, draft))
     assert r.status_code == 200 and len(r.data["lines"]) == 13
+
+
+def test_last_order_sums_the_same_product_on_several_lines(world, setup):
+    supplier, panna, prod, draft, line = setup
+    prev = f.make_order(world.a, supplier, D - timedelta(days=5), "inviato")
+    f.make_order_line(prev, prod, "3")
+    f.make_order_line(prev, prod, "2")
+    e = entry(world.c_op.get(url(world, draft)), line)
+    assert e["last_order"]["order"] == prev.pk and e["last_order"]["packs"] == "5.000"
+    assert e["last_4_weeks"] == {"packs": "5.000", "orders": 1}

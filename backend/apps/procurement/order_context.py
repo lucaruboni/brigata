@@ -98,6 +98,17 @@ def build_order_context(order: Order) -> list[dict[str, Any]]:
         ):
             last[("i", row.ingredient_id or 0)] = row
 
+    # 1 query: confezioni dello stesso prodotto sommate dentro l'ultimo ordine (può comparire su più righe).
+    last_packs: dict[tuple[int, int], Decimal] = {}
+    pairs = [(row.order_id, k[1]) for k, row in last.items() if k[0] == "p"]
+    if pairs:
+        for agg in (
+            OrderLine.objects.filter(order_id__in={o for o, _ in pairs}, product_id__in={p for _, p in pairs})
+            .values("order_id", "product_id")
+            .annotate(total=Sum("packs"))
+        ):
+            last_packs[(agg["order_id"], agg["product_id"])] = agg["total"]
+
     # 1 query: ultime 4 settimane e in arrivo, con la quota già ricevuta.
     window: dict[Key, tuple[Decimal, set[int]]] = {}
     incoming: dict[Key, tuple[Decimal, set[int]]] = {}
@@ -152,7 +163,7 @@ def build_order_context(order: Order) -> list[dict[str, Any]]:
                     "order": prev.order_id,
                     "status": prev.order.status,
                     "delivery_date": prev.order.delivery_date.isoformat(),
-                    "packs": _packs(prev.packs),
+                    "packs": _packs(last_packs.get((prev.order_id, prev.product_id or 0), prev.packs)),
                 },
                 "last_4_weeks": None if not history else {"packs": _packs(win[0]), "orders": len(win[1])},
                 "incoming": None if key is None else {"packs": _packs(inc[0]), "orders": len(inc[1])},

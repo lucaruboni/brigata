@@ -438,7 +438,7 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   una voce per riga, con numero fisso di query. Aiuto alla lettura per correggere le bozze: non cambia le quantità.
   - `stock`: `{quantity, unit, counted_at}` ultimo conteggio dell'ingrediente, oppure `null` = sconosciuta (non è 0).
   - `last_order`: `{order, status, delivery_date, packs}` ultimo ordine non in bozza e non annullato (confermato, inviato,
-    ricevuto parziale, ricevuto) con lo stesso prodotto, con consegna non oltre quella dell'ordine corrente; l'ordine corrente è escluso; `null` se assente.
+    ricevuto parziale, ricevuto) con lo stesso prodotto, con consegna non oltre quella dell'ordine corrente; l'ordine corrente è escluso; `packs` somma le righe dello stesso prodotto in quell'ordine; `null` se assente.
   - `last_4_weeks`: `{packs, orders}` confezioni e numero di ordini (non in bozza, non annullati, escluso il corrente) con consegna da 28 giorni prima
     (compreso) fino al giorno prima della consegna corrente.
   - `incoming`: `{packs, orders}` quota non ancora ricevuta delle righe di altri ordini confermati/inviati/ricevuti parzialmente (stessa regola di `stock-counts/overview/`).
