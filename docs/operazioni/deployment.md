@@ -52,6 +52,10 @@ curl http://127.0.0.1:8000/healthz
    - facoltativo: backup cifrati (`BACKUP_GPG_RECIPIENT` o `BACKUP_GPG_PASSPHRASE_FILE`, vedi `backup-ripristino.md`);
    - `BRIGATA_DOMAIN=brigata.example.org`.
    Il file `.env` ha permessi `600` e non entra mai nel repository.
+   Dopo l'aggiornamento da una versione precedente (con foto già caricate) esegui una volta
+   `docker compose exec app python manage.py make_photo_copies`: crea le copie ridotte delle foto usate dalle
+   esportazioni. Le nuove foto le hanno già; senza il comando l'esportazione di molte foto vecchie le crea al volo,
+   ma solo per le prime 40 per richiesta (le altre usano la foto originale, più pesante e più lenta).
 4. Record DNS A/AAAA del dominio verso il server.
 5. Avvio: `docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app up -d --build`.
    Caddy ottiene e rinnova i certificati HTTPS da solo (`docker/Caddyfile`), applica la Content Security

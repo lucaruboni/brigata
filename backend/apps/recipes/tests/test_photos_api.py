@@ -58,7 +58,7 @@ def test_upload_resizes_strips_exif_and_serves_full_and_thumb(world, recipe, set
     assert thumb.status_code == 200
     timg = Image.open(io.BytesIO(thumb.content))
     assert max(timg.size) == 320 and len(thumb.content) < len(full.content)
-    assert len(media_files(settings)) == 2  # grande + miniatura
+    assert len(media_files(settings)) == 3  # grande + miniatura + copia ridotta
 
 
 @pytest.mark.parametrize(
@@ -81,10 +81,10 @@ def test_small_image_is_not_upscaled_and_thumb_is_not_larger(world, recipe):
 def test_replace_and_delete_remove_both_files(world, recipe, settings):
     upload(world.c_chef, recipe.pk, world.a.pk, make_image())
     first = media_files(settings)
-    assert len(first) == 2
+    assert len(first) == 3
     upload(world.c_chef, recipe.pk, world.a.pk, make_image(size=(900, 900)))
     second = media_files(settings)
-    assert len(second) == 2 and not set(first) & set(second)  # i vecchi file sono spariti
+    assert len(second) == 3 and not set(first) & set(second)  # i vecchi file sono spariti
     r = world.c_chef.delete(f"/api/s/{world.a.pk}/recipes/{recipe.pk}/photo/")
     assert r.status_code == 204
     assert media_files(settings) == []
@@ -99,7 +99,7 @@ def test_deleting_the_recipe_removes_the_files(world, settings):
         format="json",
     )
     upload(world.c_chef, r.data["id"], world.a.pk, make_image())
-    assert len(media_files(settings)) == 2
+    assert len(media_files(settings)) == 3
     assert world.c_chef.delete(f"/api/s/{world.a.pk}/recipes/{r.data['id']}/").status_code == 204
     assert media_files(settings) == []
 

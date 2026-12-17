@@ -9,6 +9,7 @@ Nel Word ogni ricetta ha un Titolo 1 con segnalibro ``brigata_r<ID>``: è ciò c
 from __future__ import annotations
 
 import io
+import logging
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -41,9 +42,14 @@ from apps.procurement.pdf import _esc
 
 from .html import Block, parse_blocks, xml_safe
 from .models import Recipe
-from .photos import export_photo
+from .photos import ResizeBudget, export_photo
+
+logger = logging.getLogger(__name__)
 
 MAX_RECIPES = 1000
+MAX_PHOTO_RESIZES = (
+    150  # ridimensionamenti al volo per richiesta (copie mancanti, ~50 ms l'una); oltre la foto è omessa
+)
 COURSE_LABELS = dict(Course.choices)
 
 
@@ -118,6 +124,7 @@ def collect(
     for base_id, name in rows:
         used.setdefault(base_id, []).append(name)
     out: list[DocRecipe] = []
+    budget = ResizeBudget(MAX_PHOTO_RESIZES)
     from .services import yield_computed_for
 
     for recipe in recipes:
@@ -155,8 +162,13 @@ def collect(
                     for ln in lines_qs
                 ],
                 used_in=used.get(recipe.pk, []),
-                photo=export_photo(recipe),
+                photo=export_photo(recipe, budget=budget),
             )
+        )
+    if budget.skipped:
+        logger.warning(
+            "Esportazione ricettario: %d foto omesse perché senza copia ridotta; esegui manage.py make_photo_copies",
+            budget.skipped,
         )
     for rec in out:  # caratteri di controllo nei dati (es. da vecchi import): Word li rifiuterebbe
         rec.name, rec.category = xml_safe(rec.name), xml_safe(rec.category)
