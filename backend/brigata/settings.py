@@ -182,6 +182,9 @@ EMAIL_FILE_PATH = os.environ.get("DJANGO_EMAIL_FILE_PATH", "")  # solo per il ba
 BRIGATA_REGISTRATION_EMAIL_CONFIRMATION = env_bool("BRIGATA_REGISTRATION_EMAIL_CONFIRMATION", bool(EMAIL_HOST))
 REGISTRATION_LINK_MAX_AGE = 24 * 60 * 60
 BRIGATA_PUBLIC_URL = os.environ.get("BRIGATA_PUBLIC_URL", "http://localhost:8000")
+# Accesso di prova (solo istanze private, es. dentro una VPN): se impostato, la pagina di accesso mostra un bottone
+# che entra con questo account senza password. Vuoto = disattivato. Mai su un'istanza pubblica.
+BRIGATA_TRIAL_LOGIN_EMAIL = os.environ.get("BRIGATA_TRIAL_LOGIN_EMAIL", "").strip().lower()
 # I link di recupero password scadono dopo un'ora.
 PASSWORD_RESET_TIMEOUT = 60 * 60
 

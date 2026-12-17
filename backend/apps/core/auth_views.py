@@ -122,16 +122,39 @@ class RegisterSerializer(serializers.Serializer[Any]):
 REGISTRATION_SALT = "brigata.register"
 
 
+def trial_login_user() -> User | None:
+    """L'account dell'accesso di prova (BRIGATA_TRIAL_LOGIN_EMAIL), se configurato, attivo e senza privilegi
+    di amministrazione del sito: un account staff o superutente non si apre mai senza password."""
+    email = settings.BRIGATA_TRIAL_LOGIN_EMAIL
+    if not email:
+        return None
+    user = User.objects.filter(username__iexact=email, is_active=True).first()
+    if user is None or user.is_staff or user.is_superuser:
+        return None
+    return user
+
+
 @extend_schema(
-    responses={200: inline_serializer("AuthConfig", {"registration_email_confirmation": serializers.BooleanField()})}
+    responses={
+        200: inline_serializer(
+            "AuthConfig",
+            {"registration_email_confirmation": serializers.BooleanField(), "trial_login": serializers.BooleanField()},
+        )
+    }
 )
 class AuthConfigView(APIView):
-    """Pubblico: dice alla pagina di registrazione se la password si sceglie dopo la conferma dell'email."""
+    """Pubblico: dice alla pagina di registrazione se la password si sceglie dopo la conferma dell'email
+    e alla pagina di accesso se c'è il bottone dell'accesso di prova."""
 
     permission_classes = [permissions.AllowAny]
 
     def get(self, request: Request) -> Response:
-        return Response({"registration_email_confirmation": bool(settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION)})
+        return Response(
+            {
+                "registration_email_confirmation": bool(settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION),
+                "trial_login": trial_login_user() is not None,
+            }
+        )
 
 
 class RegisterRequestSerializer(serializers.Serializer[Any]):
@@ -277,6 +300,24 @@ class LoginView(AuthBase):
         if user is None:
             return Response({"detail": GENERIC_LOGIN_ERROR}, status=status.HTTP_400_BAD_REQUEST)
         login(request._request, user)
+        return Response({"user": user_payload(user)})
+
+
+@extend_schema(
+    request=None,
+    responses={
+        200: inline_serializer("TrialLoginResponse", {"user": serializers.DictField()}),
+        404: OpenApiResponse(description="Accesso di prova non configurato"),
+    },
+)
+class TrialLoginView(AuthBase):
+    """Entra con l'account di prova configurato sul server (BRIGATA_TRIAL_LOGIN_EMAIL), senza password."""
+
+    def post(self, request: Request) -> Response:
+        user = trial_login_user()
+        if user is None:
+            return Response({"detail": "Accesso di prova non disponibile."}, status=status.HTTP_404_NOT_FOUND)
+        login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
         return Response({"user": user_payload(user)})
 
 

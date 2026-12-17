@@ -528,11 +528,11 @@ def test_registration_confirm_rejects_bad_tokens(api, email_registration, mutate
 
 def test_registration_without_email_confirmation_is_unchanged_and_config_says_so(api, settings):
     settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION = False
-    assert api.get("/api/auth/config/").data == {"registration_email_confirmation": False}
+    assert api.get("/api/auth/config/").data["registration_email_confirmation"] is False
     r = api.post("/api/auth/register/", {"email": "diretto@example.com", "password": f.PASSWORD}, format="json")
     assert r.status_code == 201
     settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION = True
-    assert api.get("/api/auth/config/").data == {"registration_email_confirmation": True}
+    assert api.get("/api/auth/config/").data["registration_email_confirmation"] is True
 
 
 # ---- O-10 Word grandi: il file non si carica in memoria e le immagini si leggono solo se servono

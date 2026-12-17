@@ -35,6 +35,16 @@
 .auth-footer p {
   margin: 0 0 var(--s2);
 }
+.auth-trial {
+  margin-top: var(--s5);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--sep);
+}
+.auth-trial-note {
+  margin: var(--s2) 0 0;
+  font-size: 0.875rem;
+  color: var(--label-2);
+}
 
 /* ---------- Home / scelta della cucina ---------- */
 .home-hero {

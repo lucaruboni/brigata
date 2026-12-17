@@ -77,6 +77,17 @@ Per lo **staging** sulla stessa macchina usa un secondo checkout, un `.env` sepa
 `-p brigata-staging`, una porta e un sottodominio diversi. **Non usare mai dati reali in staging**: usa
 l'ambiente dimostrativo.
 
+### Istanza privata di prova (VPN)
+
+Per far provare l'app senza aprirla su internet si può servire il container solo dentro una VPN (es. Tailscale con
+`tailscale serve`, che fornisce anche l'HTTPS) invece che con Caddy: porta dell'app legata a `127.0.0.1`,
+`DJANGO_SECURE=1`, `DJANGO_SSL_REDIRECT=0`, `BRIGATA_NUM_PROXIES=1`, `DJANGO_ALLOWED_HOSTS` e
+`DJANGO_CSRF_TRUSTED_ORIGINS` con il nome dell'host nella VPN (porta compresa nell'origine). Se lo stesso host serve
+altri siti su altre porte lascia `DJANGO_HSTS_SECONDS=0`: l'HSTS vale per tutto l'host.
+Su un'istanza così si può attivare l'**accesso di prova** con `BRIGATA_TRIAL_LOGIN_EMAIL=<email di un account
+esistente>`: la pagina di accesso mostra «Entra con l'account di prova» e chiunque raggiunga l'istanza entra in
+quell'account senza password (non funziona con account staff o superutente). **Mai su un'istanza pubblica.**
+
 ## 3. Deploy da GitHub Actions
 
 Workflow `Deploy` (`.github/workflows/deploy.yml`), avviato a mano scegliendo ambiente e tag.

@@ -8,7 +8,12 @@ export const auth = {
   me: () => api.get<T.User>("/api/auth/me/"),
   login: (email: string, password: string) =>
     api.post<{ user: T.User }>("/api/auth/login/", { email, password }),
-  config: () => api.get<{ registration_email_confirmation: boolean }>("/api/auth/config/"),
+  config: () =>
+    api.get<{ registration_email_confirmation: boolean; trial_login?: boolean }>(
+      "/api/auth/config/",
+    ),
+  /** Accesso di prova: solo se il server lo ha configurato (`config().trial_login`). */
+  trialLogin: () => api.post<{ user: T.User }>("/api/auth/trial-login/"),
   /** Con la conferma via email (config) risponde 202 `{detail}` senza utente, uguale per ogni indirizzo. */
   register: (b: { email: string; password?: string; full_name?: string }) =>
     api.post<{ user?: T.User; detail?: string }>("/api/auth/register/", b),

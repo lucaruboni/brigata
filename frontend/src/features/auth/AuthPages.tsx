@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { auth } from "../../api/resources";
+import type { User } from "../../api/types";
 import { ensureCsrf } from "../../api/client";
 import { ConnectionBanner } from "../../components/ConnectionBanner";
 import { Banner, Button, Spinner, TextField, fieldError, FormError } from "../../components/ui";
@@ -45,25 +46,48 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [trialBusy, setTrialBusy] = useState(false);
+  const config = useQuery({
+    queryKey: ["auth", "config"],
+    queryFn: auth.config,
+    retry: false,
+    staleTime: 60_000,
+  });
   const next = safeNext(params.get("next"));
   if (user) return <Navigate to={next} replace />;
 
+  const enter = async (doLogin: () => Promise<{ user: User }>) => {
+    setError(null);
+    await ensureCsrf();
+    const res = await doLogin();
+    // Nessun dato in cache di un account precedente deve restare visibile al nuovo utente.
+    clearUserData(qc);
+    setUser(res.user);
+    navigate(next, { replace: true });
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || trialBusy) return;
     setBusy(true);
-    setError(null);
     try {
-      await ensureCsrf();
-      const res = await auth.login(email.trim(), password);
-      // Nessun dato in cache di un account precedente deve restare visibile al nuovo utente.
-      clearUserData(qc);
-      setUser(res.user);
-      navigate(next, { replace: true });
+      await enter(() => auth.login(email.trim(), password));
     } catch (err) {
       setError(err);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const trial = async () => {
+    if (busy || trialBusy) return;
+    setTrialBusy(true);
+    try {
+      await enter(auth.trialLogin);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setTrialBusy(false);
     }
   };
 
@@ -109,6 +133,17 @@ export function LoginPage() {
           Accedi
         </Button>
       </form>
+      {config.data?.trial_login === true && (
+        <div className="auth-trial">
+          <Button type="button" size="lg" block busy={trialBusy} onClick={trial}>
+            Entra con l'account di prova
+          </Button>
+          <p className="auth-trial-note">
+            Senza password, con ricette e dati già caricati. Chi usa questo bottone vede e modifica
+            gli stessi dati.
+          </p>
+        </div>
+      )}
     </AuthLayout>
   );
 }

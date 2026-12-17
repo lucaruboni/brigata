@@ -8,6 +8,7 @@ urlpatterns = [
     path("register/", v.RegisterView.as_view(), name="auth-register"),
     path("register/confirm/", v.RegisterConfirmView.as_view(), name="auth-register-confirm"),
     path("login/", v.LoginView.as_view(), name="auth-login"),
+    path("trial-login/", v.TrialLoginView.as_view(), name="auth-trial-login"),
     path("logout/", v.LogoutView.as_view(), name="auth-logout"),
     path("me/", v.MeView.as_view(), name="auth-me"),
     path("me/ricettario-personale/", v.PersonalRicettarioView.as_view(), name="auth-me-ricettario-personale"),
