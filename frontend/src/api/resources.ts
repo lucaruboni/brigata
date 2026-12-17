@@ -280,6 +280,7 @@ export const orders = {
     p?: { status?: string; supplier?: number; date_from?: string; date_to?: string },
   ) => api.get<T.Order[]>(S(sid, "orders/"), p),
   get: (sid: number, id: number) => api.get<T.Order>(S(sid, `orders/${id}/`)),
+  context: (sid: number, id: number) => api.get<T.OrderContext>(S(sid, `orders/${id}/context/`)),
   create: (
     sid: number,
     b: { supplier: number; delivery_date: string; send_date?: string; notes?: string },

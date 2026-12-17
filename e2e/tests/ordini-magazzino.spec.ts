@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { Api, seedFilettoWorld } from "./helpers";
+import { Api, isoDate, seedFilettoWorld } from "./helpers";
 
 /**
  * Ordini e Magazzino: quantità con − / + nelle righe della bozza (salvate sul server) e pagina
@@ -54,6 +54,30 @@ test("bozza: − e + cambiano la quantità, che resta salvata dopo il ricaricame
   await expect(lines.getByText(/Quantità 0: la riga non verrà ordinata/)).toBeVisible();
   await expect(lines.getByRole("button", { name: /Diminuisci .*Filetto/ })).toBeDisabled();
   expect((await api.get(`/api/s/${sid}/orders/${orderId}/`)).lines.length).toBeGreaterThan(1);
+});
+
+test("bozza: accanto alla riga compaiono scorta e ultimo ordine", async ({ page }) => {
+  const api = new Api(page);
+  const { sid } = await api.registerAndCreateStructure("Hotel Contesto");
+  const world = await seedFilettoWorld(api, sid, { days: 6, covers: 40 });
+  const base = `/api/s/${sid}`;
+  const gen = await api.post(`${base}/plan/generate-orders/`, { date_from: world.date, date_to: world.date });
+  const orderId = gen.orders[0].id as number;
+  await api.post(`${base}/stock-counts/`, { ingredient: world.filetto.ing.id, quantity: "3", unit: "kg" });
+  // ordine precedente confermato con lo stesso prodotto
+  const prev = await api.post(`${base}/orders/`, { supplier: world.supplier.id, delivery_date: isoDate(2) });
+  await api.post(`${base}/orders/${prev.id}/lines/`, { product: world.filetto.prod.id, packs: "4" });
+  const fresh = await api.get(`${base}/orders/${prev.id}/`);
+  await api.post(`${base}/orders/${prev.id}/transition/`, { to: "confermato", row_version: fresh.row_version });
+
+  await page.goto(`/s/${sid}/ordini/${orderId}`);
+  const lines = page.getByRole("region", { name: "Righe da ordinare" });
+  const ctx = lines.getByLabel("Contesto della riga").filter({ hasText: /Scorta 3 kg/ });
+  await expect(ctx).toContainText(/Ultimo 4 conf\. il \d{2}\/\d{2}/);
+  await expect(ctx).toContainText("4 sett.: 4 conf. in 1 ordine");
+  await expect(ctx).toContainText("In arrivo 4 conf.");
+  // l'altra riga (panna) non è mai stata contata: scorta sconosciuta
+  await expect(lines.getByText("Scorta sconosciuta").first()).toBeVisible();
 });
 
 test("magazzino: tabella ordinabile, conteggio aggiornato, vista ricordata, vecchio indirizzo", async ({ page }) => {

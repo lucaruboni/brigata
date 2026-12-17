@@ -391,6 +391,20 @@ export interface StockCount {
   note: string;
 }
 
+/** Contesto di lettura di una riga d'ordine (GET orders/{id}/context/): non cambia le quantità. */
+export interface OrderLineContext {
+  order_line: number;
+  /** null = scorta sconosciuta (mai contata), diverso da 0. */
+  stock: { quantity: Dec; unit: Unit; counted_at: string } | null;
+  last_order: { order: number; status: OrderStatus; delivery_date: string; packs: Dec } | null;
+  /** null per le righe senza prodotto. */
+  last_4_weeks: { packs: Dec; orders: number } | null;
+  incoming: { packs: Dec; orders: number } | null;
+}
+export interface OrderContext {
+  lines: OrderLineContext[];
+}
+
 /** Una riga del magazzino: ultimo conteggio (null = scorta sconosciuta) e quantità in arrivo. */
 export interface StockOverviewItem {
   ingredient: number;

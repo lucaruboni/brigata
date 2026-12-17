@@ -24,6 +24,7 @@ from apps.core.tenancy import READ_ROLES, bump_row_version, check_row_version
 
 from . import exports, pdf
 from .models import ARRIVAL_STATUSES, Order, OrderLine, OrderStatus, StockCount
+from .order_context import build_order_context
 from .serializers import (
     OrderCreateSerializer,
     OrderLineCreateSerializer,
@@ -266,6 +267,12 @@ class OrderViewSet(BaseViewSet):
             )
 
         return run_idempotent(request, self.structure, f"orders.{order.pk}.receipts", handler)
+
+    @extend_schema(responses=dict)
+    @action(detail=True, methods=["get"])
+    def context(self, request: Request, sid: int, pk: str) -> Response:
+        """Contesto di lettura per riga (scorta, ultimo ordine, 4 settimane, in arrivo). Solo lettura."""
+        return Response({"lines": build_order_context(self.get_object())})
 
     @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])

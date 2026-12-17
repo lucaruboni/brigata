@@ -5,6 +5,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/it/1.1.0/), versionamento 
 ## [Unreleased]
 
 ### Aggiunto
+- **Contesto sulle righe della bozza**: sotto il nome di ogni riga, in piccolo, «Scorta 3 kg (12/12) · Ultimo 4 conf. il
+  10/12 · 4 sett.: 12 conf. in 3 ordini · In arrivo 2 conf.» (scorta «sconosciuta» se mai contata, diversa da 0). Nuovo
+  `GET /api/s/{id}/orders/{id}/context/` di sola lettura, a numero fisso di query; è un aiuto alla lettura, non
+  cambia le quantità e non suggerisce ordini. Se non si carica, l'ordine resta modificabile con un avviso.
 - **Ordini più chiari**: nel dettaglio dell'ordine le date e le note della bozza stanno nella testata (modificabili
   sul posto, niente blocco «Dati della bozza») e le righe da ordinare vengono subito dopo, con nome grande e
   **−** / **+** accanto alla quantità (passo = multiplo d'acquisto del prodotto, altrimenti 1; il numero resta
