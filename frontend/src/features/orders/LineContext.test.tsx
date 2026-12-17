@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { OrderLineContext } from "../../api/types";
-import { LineContext, contextParts } from "./LineContext";
+import { LineContext, contextParts, shortDate } from "./LineContext";
 
 const base: OrderLineContext = {
   order_line: 1,
@@ -45,5 +45,15 @@ describe("Riga di contesto dell'ordine", () => {
       "Scorta 3 kg (12/12)",
       "In arrivo 2 conf.",
     ]);
+  });
+});
+
+describe("shortDate", () => {
+  it("legge data e ora nel fuso locale e lascia invariato un giorno di calendario", () => {
+    const late = "2026-12-12T23:30:00Z";
+    const local = new Date(late);
+    const expected = `${String(local.getDate()).padStart(2, "0")}/${String(local.getMonth() + 1).padStart(2, "0")}`;
+    expect(shortDate(late)).toBe(expected);
+    expect(shortDate("2026-12-12")).toBe("12/12");
   });
 });

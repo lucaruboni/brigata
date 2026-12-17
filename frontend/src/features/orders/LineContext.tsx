@@ -1,9 +1,11 @@
 import type { OrderLineContext } from "../../api/types";
 import { formatNumber } from "../../lib/decimal";
+import { toISO } from "../../lib/dates";
 
-/** gg/mm da una data ISO (YYYY-MM-DD o data e ora). */
-function shortDate(iso: string): string {
-  const [, m, d] = iso.slice(0, 10).split("-");
+/** gg/mm da una data ISO: un giorno (YYYY-MM-DD) resta quello; data e ora si leggono nel fuso del dispositivo. */
+export function shortDate(iso: string): string {
+  const day = iso.includes("T") ? toISO(new Date(iso)) : iso.slice(0, 10);
+  const [, m, d] = day.split("-");
   return `${d}/${m}`;
 }
 
