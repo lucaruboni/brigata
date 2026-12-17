@@ -45,7 +45,9 @@ function renderOrder(data: unknown) {
 describe("Dettaglio ordine (risposte reali del backend)", () => {
   const fetchMock = vi.fn();
   let current: Order;
+  let ctxBody: unknown = null;
   beforeEach(() => {
+    ctxBody = null;
     current = structuredClone(order) as unknown as Order;
     current.lines[0].manual_override = true;
     current.lines[0].calculated_packs = "1.000";
@@ -61,6 +63,7 @@ describe("Dettaglio ordine (risposte reali del backend)", () => {
       if (init?.method === "POST" && path.endsWith("/transition/")) {
         return json({ ...current, status: "confermato", row_version: current.row_version + 1 });
       }
+      if (path.endsWith("/context/") && ctxBody) return json(ctxBody);
       if (path.endsWith("/diff/")) return json(diff);
       if (path.endsWith("/products/")) return json([]);
       if (path.endsWith("/suppliers/")) return json(suppliersFx);
@@ -132,5 +135,34 @@ describe("Dettaglio ordine (risposte reali del backend)", () => {
       await screen.findByText(/Nessuna differenza|Il fabbisogno attuale è diverso/),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Registra ricezione" })).toBeInTheDocument();
+  });
+
+  it("bozza: mostra scorta e ultimo ordine accanto alla riga, con una sola richiesta di contesto", async () => {
+    ctxBody = {
+      lines: [
+        {
+          order_line: current.lines[0].id,
+          stock: null,
+          last_order: { order: 9, status: "ricevuto", delivery_date: "2026-12-10", packs: "4.000" },
+          last_4_weeks: { packs: "12.000", orders: 3 },
+          incoming: null,
+        },
+      ],
+    };
+    renderOrder(current);
+    expect(await screen.findByText("Scorta sconosciuta")).toBeInTheDocument();
+    expect(screen.getByText("Ultimo 4 conf. il 10/12")).toBeInTheDocument();
+    expect(screen.getByText("4 sett.: 12 conf. in 3 ordini")).toBeInTheDocument();
+    const calls = fetchMock.mock.calls.filter(([u]) => String(u).includes("/context/"));
+    expect(calls).toHaveLength(1);
+  });
+
+  it("se il contesto non si carica l'ordine resta usabile, con un avviso", async () => {
+    renderOrder(current); // il mock risponde 404 al contesto
+    expect(
+      await screen.findByText(/Scorta e ordini precedenti non disponibili/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Aumenta|Più|\+/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Scorta sconosciuta/)).not.toBeInTheDocument();
   });
 });

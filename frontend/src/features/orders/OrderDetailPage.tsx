@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orders as api } from "../../api/resources";
-import type { Order, OrderLine, OrderStatus, Product } from "../../api/types";
+import type { Order, OrderLine, OrderLineContext, OrderStatus, Product } from "../../api/types";
 import { ApiError, errorMessage } from "../../api/client";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import {
@@ -33,6 +33,7 @@ import { PRICE_BASIS_LABEL } from "../../lib/labels";
 import { WarningList } from "../plan/WarningList";
 import { StatusBadge } from "./OrdersPage";
 import { QtyStepper, useQtySaver } from "./QtyStepper";
+import { LineContext } from "./LineContext";
 import { ConfirmAndSendButton, SendPdfButton, TransitionDialog } from "./OrderSend";
 
 type Action = "confermato" | "inviato" | "bozza" | "annullato" | "ricezione";
@@ -410,11 +411,24 @@ function LinesTable({
 }) {
   const products = useProducts(sid, { supplier: o.supplier }, editable);
   const byId = new Map((products.data ?? []).map((p) => [p.id, p]));
+  // contesto di lettura solo per le bozze: una richiesta per ordine, si rilegge quando cambiano righe o ricezione
+  const ctx = useQuery({
+    queryKey: keys.orderContext(sid, o.id),
+    queryFn: () => api.context(sid, o.id),
+    enabled: o.status === "bozza",
+    retry: false,
+  });
+  const ctxById = new Map((ctx.data?.lines ?? []).map((c) => [c.order_line, c]));
   return (
     <section className="od-block od-lines-block" aria-label="Righe da ordinare">
       <h2 className="cx-sechead od-lines-head">
         Da ordinare<span className="cx-sechead-n">{o.lines.length}</span>
       </h2>
+      {o.status === "bozza" && ctx.isError && (
+        <p className="cx-note od-ctx-warn" role="status">
+          Scorta e ordini precedenti non disponibili: puoi comunque modificare le quantità.
+        </p>
+      )}
       {o.lines.length === 0 ? (
         <p className="cx-empty">Nessuna riga.</p>
       ) : (
@@ -454,6 +468,7 @@ function LinesTable({
                   o={o}
                   l={l}
                   step={stepFor(l.product ? byId.get(l.product) : undefined)}
+                  context={ctxById.get(l.id)}
                   editable={editable}
                   onChanged={onChanged}
                 />
@@ -471,6 +486,7 @@ function LineRow({
   o,
   l,
   step,
+  context,
   editable,
   onChanged,
 }: {
@@ -478,6 +494,7 @@ function LineRow({
   o: Order;
   l: OrderLine;
   step: number;
+  context?: OrderLineContext;
   editable: boolean;
   onChanged: () => void;
 }) {
@@ -514,6 +531,7 @@ function LineRow({
     <tr role="row" className={zero && editable ? "is-zero" : undefined}>
       <td role="cell" data-label="Articolo" className="line-name">
         <strong>{lineName(l)}</strong>
+        {context && <LineContext c={context} />}
         {(l.manual_override || l.is_manual_line) && (
           <div className="ol-badges">
             {l.manual_override && (

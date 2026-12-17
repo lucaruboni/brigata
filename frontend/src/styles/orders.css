@@ -1756,3 +1756,23 @@
     grid-template-columns: 190px 84px auto auto;
   }
 }
+
+/* contesto di lettura sotto il nome della riga (scorta, ultimo ordine, 4 settimane, in arrivo) */
+.od-lines .line-name .od-ctx {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--label-2);
+}
+.od-ctx span {
+  white-space: nowrap;
+}
+.od-ctx span + span::before {
+  content: " · ";
+  white-space: pre;
+}
+.od-ctx-warn {
+  margin: 0 0 6px;
+}

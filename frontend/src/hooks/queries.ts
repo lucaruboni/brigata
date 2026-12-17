@@ -30,6 +30,7 @@ export const keys = {
   planAll: (sid: number) => ["s", sid, "plan"] as const,
   orders: (sid: number, p: object = {}) => ["s", sid, "orders", "list", p] as const,
   order: (sid: number, id: number) => ["s", sid, "orders", "detail", id] as const,
+  orderContext: (sid: number, id: number) => ["s", sid, "orders", "detail", id, "context"] as const,
   ordersAll: (sid: number) => ["s", sid, "orders"] as const,
   stock: (sid: number) => ["s", sid, "stock"] as const,
 };
