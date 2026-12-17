@@ -45,6 +45,7 @@ from .models import Recipe
 from .photos import ResizeBudget, export_photo
 
 logger = logging.getLogger(__name__)
+PHOTO_OMITTED_TEXT = "Foto non inclusa in questa esportazione: esporta di nuovo il ricettario per includerla."
 
 MAX_RECIPES = 1000
 MAX_PHOTO_RESIZES = (
@@ -79,6 +80,8 @@ class DocRecipe:
     lines: list[DocLine] = field(default_factory=list)
     used_in: list[str] = field(default_factory=list)
     photo: bytes | None = None
+    # foto presente ma non inclusa (tetto di ridimensionamenti per richiesta): il documento lo dice
+    photo_omitted: bool = False
 
 
 def fmt_number(value: Decimal | float | int | str) -> str:
@@ -133,6 +136,8 @@ def collect(
             continue
         lines_qs = list(version.lines.select_related("ingredient", "sub_recipe").order_by("sort", "id"))
         computed = yield_computed_for(lines_qs)
+        skipped_before = budget.skipped
+        photo = export_photo(recipe, budget=budget)
         out.append(
             DocRecipe(
                 id=recipe.pk,
@@ -162,7 +167,8 @@ def collect(
                     for ln in lines_qs
                 ],
                 used_in=used.get(recipe.pk, []),
-                photo=export_photo(recipe, budget=budget),
+                photo=photo,
+                photo_omitted=budget.skipped > skipped_before,
             )
         )
     if budget.skipped:
@@ -313,6 +319,8 @@ def _recipe_flowables(rec: DocRecipe, pages: dict[int, int], width: float) -> li
     if rec.photo:
         story.append(_fit_image(rec.photo, width * 0.6, 75 * mm))
         story.append(Spacer(1, 2 * mm))
+    elif rec.photo_omitted:
+        story.append(Paragraph(_esc(PHOTO_OMITTED_TEXT), S_SMALL))
     story.append(Paragraph("Ingredienti", S_H2))
     if rec.lines:
         rows = []
@@ -550,6 +558,8 @@ def build_docx(structure_name: str, recipes: list[DocRecipe]) -> bytes:
             document.add_paragraph("Preparazione di base")
         if rec.photo:
             document.add_paragraph().add_run().add_picture(io.BytesIO(rec.photo), width=Cm(9))
+        elif rec.photo_omitted:
+            document.add_paragraph(PHOTO_OMITTED_TEXT)
         document.add_heading("Ingredienti", level=2)
         table = document.add_table(rows=1, cols=3)
         table.style = "Table Grid"

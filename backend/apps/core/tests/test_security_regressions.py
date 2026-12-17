@@ -387,6 +387,24 @@ def test_export_resizes_at_most_budget_photos_per_request(world, settings, monke
     assert len(calls) == 2
     assert sum(1 for d in docs if d.photo) == 2  # le altre 3 sono omesse (l'originale da 1600 px non si incorpora)
     assert len([n for n in _media_names(settings) if n.endswith("-print.jpg")]) == 2
+    # chi legge il documento sa che mancano: avviso al posto della foto, in PDF e in Word
+    assert [d.photo_omitted for d in docs].count(True) == 3
+    assert not any(d.photo_omitted for d in docs if d.photo)
+    import io
+    import zipfile
+
+    from reportlab.platypus import Paragraph
+
+    def pdf_notes(rec: ricettario.DocRecipe) -> int:
+        flow = ricettario._recipe_flowables(rec, {}, 400)
+        return sum(1 for f in flow if isinstance(f, Paragraph) and "Foto non inclusa" in f.getPlainText())
+
+    assert sum(pdf_notes(d) for d in docs) == 3
+    assert ricettario.build_pdf("Prova", docs).startswith(b"%PDF")
+    with zipfile.ZipFile(io.BytesIO(ricettario.build_docx("Prova", docs))) as z:
+        assert z.read("word/document.xml").decode().count("Foto non inclusa") == 3
+    # la seconda esportazione usa le copie appena create e ne crea altre: le foto arrivano
+    assert sum(1 for d in ricettario.collect(world.a) if d.photo) == 4
 
 
 def test_make_photo_copies_command_creates_missing_copies(world, settings):
