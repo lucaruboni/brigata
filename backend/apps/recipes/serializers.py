@@ -124,6 +124,7 @@ class RecipeSerializer(serializers.ModelSerializer[Recipe]):
     is_base = serializers.BooleanField(required=False)
     portions_per_tray = serializers.IntegerField(allow_null=True, required=False, min_value=1, max_value=10000)
     tray_label = serializers.CharField(allow_blank=True, required=False, max_length=20)
+    menu_marks = serializers.CharField(allow_blank=True, required=False, max_length=12)
     photo_url = serializers.SerializerMethodField()
     used_in = serializers.SerializerMethodField()
 
@@ -136,6 +137,7 @@ class RecipeSerializer(serializers.ModelSerializer[Recipe]):
             "is_base",
             "portions_per_tray",
             "tray_label",
+            "menu_marks",
             "active",
             "row_version",
             "photo_url",
@@ -217,6 +219,7 @@ class RecipeCreateSerializer(VersionInputSerializer):
     is_base = serializers.BooleanField(default=False)
     portions_per_tray = serializers.IntegerField(allow_null=True, required=False, min_value=1, max_value=10000)
     tray_label = serializers.CharField(allow_blank=True, required=False, max_length=20)
+    menu_marks = serializers.CharField(allow_blank=True, required=False, max_length=12)
 
     def validate_name(self, value: str) -> str:
         value = value.strip()

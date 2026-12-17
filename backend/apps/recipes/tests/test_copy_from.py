@@ -866,3 +866,10 @@ def test_real_copy_is_throttled_but_preview_is_not(kit, monkeypatch):
     copies = [post(kit, recipes=[kit.tart.pk]).status_code for _ in range(3)]
     assert copies[:2] == [201, 201] and copies[2] == 429, copies
     cache.clear()
+
+
+def test_menu_marks_are_copied(kit):
+    kit.tart.menu_marks = "V *"
+    kit.tart.save()
+    assert post(kit, recipes=[kit.tart.pk]).status_code == 201
+    assert Recipe.objects.get(structure=kit.hotel, name="Crostata alla confettura").menu_marks == "V *"

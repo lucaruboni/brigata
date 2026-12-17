@@ -9,6 +9,7 @@ from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, status
+from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,6 +20,7 @@ from apps.core.renderers import PDF_RENDERERS
 from apps.core.tenancy import MANAGE_ROLES, StructureRolePermission, record_event
 
 from .buffet_sheet import buffet_sheet_json, buffet_sheet_pdf
+from .menu_del_giorno import MAX_MENU_DAYS, menu_del_giorno_json, menu_del_giorno_pdf, window_days
 from .needs_pdf import needs_pdf
 from .planning import MAX_WINDOW_DAYS, attach_buffet_suggestions, compute_plan_for, generate_orders, plan_to_json
 
@@ -127,6 +129,56 @@ class BuffetSheetPdfView(_BuffetSheetBase):
         sheet = self._sheet(request)
         response = HttpResponse(buffet_sheet_pdf(sheet), content_type="application/pdf")
         response["Content-Disposition"] = f'inline; filename="produzione-buffet-{sheet["date"].replace("-", "")}.pdf"'
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class MenuQuerySerializer(serializers.Serializer[Any]):
+    dal = serializers.DateField()
+    al = serializers.DateField()
+    servizi = serializers.CharField(required=False, allow_blank=True)
+    formato = serializers.ChoiceField(choices=["json", "pdf"], required=False)
+
+    def validate_servizi(self, value: str) -> list[str]:
+        wanted = [v.strip() for v in value.split(",") if v.strip()]
+        bad = [v for v in wanted if v not in ServiceType.values]
+        if bad:
+            raise serializers.ValidationError("Servizi ammessi: colazione, pranzo, cena.")
+        return wanted
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["al"] < attrs["dal"]:
+            raise serializers.ValidationError({"al": "La data finale precede quella iniziale."})
+        if window_days(attrs["dal"], attrs["al"]) > MAX_MENU_DAYS:
+            raise serializers.ValidationError({"al": f"Periodo massimo: {MAX_MENU_DAYS} giorni."})
+        return attrs
+
+
+class MenuDelGiornoView(_PlanBase):
+    """GET: menu del giorno per gli ospiti, in JSON o (con `?formato=pdf`) in PDF, un giorno per pagina."""
+
+    renderer_classes = [JSONRenderer, *PDF_RENDERERS[:1]]
+
+    def get_throttles(self) -> list[Any]:
+        if self.request is not None and self.request.query_params.get("formato") == "pdf":
+            self.throttle_scope = "heavy"
+        return super().get_throttles()  # type: ignore[no-any-return]
+
+    @extend_schema(
+        operation_id="plan_menu_del_giorno",
+        parameters=[MenuQuerySerializer],
+        responses={(200, "application/json"): OpenApiTypes.OBJECT, (200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    def get(self, request: Request, sid: int) -> Response | HttpResponse:
+        q = MenuQuerySerializer(data=request.query_params)
+        q.is_valid(raise_exception=True)
+        structure = request.structure  # type: ignore[attr-defined]
+        d0, d1 = q.validated_data["dal"], q.validated_data["al"]
+        menu = menu_del_giorno_json(structure, d0, d1, q.validated_data.get("servizi"))
+        if q.validated_data.get("formato") != "pdf":
+            return Response(menu)
+        response = HttpResponse(menu_del_giorno_pdf(menu, structure.name), content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="menu-del-giorno-{d0:%Y%m%d}-{d1:%Y%m%d}.pdf"'
         response["Cache-Control"] = "no-store"
         return response
 
