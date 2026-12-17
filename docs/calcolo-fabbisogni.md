@@ -35,6 +35,71 @@ Per ogni servizio (data + colazione/pranzo/cena) e per ogni **portata** (antipas
 Esempi (casi D, E): 100 coperti, secondi alternativi 60/40 → 60 e 40.
 Modalità mista con 20+10 confermati → restano 70 → 42 e 28 → totali 62 e 38.
 
+### 1-bis. Buffet
+
+Al buffet ogni ospite si serve da solo e può prendere più piatti: non esiste una scelta fra alternative.
+
+- Un piatto può essere servito **a buffet** (`serving = "buffet"`) in qualunque modalità, anche
+  **confermato** («prenotato»): gli ospiti prenotano le alternative, il buffet accanto è sempre stimato.
+- `quota%` del piatto a buffet (campo `share_percent`) = percentuale dei partecipanti alla portata che
+  ne prende **una porzione** di riferimento. Le quote dei piatti a buffet sono **indipendenti**: la loro
+  somma può essere diversa da 100 (es. 4 contorni al 50% = 2 porzioni a testa) e non genera
+  `shares_inconsistent`. Le quote delle alternative della stessa portata restano separate.
+- Quota mancante → `100 / numero di piatti a buffet della portata` (in totale una porzione a testa),
+  con avviso informativo `buffet_share_default`.
+- `porzioni = ⌈P × quota% / 100⌉` (per eccesso: al buffet non si deve restare senza).
+  Se sono indicate porzioni confermate per il piatto, si usano quelle (come per «servito a tutti»).
+- Poi il **margine prudenziale** come per gli altri piatti: `⌈porzioni × (1 + margine/100)⌉`.
+- Modalità di servizio **solo buffet** (`planning_mode = "solo_buffet"`): **tutti** i piatti del servizio
+  sono calcolati come buffet, qualunque sia il loro `serving`; servono i coperti (`covers_missing` se
+  mancano). Le quantità confermate (`confirmed_portions`) di **qualsiasi** piatto non si usano e le
+  percentuali delle alternative sono lette come quote buffet (nessun `shares_inconsistent`,
+  `share_missing` o `confirmed_exceed_covers`). Il piatto risulta `serving = "buffet"` nel piano.
+- La spiegazione mostra la formula, es. «Buffet: 80 partecipanti × 50% = 40 porzioni, + margine 5% = 42»
+  (se il prodotto non è intero: «80 partecipanti × 33,33% = 26,67 → 27 porzioni»). Compare in `explanation` del piatto
+  e in `portions_note` delle fonti del «Perché».
+- Il calcolo con la quota mancante è esatto (`⌈P / n⌉`): 70 partecipanti su 7 piatti danno 10 porzioni, non 11.
+
+#### Opzioni buffet (per struttura, ognuna si attiva nelle impostazioni)
+
+Valgono solo per i piatti a buffet (`serving = "buffet"` o qualunque piatto in `solo_buffet`) e solo se
+l'opzione della struttura è attiva; a opzione spenta i dati restano salvati ma non contano.
+
+**a) Minimo in esposizione** (`buffet_min_display`, campo `min_portions` del piatto):
+`porzioni finali = max(⌈porzioni × (1 + margine/100)⌉, minimo)`. Il minimo non si applica se mancano i
+coperti. La spiegazione aggiunge «, minimo in esposizione 30 → 30» solo quando il minimo prevale.
+Esempio: 80 coperti, quota 10% → 8, margine 5% → 9, minimo 30 → **30**.
+
+**b) Grammi a testa** (`buffet_grams_per_head`, campo `grams_per_head` della portata del servizio o del ciclo):
+se la portata ha `G` grammi a testa, i grammi del piatto sono `P × G × w`, con `w` = quota% / 100 del piatto.
+Le quote mancanti si dividono in parti uguali la parte restante (100% − somma delle quote indicate); se le
+quote indicate superano il 100% si usano normalizzate (somma 100%) e i piatti senza quota non ricevono nulla
+(avviso `buffet_shares_over_100`). `porzioni = ⌈grammi / peso della porzione⌉`, con
+peso della porzione = somma delle righe a massa (g/kg, sotto-ricette espanse) / porzioni di riferimento
+della ricetta (arrotondato a 0,01 g; righe a volume o a pezzi non contano). Peso non calcolabile →
+avviso `buffet_portion_weight_missing` e per quel piatto vale la regola della quota. Senza `G` vale la quota.
+Esempio: 80 coperti, 150 g a testa, tre contorni 50/30/(mancante → 20) con porzioni da 120/100/200 g →
+12 000 g → 6 000 ÷ 120 = **50**, 3 600 ÷ 100 = **36**, 2 400 ÷ 200 = **12** porzioni. La spiegazione:
+«Buffet: 80 partecipanti × 150 g × 50% = 6000 g ÷ 120 g a porzione = 50 porzioni, + margine 5% = 53».
+
+**c) Avanzi e quota che impara** (`buffet_learn_leftovers`, campo `leftover_portions` del piatto): a servizio
+concluso (oggi o passato, solo piatti a buffet) si registrano le porzioni avanzate. Per ogni piatto a buffet
+la **quota proposta** è la media, sugli ultimi 5 servizi precedenti con avanzi registrati (stessa ricetta e
+portata, servizio in cui il piatto era a buffet, partecipanti > 0), di
+`(porzioni pianificate finali − avanzate) / partecipanti × 100`, arrotondata a 1 decimale e limitata a 0–100.
+Le porzioni pianificate di un servizio passato sono ricalcolate con i dati attuali. È **solo un
+suggerimento** (`suggested_share_percent`, con `suggestion_basis`: data, pianificate, avanzate, partecipanti):
+non modifica mai le quote. Esempio: 100 partecipanti, 50 pianificate, avanzi 10/20/30 → consumo 40/30/20 → **30%**.
+
+**d) Banchi e teglie** (`buffet_trays`): il campo `station` («banco») raggruppa i piatti a buffet nella scheda
+«Produzione buffet» (senza banco: la portata). Per ogni piatto: porzioni finali da preparare,
+`teglie = ⌈porzioni / porzioni per teglia⌉` (`portions_per_tray` e `tray_label` della ricetta) e peso =
+porzioni × peso della porzione, se calcolabile; totale del servizio (parziale se manca qualche peso).
+La scheda non fa alcuna indicazione sugli allergeni.
+
+Esempio: 80 coperti, contorni a buffet senza quote (3 piatti) → `⌈80 × 33,33%⌉ = 27` porzioni ciascuno;
+con quote 60/50/40 → 48, 40, 32 (120 porzioni: in media 1,5 contorni a testa).
+
 ## 2. Dalla porzione all'ingrediente
 
 Per ogni riga di ricetta (versione collegata al piatto del servizio):
@@ -48,6 +113,25 @@ Per ogni riga di ricetta (versione collegata al piatto del servizio):
   - Riga **lorda** (già riferita al prodotto acquistato) → resa **non** applicata.
   Esempio (caso B): 4,4 kg netti con resa 80% → 5,5 kg lordi.
 - Margine, resa e confezioni sono tre concetti distinti: non esiste un campo "scarto".
+
+## 2-bis. Sotto-ricette (preparazioni di base) e righe non quantificate
+
+Specifica completa in `ricettario.md`. Prima del calcolo ogni ricetta è **espansa** (funzione pura):
+
+- una riga che rimanda a una sotto-ricetta usa la **versione corrente** della base;
+- `fattore = quantità` se l'unità è `dose`; altrimenti `fattore = quantità convertita / resa della dose`
+  (resa dichiarata sulla versione della base, oppure somma delle sue righe se tutte massa o tutte volume);
+- ogni riga della base entra nella ricetta madre con `quantità × fattore` (netto/lordo della riga della base),
+  poi si applicano normalmente le regole del §2; l'espansione è ricorsiva (max 5 livelli, cicli vietati al salvataggio; al massimo 5 000 righe-ingrediente per ricetta
+  espansa, oltre si interrompe con avviso `subrecipe_invalid`);
+- resa mancante o non convertibile → avviso `subrecipe_yield_missing`, la riga non contribuisce;
+- righe con quantità non indicata («q.b.», «una presa») non contribuiscono → avviso informativo
+  `quantity_not_specified`, che non blocca gli ordini;
+- la spiegazione mostra il percorso, es. «Crostata → Pasta frolla → Burro: 125 g × 0,5 dose».
+
+Esempio: Pasta frolla (dose: 500 g farina, 250 g burro, 200 g zucchero, 2 uova = resa calcolata 950 g + uova in pezzi
+non sommabili → resa da dichiarare). Con resa dichiarata 1 000 g, «400 g di Pasta frolla» → fattore 0,4 → 200 g farina,
+100 g burro, 80 g zucchero, 0,8 uova per le porzioni di riferimento della crostata.
 
 ## 3. Unità
 
@@ -69,9 +153,11 @@ Per ogni riga di ricetta (versione collegata al piatto del servizio):
 
 Per ogni ingrediente si simula una **linea temporale** a partire da `T0`:
 
-- `T0` = istante dell'ultimo conteggio manuale, se esiste; altrimenti l'inizio del periodo
-  (`date_from` 00:00). Senza conteggio la scorta è **sconosciuta** (`stock_unknown`): parte da
-  0 ed è segnalata. Un conteggio pari a 0 è invece una scorta **nota** nulla.
+- `T0` = istante dell'ultimo conteggio manuale, se esiste (e non più vecchio di 31 giorni rispetto
+  all'inizio del periodo); altrimenti l'inizio di oggi o del periodo, se precedente. Senza conteggio
+  la scorta è **sconosciuta** (`stock_unknown`): parte da 0 ed è segnalata, ma le ricezioni da `T0`
+  in poi contano (la merce ricevuta oggi per un servizio futuro non viene riordinata).
+  Un conteggio pari a 0 è invece una scorta **nota** nulla.
 - Entrate:
   - scorta del conteggio a `T0`;
   - **ricezioni** registrate dopo `T0` (la merce ricevuta diventa scorta all'istante della ricezione);
@@ -137,10 +223,13 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 
 | Codice | Significato |
 |---|---|
-| `covers_missing` | coperti non indicati in un servizio in modalità stima/mista |
+| `covers_missing` | coperti non indicati in un servizio in modalità stima/mista/solo buffet, o con piatti a buffet |
 | `dish_missing_confirmed` | piatto senza quantità confermata in modalità confermata |
 | `share_missing` | alternativa senza percentuale in stima/mista |
 | `shares_inconsistent` | percentuali alternative che non sommano a 100 |
+| `buffet_share_default` | piatto a buffet senza quota: usata la ripartizione uguale fra i piatti a buffet della portata (informativo) |
+| `buffet_shares_over_100` | grammi a testa con quote buffet oltre 100%: normalizzate (informativo) |
+| `buffet_portion_weight_missing` | grammi a testa senza peso della porzione calcolabile: per quel piatto vale la quota |
 | `confirmed_exceed_covers` | confermati > partecipanti |
 | `no_product` | ingrediente senza prodotto/fornitore selezionabile |
 | `incompatible_units` | unità non convertibili senza equivalenza dichiarata |
@@ -151,3 +240,6 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 | `service_in_past` | servizio con data passata |
 | `price_missing` | prezzo assente: costo non calcolabile |
 | `approximate_quantities` | ricetta con quantità indicative |
+| `subrecipe_yield_missing` | preparazione di base senza resa dichiarata né calcolabile (ingredienti in pezzi o dosi) usata con una quantità in g/ml: la riga **non è inclusa** nel calcolo |
+| `quantity_not_specified` | riga di ricetta senza quantità («q.b.», «un pizzico»): non entra nel calcolo |
+| `subrecipe_invalid` | preparazione di base non utilizzabile al momento del calcolo (ciclo, oltre 5 livelli o ricetta mancante): la riga non è inclusa; anche quando una ricetta espansa supera 5 000 righe-ingrediente (le righe successive non sono incluse) |

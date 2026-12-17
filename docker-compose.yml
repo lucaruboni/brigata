@@ -1,5 +1,6 @@
-# Ambiente locale. Per lo sviluppo basta: docker compose up -d db
-# Per l'app completa: docker compose --profile app up -d --build
+# Ambiente locale.
+#   Solo database (sviluppo):   docker compose up -d db
+#   App completa (come in prod): cp .env.example .env && docker compose --profile app up -d --build
 name: brigata
 
 services:
@@ -18,6 +19,25 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    restart: unless-stopped
+
+  app:
+    profiles: ["app"]
+    build: .
+    image: ${BRIGATA_IMAGE:-brigata:local}
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://brigata:${POSTGRES_PASSWORD:-brigata}@db:5432/brigata
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      # Foto delle ricette (BRIGATA_MEDIA_ROOT=/data/media): da includere nei backup (scripts/backup.sh).
+      - media:/data/media
+    restart: unless-stopped
 
 volumes:
   pgdata:
+  media:

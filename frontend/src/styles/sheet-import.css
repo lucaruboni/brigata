@@ -1,0 +1,145 @@
+/* ---------- Foglio prodotti: modello, caricamento e anteprima (stile liste raggruppate) ---------- */
+.sheet-pitch {
+  display: grid;
+  gap: var(--s3);
+}
+.sheet-pitch h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+.sheet-benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--rule);
+}
+.sheet-benefits li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: start;
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--sep);
+}
+.sheet-benefits li:first-child {
+  border-top: 0;
+}
+.sheet-benefits svg {
+  margin-top: 2px;
+}
+.sheet-required {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.sheet-required strong {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.sheet-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s2);
+}
+.sheet-links .btn {
+  width: 100%;
+}
+.file-drop {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--s5) var(--s4);
+  border: 1.5px dashed var(--rule);
+  text-align: center;
+  cursor: pointer;
+  min-height: 112px;
+  align-content: center;
+}
+.file-drop:hover {
+  background: var(--fill);
+}
+.file-drop:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.file-drop-title {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.file-drop-sub {
+  color: var(--label-2);
+  font-size: 0.875rem;
+}
+.import-preview {
+  display: grid;
+  gap: var(--s3);
+}
+.list-head {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+.grouped-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--rule);
+}
+.grouped-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 48px;
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--sep);
+}
+.grouped-row:first-child {
+  border-top: 0;
+}
+.grouped-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.grouped-value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-2);
+}
+.tag {
+  display: inline-block;
+  margin-left: var(--s2);
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.import-errors ul {
+  margin: var(--s1) 0 0;
+  padding-left: var(--s5);
+  max-height: 240px;
+  overflow: auto;
+}
+/* controllo segmentato a parti uguali: nessuna scheda esce dallo schermo */
+.tabs.tabs-equal {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  overflow: visible;
+}
+.tabs.tabs-equal .tab {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
+}
+.sheet-pitch h3 .tag {
+  vertical-align: 4px;
+}

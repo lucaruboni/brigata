@@ -1,0 +1,11 @@
+{
+  "id": 1,
+  "email": "fe@example.com",
+  "full_name": "Fe Test",
+  "memberships": [
+    {
+      "structure": { "id": 1, "name": "Hotel Esempio (ambiente dimostrativo)", "is_demo": true },
+      "role": "admin"
+    }
+  ]
+}

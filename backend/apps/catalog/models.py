@@ -123,9 +123,7 @@ class Product(models.Model):
     """
 
     structure = models.ForeignKey(Structure, on_delete=models.CASCADE, related_name="products")
-    ingredient = models.ForeignKey(
-        Ingredient, null=True, blank=True, on_delete=models.PROTECT, related_name="products"
-    )
+    ingredient = models.ForeignKey(Ingredient, null=True, blank=True, on_delete=models.PROTECT, related_name="products")
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="products")
     name = models.CharField("nome commerciale", max_length=200, blank=True)
     code = models.CharField("codice prodotto", max_length=60, blank=True)

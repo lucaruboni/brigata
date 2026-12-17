@@ -19,7 +19,7 @@ from rest_framework import permissions, serializers, viewsets
 from rest_framework.request import Request
 
 from .exceptions import ConflictError
-from .models import ChangeEvent, Membership, Role, Structure
+from .models import ChangeEvent, Membership, Role, Structure, StructureKind
 
 READ_ROLES = frozenset({Role.ADMIN, Role.CHEF, Role.OPERATORE})
 MANAGE_ROLES = frozenset({Role.ADMIN, Role.CHEF})
@@ -34,16 +34,22 @@ def get_membership(request: Request, structure_id: Any) -> Membership:
         sid = int(structure_id)
     except (TypeError, ValueError) as exc:
         raise Http404 from exc
-    membership = (
-        Membership.objects.select_related("structure").filter(user=request.user, structure_id=sid).first()
-    )
+    membership = Membership.objects.select_related("structure").filter(user=request.user, structure_id=sid).first()
     if membership is None:
         raise Http404
     return membership
 
 
 class StructureRolePermission(permissions.BasePermission):
-    """Lettura: tutti i membri. Scrittura: i ruoli in view.write_roles (default admin+chef)."""
+    """Lettura: tutti i membri. Scrittura: i ruoli in view.write_roles (default admin+chef).
+
+    Ricettario personale (``Structure.kind = personale``): vale una lista di **ammessi**. Una vista è raggiungibile
+    in un ricettario personale solo se dichiara ``personal_allowed = True`` (ricette, ingredienti, menu ciclici,
+    impostazioni, membri, eventi, esportazione, copia); le singole azioni escluse stanno in
+    ``personal_blocked_actions``. Tutto il resto (fornitori, prodotti, servizi, piano, ordini, ricezioni,
+    conteggi, onboarding) risponde 404 come una risorsa inesistente. Una vista nuova è quindi chiusa per
+    impostazione predefinita nel ricettario personale.
+    """
 
     message = "Il tuo ruolo non consente questa operazione."
 
@@ -51,12 +57,20 @@ class StructureRolePermission(permissions.BasePermission):
         membership = get_membership(request, view.kwargs.get("sid"))
         request.membership = membership  # type: ignore[attr-defined]
         request.structure = membership.structure  # type: ignore[attr-defined]
+        if membership.structure.kind == StructureKind.PERSONALE and not personal_view_allowed(view):
+            raise Http404
         if request.method in permissions.SAFE_METHODS:
             return membership.role in READ_ROLES
         action = getattr(view, "action", None)
         action_roles = getattr(view, "action_roles", {}) or {}
         allowed = action_roles.get(action, getattr(view, "write_roles", MANAGE_ROLES))
         return membership.role in allowed
+
+
+def personal_view_allowed(view: Any) -> bool:
+    if not getattr(view, "personal_allowed", False):
+        return False
+    return getattr(view, "action", None) not in getattr(view, "personal_blocked_actions", ())
 
 
 class ScopedRelatedField(serializers.PrimaryKeyRelatedField):
@@ -80,7 +94,7 @@ class ScopedRelatedField(serializers.PrimaryKeyRelatedField):
 class StructureScopedViewSet(viewsets.ModelViewSet):
     """Base per tutti i dati di una struttura."""
 
-    permission_classes: ClassVar[list[type[permissions.BasePermission]]] = [
+    permission_classes = [
         permissions.IsAuthenticated,
         StructureRolePermission,
     ]
@@ -89,6 +103,9 @@ class StructureScopedViewSet(viewsets.ModelViewSet):
     # Percorso del campo struttura sul modello (es. "service__structure" per modelli figli).
     structure_path: ClassVar[str] = "structure"
     audit_entity: ClassVar[str] = ""
+    # Ricettario personale: vedi StructureRolePermission.
+    personal_allowed: ClassVar[bool] = False
+    personal_blocked_actions: ClassVar[tuple[str, ...]] = ()
 
     @property
     def structure(self) -> Structure:
@@ -106,6 +123,11 @@ class StructureScopedViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer: serializers.BaseSerializer[Any]) -> None:
         with transaction.atomic():
             instance = serializer.instance
+            assert instance is not None
+            # Blocca la riga e rilegge l'istanza DOPO il blocco: due modifiche concorrenti a campi diversi
+            # non si sovrascrivono con valori vecchi, e il controllo row_version è atomico.
+            type(instance)._default_manager.select_for_update().filter(pk=instance.pk).first()
+            instance.refresh_from_db()
             check_row_version(instance, self.request.data)
             obj = serializer.save()
             bump_row_version(obj)

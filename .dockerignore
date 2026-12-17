@@ -1,0 +1,25 @@
+.git
+.github
+**/.env
+**/.env.*
+!.env.example
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+frontend/dist
+frontend/dev-dist
+e2e
+backups
+*.sql
+*.dump
+*.log
+docs
+# Foto e dati locali: mai nell'immagine
+backend/media
+backend/staticfiles
+.claude
+.agenti

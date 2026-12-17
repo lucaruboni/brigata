@@ -1,0 +1,32 @@
+# Sovrapposizione per staging/produzione su VPS:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app up -d
+# Caddy termina HTTPS (certificati automatici) e inoltra all'app. Il DB non è esposto.
+services:
+  db:
+    ports: !reset []
+  app:
+    ports: !reset []
+    environment:
+      FORWARDED_ALLOW_IPS: "*"
+      # Dietro Caddy: cookie sicuri e HSTS sempre attivi; il redirect a HTTPS lo fa Caddy.
+      DJANGO_SECURE: "1"
+      DJANGO_SSL_REDIRECT: "0"
+      BRIGATA_NUM_PROXIES: "1"
+  caddy:
+    profiles: ["app"]
+    image: caddy:2-alpine
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BRIGATA_DOMAIN: ${BRIGATA_DOMAIN:?imposta BRIGATA_DOMAIN nel file .env}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

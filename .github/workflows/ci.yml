@@ -1,0 +1,248 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  backend:
+    name: Backend (lint, tipi, migrazioni, test)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: brigata
+          POSTGRES_USER: brigata
+          POSTGRES_PASSWORD: brigata
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U brigata" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://brigata:brigata@localhost:5432/brigata
+      BRIGATA_TESTING: "1"
+      DJANGO_DEBUG: "1"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint e formattazione (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Type checking (mypy)
+        run: mypy .
+      - name: Analisi statica di sicurezza (bandit, gravità media e alta)
+        run: bandit -q -r apps brigata -ll
+      - name: Dataset ingredienti (CC0) allineato al catalogo dell'app
+        run: python3 ../dataset/ingredienti/validate.py
+      - name: Migrazioni aggiornate
+        run: python manage.py makemigrations --check --dry-run
+      - name: Controlli di sicurezza Django per la produzione
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_SECRET_KEY: ci-solo-controllo-non-segreto-abcdefghijklmnopqrstuvwxyz0123456789
+          DJANGO_ALLOWED_HOSTS: brigata.example.org
+          DJANGO_HSTS_SECONDS: "31536000"
+        run: python manage.py check --deploy --fail-level WARNING
+      - name: Test completi
+        run: pytest --junitxml=junit-backend.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: junit-backend
+          path: backend/junit-backend.xml
+
+  engine:
+    name: Motore di calcolo, accettazione e isolamento
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: brigata
+          POSTGRES_USER: brigata
+          POSTGRES_PASSWORD: brigata
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U brigata" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://brigata:brigata@localhost:5432/brigata
+      BRIGATA_TESTING: "1"
+      DJANGO_DEBUG: "1"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Test del motore (puri)
+        run: pytest apps/procurement/tests/test_engine.py -v
+      - name: Casi di accettazione A–L
+        run: pytest -m acceptance -v
+      - name: Isolamento tra strutture
+        run: pytest -k "isolation or isolamento" -v
+
+  frontend:
+    name: Frontend (lint, tipi, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  e2e:
+    name: End-to-end (Playwright)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: brigata
+          POSTGRES_USER: brigata
+          POSTGRES_PASSWORD: brigata
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U brigata" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://brigata:brigata@localhost:5432/brigata
+      DJANGO_DEBUG: "0"
+      DJANGO_SECURE: "0"
+      DJANGO_SECRET_KEY: ci-e2e-non-segreto-abcdefghijklmnopqrstuvwxyz0123456789
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+      # La suite E2E registra molti account in pochi secondi: limite di frequenza alzato solo qui.
+      BRIGATA_AUTH_THROTTLE: 1000/min
+      BRIGATA_HEAVY_THROTTLE: 1000/min
+      BRIGATA_REGISTER_THROTTLE: 1000/min
+      BRIGATA_MEMBERS_ADD_THROTTLE: 1000/min
+      BRIGATA_FRONTEND_DIST: ${{ github.workspace }}/frontend/dist
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - name: Avvio backend con il build del frontend
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          python manage.py migrate --noinput
+          python manage.py createcachetable
+          python manage.py load_catalog
+          python manage.py collectstatic --noinput
+          nohup gunicorn brigata.wsgi:application --bind 127.0.0.1:8000 --workers 2 > ../gunicorn.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 2; done
+      - name: Playwright
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8000
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            gunicorn.log
+          retention-days: 7
+
+  security:
+    name: Dipendenze e segreti
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Vulnerabilità dipendenze Python (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Vulnerabilità dipendenze npm (runtime)
+        working-directory: frontend
+        run: npm audit --audit-level=high --omit=dev
+      - name: Controllo file sensibili
+        run: scripts/check-secrets.sh
+      - name: Ricerca segreti nella cronologia (gitleaks, binario open source MIT)
+        env:
+          GITLEAKS_VERSION: "8.24.3"
+        run: |
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o checksums.txt "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" checksums.txt | sed 's/gitleaks_.*$/gitleaks.tgz/' | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git --redact --verbose .
+
+  docker:
+    name: Build immagine Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          push: false
+          tags: brigata:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

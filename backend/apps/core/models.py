@@ -33,6 +33,12 @@ class PlanningMode(models.TextChoices):
     CONFERMATO = "confermato", "Scelta anticipata (quantità confermate)"
     STIMA = "stima", "Stima su coperti e percentuali"
     MISTO = "misto", "Mista: confermati + stima sui restanti"
+    SOLO_BUFFET = "solo_buffet", "Solo buffet (ognuno si serve: nessuna scelta dei piatti)"
+
+
+class StructureKind(models.TextChoices):
+    ALBERGO = "albergo", "Albergo o cucina"
+    PERSONALE = "personale", "Ricettario personale dello chef"
 
 
 class Role(models.TextChoices):
@@ -45,6 +51,16 @@ class Structure(models.Model):
     """Albergo o cucina. Unità di isolamento dei dati (tenant)."""
 
     name = models.CharField("nome", max_length=200)
+    kind = models.CharField("tipo", max_length=10, choices=StructureKind.choices, default=StructureKind.ALBERGO)
+    # Solo per kind=personale: lo chef a cui appartiene (uno per utente). Ricette, basi e menu ciclici
+    # del ricettario personale seguono lo chef da un albergo all'altro.
+    personal_owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="personal_structure",
+    )
     timezone = models.CharField("fuso orario", max_length=64, default="Europe/Rome")
     language = models.CharField("lingua", max_length=8, default="it")
     services = models.JSONField("servizi attivi", default=list, blank=True)
@@ -61,6 +77,17 @@ class Structure(models.Model):
     guests_choose_in_advance = models.CharField("gli ospiti scelgono in anticipo", max_length=20, blank=True)
     quantities_confirmed_when = models.CharField("quando si confermano le quantità", max_length=200, blank=True)
     is_demo = models.BooleanField("ambiente dimostrativo", default=False)
+    # Opzioni buffet (docs/calcolo-fabbisogni.md §1-bis): ognuna si attiva per struttura.
+    buffet_min_display = models.BooleanField("buffet: minimo in esposizione", default=False)
+    buffet_learn_leftovers = models.BooleanField("buffet: avanzi e quota proposta", default=False)
+    buffet_trays = models.BooleanField("buffet: banchi e teglie", default=False)
+    buffet_grams_per_head = models.BooleanField("buffet: grammi a testa", default=False)
+    # Menu del giorno da stampare (per gli ospiti): testi scelti dalla struttura, mai generati dall'app.
+    menu_title = models.CharField("titolo del menu stampato", max_length=80, blank=True, default="Menu del giorno")
+    menu_alternatives_title = models.CharField(
+        "titolo delle alternative nel menu stampato", max_length=80, blank=True, default="Alternative"
+    )
+    menu_footer = models.TextField("note a piè del menu stampato", max_length=1000, blank=True)
     onboarding = models.JSONField("stato onboarding", default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

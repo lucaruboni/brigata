@@ -1,0 +1,79 @@
+{
+  "available": true,
+  "computed_at": "2026-12-09T17:26:56.884961+01:00",
+  "lines": [
+    {
+      "description": "Prezzemolo",
+      "ordered_packs": "6",
+      "current_need_packs": "6",
+      "difference": "0",
+      "purchase_unit_label": "mazzo",
+      "status": "uguale"
+    },
+    {
+      "description": "Zucchine",
+      "ordered_packs": "2",
+      "current_need_packs": "2",
+      "difference": "0",
+      "purchase_unit_label": "cassetta",
+      "status": "uguale"
+    },
+    {
+      "description": "Carote",
+      "ordered_packs": "1",
+      "current_need_packs": "1",
+      "difference": "0",
+      "purchase_unit_label": "sacco",
+      "status": "uguale"
+    },
+    {
+      "description": "Mele golden",
+      "ordered_packs": "1",
+      "current_need_packs": "1",
+      "difference": "0",
+      "purchase_unit_label": "cassetta",
+      "status": "uguale"
+    },
+    {
+      "description": "Insalata mista lavata",
+      "ordered_packs": "11",
+      "current_need_packs": "11",
+      "difference": "0",
+      "purchase_unit_label": "busta",
+      "status": "uguale"
+    },
+    {
+      "description": "Patate a pasta gialla",
+      "ordered_packs": "6",
+      "current_need_packs": "6",
+      "difference": "0",
+      "purchase_unit_label": "sacco",
+      "status": "uguale"
+    },
+    {
+      "description": "Pomodoro ciliegino",
+      "ordered_packs": "4",
+      "current_need_packs": "4",
+      "difference": "0",
+      "purchase_unit_label": "cassetta",
+      "status": "uguale"
+    },
+    {
+      "description": "Cipolle dorate",
+      "ordered_packs": "1",
+      "current_need_packs": "1",
+      "difference": "0",
+      "purchase_unit_label": "rete",
+      "status": "uguale"
+    },
+    {
+      "description": "Limoni",
+      "ordered_packs": "1",
+      "current_need_packs": "1",
+      "difference": "0",
+      "purchase_unit_label": "cassetta",
+      "status": "uguale"
+    }
+  ],
+  "has_differences": false
+}
