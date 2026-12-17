@@ -161,7 +161,7 @@ Il wizard «Prepara gli ordini» non cambia il motore: gli passa due parametri f
 - **Esclusione**: l'ingrediente esce dal calcolo («lo compro fuori», «ce l'ho già»): nessuna riga d'ordine.
 - **Senza parametri** il risultato è identico a prima.
 - **Coerenza delle bozze**: dopo la generazione, per gli ingredienti scelti o esclusi si tolgono le righe *calcolate*
-  rimaste nelle bozze generate (stato `bozza`, `generated`) il cui periodo coperto si sovrappone a quello richiesto e che
+  rimaste nelle bozze generate (stato `bozza`, `generated`) il cui periodo coperto è interamente dentro quello richiesto (le bozze che coprono anche altri giorni non si toccano) e che
   non sono state aggiornate in questo giro (quindi quelle del vecchio fornitore X o dell'ingrediente escluso). Restano le
   righe manuali (`is_manual_line`) e quelle con quantità modificata a mano (`manual_override`). Una bozza generata che
   resta senza righe è eliminata. Gli ordini non in bozza non si toccano mai.

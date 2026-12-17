@@ -859,7 +859,7 @@ def _drop_stale_calculated_lines(
 ) -> None:
     """Toglie le righe calcolate degli ingredienti con scelta/esclusione dalle bozze che coprono il periodo.
 
-    Riguarda le bozze generate dal piano con periodo coperto che si sovrappone a [date_from, date_to].
+    Riguarda le bozze generate dal piano con periodo coperto interamente dentro [date_from, date_to].
     Le righe aggiornate in questo giro, quelle manuali e quelle con quantità modificata a mano restano.
     Una bozza generata che resta senza righe viene eliminata.
     """
@@ -869,8 +869,10 @@ def _drop_stale_calculated_lines(
         structure=structure,
         status=OrderStatus.BOZZA,
         generated=True,
-        covers_from__lte=date_to,
-        covers_to__gte=date_from,
+        # Solo bozze interamente dentro il periodo rigenerato: una bozza che copre anche giorni fuori dal periodo
+        # ha righe che servono a quei giorni, e questo giro non le ricalcola.
+        covers_from__gte=date_from,
+        covers_to__lte=date_to,
     )
     stale = OrderLine.objects.filter(
         order__in=drafts, ingredient_id__in=ingredient_ids, is_manual_line=False, manual_override=False

@@ -128,6 +128,21 @@ def test_exclusion_removes_calculated_line_and_empty_generated_draft(world, kit)
     assert not Order.objects.filter(supplier=kit.caseificio).exists()
 
 
+def test_drafts_covering_days_outside_the_period_are_not_cleaned(world, kit):
+    # Bozza generata su un periodo più ampio (anche il giorno prima): le sue righe servono anche a quel giorno,
+    # quindi un giro su un periodo più corto con esclusione non le toglie.
+    before = f.make_service(
+        kit.s, DAY - timedelta(days=1), "cena", kit.recipe, planning_mode="confermato", margin_percent=Decimal("0")
+    )
+    ServiceDish.objects.filter(service=before).update(confirmed_portions=40)
+    body = {"date_from": (DAY - timedelta(days=1)).isoformat(), "date_to": DAY.isoformat()}
+    world.c_chef.post(plan_url(world, "generate-orders/"), body, format="json")
+    draft = OrderLine.objects.get(description="Burro").order
+    assert (draft.covers_from, draft.covers_to) == (DAY - timedelta(days=1), DAY)
+    gen(world, exclude=[kit.burro.pk])
+    assert OrderLine.objects.filter(description="Burro", order=draft).exists()
+
+
 def test_confirmed_orders_are_never_touched(world, kit):
     gen(world)
     lat = Order.objects.get(supplier=kit.latteria)
