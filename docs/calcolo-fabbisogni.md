@@ -149,6 +149,35 @@ non sommabili → resa da dichiarare). Con resa dichiarata 1 000 g, «400 g di P
   quello. Altrimenti `no_product` (ingrediente senza fornitore/confezione): non ordinabile.
 - Le alternative non vengono mai sostituite automaticamente.
 
+### 4-bis. Scelte «per questo giro», esclusioni e lista della spesa
+
+Il wizard «Prepara gli ordini» non cambia il motore: gli passa due parametri facoltativi
+(`build_plan_input(product_choices=, excluded_ingredients=)`, e `generate_orders` con gli stessi).
+
+- **Scelta di prodotto** (`ingrediente → prodotto`): per quell'ingrediente si usa il prodotto scelto al posto del
+  preferito. Deve essere attivo, dello stesso ingrediente e della stessa struttura, con fornitore attivo; altrimenti
+  errore di validazione (400), mai sostituzione silenziosa. Resa, confezioni, costi e consegne seguono il prodotto scelto.
+  Con `remember_choices` il prodotto scelto diventa anche il preferito dell'ingrediente (con registrazione dell'evento).
+- **Esclusione**: l'ingrediente esce dal calcolo («lo compro fuori», «ce l'ho già»): nessuna riga d'ordine.
+- **Senza parametri** il risultato è identico a prima.
+- **Coerenza delle bozze**: dopo la generazione, per gli ingredienti scelti o esclusi si tolgono le righe *calcolate*
+  rimaste nelle bozze generate (stato `bozza`, `generated`) il cui periodo coperto si sovrappone a quello richiesto e che
+  non sono state aggiornate in questo giro (quindi quelle del vecchio fornitore X o dell'ingrediente escluso). Restano le
+  righe manuali (`is_manual_line`) e quelle con quantità modificata a mano (`manual_override`). Una bozza generata che
+  resta senza righe è eliminata. Gli ordini non in bozza non si toccano mai.
+
+**Lista della spesa** (`shopping.py`): per ogni ingrediente la quantità da comprare nel periodo è
+`fabbisogno lordo − scorta nota − arrivi`, con le regole dei §5 e §7 (scorta consumata una volta, bozze non sono
+arrivi, ricezioni come scorta). Non è un secondo calcolo: si esegue lo stesso `compute_plan` dando a ogni ingrediente
+un prodotto *neutro* (confezione 0,001 g/ml/pz, un solo fornitore senza giorni di consegna), così il valore è il
+massimo scoperto cumulato del periodo, indipendente da confezioni e consegne. L'**unità naturale** è quella delle righe
+di ricetta se è una sola, altrimenti quella del prodotto preferito. La resa è quella del prodotto predefinito (o
+dell'ingrediente): per un candidato con resa diversa le confezioni mostrate sono un'indicazione. Per ogni prodotto
+candidato (attivo, fornitore attivo) si applicano le stesse formule del §7 (`packs_for`) e del §8 (costo, mai 0):
+confezioni, quantità ordinata, eccedenza, costo; unità non convertibili → `unit_compatible = false`. Un prezzo con data
+oltre 60 giorni dà l'avviso informativo `price_old`. Il preferito è solo il valore predefinito: il «più conveniente» non è
+mai scelto dall'app.
+
 ## 5. Disponibilità, arrivi e allocazione nel tempo
 
 Per ogni ingrediente si simula una **linea temporale** a partire da `T0`:

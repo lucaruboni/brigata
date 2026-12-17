@@ -411,6 +411,33 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   crea/aggiorna **bozze** per (fornitore, data consegna). Non tocca mai ordini non in bozza.
   Nelle bozze esistenti: righe calcolate aggiornate, righe con `manual_override` mantengono la quantità
   (aggiornando `calculated_packs`), righe manuali mantenute. Risposta `{orders: [Order], created, updated}`.
+  Facoltativi (wizard «Prepara gli ordini», `calcolo-fabbisogni.md` §4-bis):
+  `choices: [{ingredient, product}]` = prodotto scelto «per questo giro» al posto del preferito;
+  `exclude: [ingredient]` = ingredienti da non ordinare in questo giro; `remember_choices: bool` (predefinito `false`) =
+  il prodotto scelto diventa il preferito dell'ingrediente (registrato negli eventi). Prodotto inesistente, di un altro
+  ingrediente o di un'altra struttura, inattivo o con fornitore inattivo, due scelte per lo stesso ingrediente o un
+  ingrediente sia scelto sia escluso → **400**, mai una sostituzione silenziosa. Cambiando fornitore o escludendo, le righe
+  *calcolate* di quell'ingrediente nelle bozze del vecchio fornitore (periodo sovrapposto) vengono tolte; righe manuali e
+  con `manual_override` restano; una bozza generata che resta vuota viene eliminata. Senza questi campi: comportamento invariato.
+- `POST plan/preview/` (stesso corpo di `generate-orders/`, ruoli di scrittura, throttle `heavy`) → come `GET plan/`
+  calcolato con scelte ed esclusioni; **non scrive nulla**. Serve al riepilogo del wizard (fornitori, consegne, costi).
+- `GET plan/shopping-list/?date_from&date_to[&exclude=1,2]` → lista della spesa **senza fornitori** (throttle `heavy`;
+  non membri 404; l'operatore può leggerla):
+  `{date_from, date_to, generated_at, coverage: {services, without_covers, without_dishes}, covered_count, warnings,
+  items: [...], not_orderable: [...]}`. `items` è ordinato per `category` e nome; ogni voce:
+  `{ingredient_id, ingredient_name, category, unit (kg|l|pz), to_buy, gross, stock: {known, quantity, counted_at},
+  arrivals, dishes: [{recipe_name, dates}], candidates: [...]}`. `to_buy` = fabbisogno lordo − scorta nota − arrivi,
+  indipendente dalla confezione (voci a 0 non compaiono: `covered_count`). `candidates` ha un elemento per prodotto attivo
+  con fornitore attivo (il preferito per primo): `{product_id, supplier_id, supplier_name, display_name, pack_size,
+  pack_unit, usable_pack_size, purchase_unit_label, price, price_basis, price_date, preferred, unit_compatible, packs,
+  order_quantity, quantity_unit, excess, estimated_cost (null = non calcolabile, mai 0), next_delivery?: {date,
+  send_date}, warnings: [{code: price_old|price_missing|incompatible_units, message}]}`. `price_old` = prezzo di più di
+  60 giorni. `next_delivery` c'è solo se il fornitore ha giorni di consegna (prima consegna con data d'invio non scaduta,
+  stessa regola del motore). Nessuna scelta automatica del più conveniente. `not_orderable`: `{ingredient_id,
+  ingredient_name, category, unit|null, to_buy|null, code: no_product|incompatible_units, reason}`.
+- `GET plan/shopping-list/text/?…` → `{text}`: «Cosa comprare dal … al …», una riga per voce («- Burro: 500 g»),
+  raggruppata per categoria, senza fornitori né prezzi (da incollare in un messaggio per chiedere offerte).
+  `GET plan/shopping-list/pdf/?…` → la stessa lista in PDF (*inline*, `cosa-comprare-AAAAMMGG-AAAAMMGG.pdf`).
 
 - `GET plan/pdf/?date_from&date_to[&supplier]` → `application/pdf` *inline*
   (`da-ordinare-AAAAMMGG-AAAAMMGG.pdf`, `Cache-Control: no-store`): **riepilogo interno «Da ordinare»** del periodo,

@@ -13,6 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.catalog.models import Ingredient, Product
 from apps.core.idempotency import run_idempotent
 from apps.core.models import ServiceType
 from apps.core.renderers import PDF_RENDERERS
@@ -131,22 +132,80 @@ class BuffetSheetPdfView(_BuffetSheetBase):
         return response
 
 
-class GenerateOrdersView(_PlanBase):
-    """POST: crea/aggiorna bozze per fornitore e data di consegna (Idempotency-Key supportata)."""
+class ProductChoiceSerializer(serializers.Serializer[Any]):
+    ingredient = serializers.IntegerField()
+    product = serializers.IntegerField()
 
-    @extend_schema(request=PlanQuerySerializer, responses=OpenApiTypes.OBJECT)
+
+class GenerateOrdersSerializer(PlanQuerySerializer):
+    """Scelte «per questo giro» del wizard: prodotto per ingrediente, ingredienti esclusi, preferiti da ricordare."""
+
+    choices = ProductChoiceSerializer(many=True, required=False)
+    exclude = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=2000)
+    remember_choices = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        attrs = super().validate(attrs)
+        by_ingredient: dict[int, int] = {}
+        for choice in attrs.get("choices", []):
+            if choice["ingredient"] in by_ingredient:
+                raise serializers.ValidationError({"choices": "Un solo prodotto per ingrediente."})
+            by_ingredient[choice["ingredient"]] = choice["product"]
+        excluded = set(attrs.get("exclude", []))
+        if excluded & by_ingredient.keys():
+            raise serializers.ValidationError({"choices": "Un ingrediente non può essere scelto ed escluso insieme."})
+        attrs["product_choices"] = by_ingredient
+        attrs["excluded"] = excluded
+        return attrs
+
+
+def remember_preferred(request: Request, structure: Any, choices: dict[int, int]) -> None:
+    """«Ricorda queste scelte»: il prodotto scelto diventa il preferito dell'ingrediente (con registrazione)."""
+    for ingredient in Ingredient.objects.select_for_update().filter(structure=structure, id__in=choices):
+        product = Product.objects.get(pk=choices[ingredient.id], structure=structure)
+        if ingredient.preferred_product_id == product.id:
+            continue
+        Ingredient.objects.filter(pk=ingredient.pk).update(
+            preferred_product=product, row_version=ingredient.row_version + 1
+        )
+        record_event(
+            request,
+            structure,
+            "update",
+            "ingredient",
+            ingredient,
+            f"Prodotto preferito di «{ingredient.name}»: {product.display_name()} ({product.supplier.name}), "
+            "scelto nella preparazione degli ordini",
+        )
+
+
+class GenerateOrdersView(_PlanBase):
+    """POST: crea/aggiorna bozze per fornitore e data di consegna (Idempotency-Key supportata).
+
+    Facoltativi: `choices` [{ingredient, product}], `exclude` [ingredient], `remember_choices`.
+    """
+
+    @extend_schema(request=GenerateOrdersSerializer, responses=OpenApiTypes.OBJECT)
     def post(self, request: Request, sid: int) -> Response:
         from .serializers import OrderSerializer
 
-        q = PlanQuerySerializer(data=request.data)
+        q = GenerateOrdersSerializer(data=request.data)
         q.is_valid(raise_exception=True)
         supplier = self._supplier(request, q.validated_data.get("supplier"))
         structure = request.structure  # type: ignore[attr-defined]
 
         def handler() -> Response:
             out = generate_orders(
-                structure, q.validated_data["date_from"], q.validated_data["date_to"], supplier, request.user
+                structure,
+                q.validated_data["date_from"],
+                q.validated_data["date_to"],
+                supplier,
+                request.user,
+                product_choices=q.validated_data["product_choices"],
+                excluded_ingredients=q.validated_data["excluded"],
             )
+            if q.validated_data["remember_choices"]:
+                remember_preferred(request, structure, q.validated_data["product_choices"])
             record_event(
                 request,
                 structure,
