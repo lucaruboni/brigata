@@ -18,6 +18,8 @@ const HomePage = lz(() => import("./features/home/HomePage"), "HomePage");
 const OnboardingPage = lz(() => import("./features/onboarding/OnboardingPage"), "OnboardingPage");
 const PlanPage = lz(() => import("./features/plan/PlanPage"), "PlanPage");
 const CyclesPage = lz(() => import("./features/cycles/CyclesPage"), "CyclesPage");
+const CycleWizardPage = lz(() => import("./features/cycles/CycleWizardPage"), "CycleWizardPage");
+const CycleFillPage = lz(() => import("./features/cycles/CycleFillPage"), "CycleFillPage");
 const CycleDetailPage = lz(() => import("./features/cycles/CycleDetailPage"), "CycleDetailPage");
 const OrdersPage = lz(() => import("./features/orders/OrdersPage"), "OrdersPage");
 const OrderDetailPage = lz(() => import("./features/orders/OrderDetailPage"), "OrderDetailPage");
@@ -78,6 +80,8 @@ export function App() {
               <Route path="pianifica/riepilogo" element={<NeedsPdfPage />} />
               <Route path="pianifica/buffet" element={<BuffetSheetPage />} />
               <Route path="cicli" element={<CyclesPage />} />
+              <Route path="cicli/nuovo" element={<CycleWizardPage />} />
+              <Route path="cicli/:id/compila" element={<CycleFillPage />} />
               <Route path="cicli/:id" element={<CycleDetailPage />} />
               <Route path="ordini" element={<OrdersPage />}>
                 <Route path=":id" element={<OrderDetailPage />} />

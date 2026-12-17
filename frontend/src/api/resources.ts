@@ -194,6 +194,14 @@ export const cycles = {
     api.post<T.CycleDish>(S(sid, `cycles/${id}/dishes/`), b),
   removeDish: (sid: number, id: number, dishId: number) =>
     api.delete(S(sid, `cycles/${id}/dishes/${dishId}/`)),
+  bulkDishes: (
+    sid: number,
+    id: number,
+    b: {
+      dishes: T.CycleDishInput[];
+      replace?: { day_index: number; service_type: T.ServiceType }[];
+    },
+  ) => api.post<{ created: number; deleted: number }>(S(sid, `cycles/${id}/dishes/bulk/`), b),
   putCourses: (sid: number, id: number, b: T.CycleCourse[]) =>
     api.put<T.CycleCourse[]>(S(sid, `cycles/${id}/courses/`), b),
   apply: (

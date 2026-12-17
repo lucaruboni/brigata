@@ -326,6 +326,18 @@ export interface CycleCourse {
   participation_percent: Dec;
   grams_per_head?: Dec | null;
 }
+/** Una riga di POST cycles/{id}/dishes/bulk/. */
+export interface CycleDishInput {
+  day_index: number;
+  service_type: ServiceType;
+  course: Course;
+  recipe: number;
+  serving?: Serving;
+  share_percent?: Dec | null;
+  min_portions?: number | null;
+  station?: string;
+  sort?: number;
+}
 export interface MenuCycle {
   id: number;
   name: string;

@@ -41,6 +41,10 @@ Puoi fermarti quando vuoi: quello che hai salvato resta, e riparti dal punto in 
 
 - **Menu ciclico**: crei un ciclo (1 giorno, settimana, 8 o 15 giorni, personalizzato) e lo applichi a un
   periodo. L'app mette per ogni data i piatti giusti, anche attraverso mesi e anni.
+- **Ciclo guidato**: da «Menu ciclici» → «Nuovo ciclo guidato» imposti durata, schema delle portate (quanti piatti a
+  scelta) e piatti fissi, poi compili giorno per giorno scrivendo i nomi (Invio passa alla casella dopo, «Copia dal
+  giorno precedente» velocizza). Le alternative di una portata senza percentuale ricevono quote uguali (es. 34/33/33),
+  da correggere nel dettaglio del ciclo. La bozza resta salvata. Su un ciclo esistente «Compila velocemente» fa lo stesso.
 - **Eccezioni**: se un giorno vuoi qualcosa di diverso, modificalo: diventa un'eccezione e il ciclo resta com'è.
 - Cambiare il ciclo **dopo** non modifica i giorni già creati. Per rigenerarli devi dirlo tu.
 
