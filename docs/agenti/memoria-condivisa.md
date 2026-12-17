@@ -75,3 +75,6 @@ cancellare build e worktree finiti.
 - Buffet: i piatti `serving=buffet` (o ogni piatto in `solo_buffet`) sono sempre stimati; le opzioni extra (minimo in
   esposizione, grammi a testa, avanzi/quota proposta, banchi e teglie) sono interruttori per struttura, spenti di default;
   la quota proposta dagli avanzi è solo un suggerimento, mai applicata da sola (`calcolo-fabbisogni.md` §1-bis).
+- Menu del giorno stampato per gli ospiti: solo nomi dei piatti, `Recipe.menu_marks` scritti dallo chef e testi della
+  struttura (`menu_title`, `menu_alternatives_title`, `menu_footer`). Mai prezzi, quantità, ospiti né allergeni/diete
+  calcolati dall'app. Massimo 31 giorni per richiesta; PDF con ambito di throttling `heavy`.

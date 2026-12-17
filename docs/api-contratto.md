@@ -58,7 +58,7 @@ Throttling (`auth`) su login/register-confirm/reset; `register` su register.
 | GET | `/api/s/{sid}/events/` | ultimi eventi di modifica (audit) |
 | GET | `/api/s/{sid}/export/` | admin: JSON completo dei dati della struttura (download) |
 
-`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, kind: "albergo"|"personale" (ro), default_planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", buffet_min_display, buffet_learn_leftovers, buffet_trays, buffet_grams_per_head (boolean, default false: opzioni buffet, §1-bis), covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
+`Structure`: `id, name, timezone, language, services: ["colazione"|"pranzo"|"cena"], usual_covers: {servizio: int}, default_margin_percent, kind: "albergo"|"personale" (ro), default_planning_mode: "confermato"|"stima"|"misto"|"solo_buffet", buffet_min_display, buffet_learn_leftovers, buffet_trays, buffet_grams_per_head (boolean, default false: opzioni buffet, §1-bis), menu_title (max 80, predefinito «Menu del giorno»), menu_alternatives_title (max 80, predefinito «Alternative»), menu_footer (testo libero, max 1000, più righe: «Menu stampato»; campi di cucina), covers_known_when, guests_choose_in_advance, quantities_confirmed_when, is_demo, row_version`.
 
 ### Ricettario personale (`kind = "personale"`)
 
@@ -160,6 +160,8 @@ Le preparazioni di base (pasta frolla, fondo bruno…) sono ricette normali con 
 ```
 - `category`: `antipasto|primo|secondo|contorno|dessert|altro`.
 - `portions_per_tray` (intero ≥ 1 o `null`) e `tray_label` (max 20, es. «GN 1/1»): teglia del buffet, usata dalla scheda «Produzione buffet».
+- `menu_marks` (max 12, anche vuoto, lettura e scrittura): segni accanto al nome nel menu stampato (es. `*`, `V`). Li sceglie lo chef:
+  l'app non li ricava dagli ingredienti. Passa anche nella copia fra strutture; non è nell'export/import CSV.
 - `photo_url`: `null` senza foto; altrimenti un percorso **relativo** protetto dalla sessione (non esiste alcun URL pubblico
   `/media/`). Il parametro `v` cambia a ogni sostituzione e permette la cache del browser.
 - `used_in`: ricette (attive) la cui **versione corrente** usa questa come preparazione di base; `[]` per le altre.
@@ -407,6 +409,13 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   [{station, dishes: [{dish_id, recipe_name, course, portions, portions_per_tray|null, tray_label, trays|null,
   weight_g|null, explanation}]}], total_weight_g|null, weight_complete, warnings}]}`. `station` = banco del piatto o,
   se vuoto, la portata. `GET plan/buffet-sheet/pdf/?date=…` → la stessa scheda in PDF (*inline*).
+- `GET plan/menu-del-giorno/?dal=AAAA-MM-GG&al=AAAA-MM-GG[&servizi=pranzo,cena]` → menu da stampare per gli ospiti:
+  `{title, alternatives_title, buffet_title, footer, date_from, date_to, days: [{date, date_long, services: [{service_type,
+  label, buffet: [{name, marks}], courses: [{course, label, dishes: [{name, marks}]}], alternatives: [{name, marks}]}]}]}`.
+  Giorni con almeno un piatto; servizi in ordine cronologico; `courses` in ordine antipasto, primo, secondo, contorno, dessert
+  (i piatti `serving=buffet` stanno solo in `buffet`; i non buffet di portata `altro` in `alternatives`). Nessun prezzo,
+  quantità, ospite o indicazione su allergeni/diete. Massimo 31 giorni (altrimenti 400); non membri 404.
+  Con `&formato=pdf` → PDF A4, un giorno per pagina (*inline*, ambito di throttling `heavy`).
 - `POST plan/generate-orders/` `{date_from, date_to, supplier?}` + `Idempotency-Key` →
   crea/aggiorna **bozze** per (fornitore, data consegna). Non tocca mai ordini non in bozza.
   Nelle bozze esistenti: righe calcolate aggiornate, righe con `manual_override` mantengono la quantità
