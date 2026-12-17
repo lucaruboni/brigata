@@ -1479,6 +1479,10 @@
   }
   .ord-split.has-detail .ord-line {
     display: flex;
+    flex-direction: column;
+  }
+  .ord-split.has-detail .ord-main {
+    align-self: stretch;
   }
   .ord-split.has-detail .ord-main {
     grid-template-columns: minmax(0, 1fr) auto 18px;
@@ -1523,6 +1527,11 @@
   }
   .ord-split.has-detail .ord-bar .cx-seg-btn {
     padding: 0 var(--s2);
+  }
+  /* colonna stretta: i filtri di stato vanno su una riga intera, sotto «Per consegna / Per fornitore» e «Filtri» */
+  .ord-split.has-detail .ord-bar .chip-filter {
+    flex: 1 1 100%;
+    order: 3;
   }
   .ord-split.has-detail .ord-filters {
     grid-template-columns: minmax(0, 1fr);
