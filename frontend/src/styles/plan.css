@@ -1339,9 +1339,6 @@
   .sw-name {
     display: inline;
   }
-  .sw-now {
-    display: none;
-  }
 }
 .sw-sub {
   margin: 0 0 var(--s3) var(--s4);
