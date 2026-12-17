@@ -578,3 +578,51 @@ def test_order_print_page_has_no_inline_script_handlers(world):
     assert not re.search(r"<script(?![^>]*\ssrc=)", html), "script inline"
     assert 'src="/static/procurement/print.js"' in html
     assert finders.find("procurement/print.js")  # il file esiste e finisce in collectstatic
+
+
+# ---- S-19 aggiunta di membri per email: enumerazione degli account
+
+
+def test_adding_members_by_email_has_a_strict_throttle_and_logs_misses(world, monkeypatch, caplog):
+    """L'aggiunta rivela se un'email ha un account: limite «members_add» e registro senza l'email."""
+    import logging
+
+    from rest_framework.throttling import ScopedRateThrottle
+
+    monkeypatch.setattr(
+        ScopedRateThrottle, "THROTTLE_RATES", {**ScopedRateThrottle.THROTTLE_RATES, "members_add": "3/hour"}
+    )
+    cache_clear()
+    base = f"/api/s/{world.a.pk}/members/"
+    with caplog.at_level(logging.WARNING, logger="apps.core.serializers"):
+        codes = [
+            world.c_admin.post(
+                base, {"email": f"nessuno{i}@example.test", "role": "operatore"}, format="json"
+            ).status_code
+            for i in range(5)
+        ]
+    assert codes == [400, 400, 400, 429, 429], codes
+    assert "email senza account" in caplog.text and "nessuno0@example.test" not in caplog.text
+    assert world.c_admin.get(base).status_code == 200  # le letture usano un altro limite
+    cache_clear()
+
+
+def test_registration_has_its_own_per_ip_throttle(monkeypatch):
+    """S-20: senza SMTP la registrazione rivela se l'email esiste: limite per indirizzo IP più stretto di «auth»."""
+    from rest_framework.test import APIClient
+    from rest_framework.throttling import ScopedRateThrottle
+
+    monkeypatch.setattr(
+        ScopedRateThrottle, "THROTTLE_RATES", {**ScopedRateThrottle.THROTTLE_RATES, "register": "3/hour"}
+    )
+    cache_clear()
+    codes = [
+        APIClient()
+        .post(
+            "/api/auth/register/", {"email": f"n{i}@example.test", "password": "Una-password-lunga-1!"}, format="json"
+        )
+        .status_code
+        for i in range(5)
+    ]
+    assert codes == [201, 201, 201, 429, 429], codes
+    cache_clear()

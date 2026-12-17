@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -10,6 +11,8 @@ from django.contrib.auth.models import User
 from rest_framework import serializers
 
 from .models import ChangeEvent, Membership, PlanningMode, Role, ServiceType, Structure
+
+logger = logging.getLogger(__name__)
 
 KITCHEN_FIELDS = (
     "services",
@@ -162,6 +165,11 @@ class MembershipSerializer(serializers.ModelSerializer[Membership]):
                 raise serializers.ValidationError({"email": ["Questo campo è obbligatorio."]})
             user = User.objects.filter(username__iexact=attrs.pop("email"), is_active=True).first()
             if user is None:
+                # registro senza l'indirizzo (dato personale): solo chi ha provato e in quale struttura
+                req = self.context["request"]
+                logger.warning(
+                    "Aggiunta membro: email senza account (utente %s, struttura %s)", req.user.pk, req.structure.pk
+                )
                 raise serializers.ValidationError(
                     {"email": ["Nessun utente registrato con questa email: l'utente deve prima creare un account."]}
                 )

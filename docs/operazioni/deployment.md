@@ -49,6 +49,9 @@ curl http://127.0.0.1:8000/healthz
    - `BRIGATA_PUBLIC_URL=https://brigata.example.org`, SMTP reale per il recupero password. Con `EMAIL_HOST`
      impostato la registrazione passa alla conferma via email (nessuna indicazione se l'indirizzo esiste già):
      `BRIGATA_REGISTRATION_EMAIL_CONFIRMATION=0` la disattiva;
+     **Senza SMTP la registrazione rivela se un'email ha già un account** (errore 400 solo per gli indirizzi
+     esistenti: senza posta non si può confermare l'indirizzo). Per non rivelare gli account configura l'SMTP; senza,
+     il rischio è ridotto da un limite di 30 registrazioni all'ora per IP (`BRIGATA_REGISTER_THROTTLE`);
    - facoltativo: backup cifrati (`BACKUP_GPG_RECIPIENT` o `BACKUP_GPG_PASSPHRASE_FILE`, vedi `backup-ripristino.md`);
    - `BRIGATA_DOMAIN=brigata.example.org`.
    Il file `.env` ha permessi `600` e non entra mai nel repository.

@@ -178,6 +178,10 @@ def _send_registration_mail(email: str, full_name: str) -> None:
     },
 )
 class RegisterView(AuthBase):
+    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
+        self.throttle_scope = "register" if request.method == "POST" else "auth"
+        super().initial(request, *args, **kwargs)
+
     def post(self, request: Request) -> Response:
         if settings.BRIGATA_REGISTRATION_EMAIL_CONFIRMATION:
             return self._request_by_email(request)

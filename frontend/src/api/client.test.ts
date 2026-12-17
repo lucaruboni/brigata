@@ -88,6 +88,13 @@ describe("client API", () => {
     expect(errorMessage(err)).toBe("Dati modificati da un altro utente: ricarica.");
   });
 
+  it("429 -> messaggio in italiano senza i secondi del server", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(429, { detail: "Request was throttled. Expected available in 3541 seconds." }));
+    const err = await caught(request("/api/s/1/members/", { method: "POST", body: {} }));
+    expect(err.status).toBe(429);
+    expect(errorMessage(err)).toBe("Troppe richieste ravvicinate: riprova più tardi.");
+  });
+
   it("400 -> errori per campo (anche annidati)", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(400, {
