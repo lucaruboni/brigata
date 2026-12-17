@@ -82,6 +82,12 @@ class Structure(models.Model):
     buffet_learn_leftovers = models.BooleanField("buffet: avanzi e quota proposta", default=False)
     buffet_trays = models.BooleanField("buffet: banchi e teglie", default=False)
     buffet_grams_per_head = models.BooleanField("buffet: grammi a testa", default=False)
+    # Menu del giorno da stampare (per gli ospiti): testi scelti dalla struttura, mai generati dall'app.
+    menu_title = models.CharField("titolo del menu stampato", max_length=80, blank=True, default="Menu del giorno")
+    menu_alternatives_title = models.CharField(
+        "titolo delle alternative nel menu stampato", max_length=80, blank=True, default="Alternative"
+    )
+    menu_footer = models.TextField("note a piè del menu stampato", max_length=1000, blank=True)
     onboarding = models.JSONField("stato onboarding", default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

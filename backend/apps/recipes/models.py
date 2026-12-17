@@ -51,6 +51,8 @@ class Recipe(models.Model):
     # Buffet: porzioni che stanno in una teglia/vaschetta e come si chiama («GN 1/1»).
     portions_per_tray = models.PositiveIntegerField(null=True, blank=True)
     tray_label = models.CharField("teglia", max_length=20, blank=True)
+    # Segni accanto al nome nel menu stampato (es. «*», «V»): li sceglie lo chef, l'app non li ricava dagli ingredienti.
+    menu_marks = models.CharField("segni nel menu", max_length=12, blank=True)
     photo_updated_at = models.DateTimeField(null=True, blank=True)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
