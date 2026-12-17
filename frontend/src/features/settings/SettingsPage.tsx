@@ -13,6 +13,7 @@ import {
   PageHeader,
   QueryState,
   SelectField,
+  TextAreaField,
   TextField,
   fieldError,
 } from "../../components/ui";
@@ -114,6 +115,9 @@ export function StructureForm({
     known: s.covers_known_when,
     choose: s.guests_choose_in_advance,
     conf: s.quantities_confirmed_when,
+    menuTitle: s.menu_title ?? "",
+    menuAlt: s.menu_alternatives_title ?? "",
+    menuFooter: s.menu_footer ?? "",
     buffet: {
       buffet_min_display: !!s.buffet_min_display,
       buffet_learn_leftovers: !!s.buffet_learn_leftovers,
@@ -153,6 +157,9 @@ export function StructureForm({
             covers_known_when: f.known,
             guests_choose_in_advance: f.choose,
             quantities_confirmed_when: f.conf,
+            menu_title: f.menuTitle.trim(),
+            menu_alternatives_title: f.menuAlt.trim(),
+            menu_footer: f.menuFooter,
             ...f.buffet,
             row_version: s.row_version,
           }),
@@ -181,6 +188,9 @@ export function StructureForm({
           "covers_known_when",
           "guests_choose_in_advance",
           "quantities_confirmed_when",
+          "menu_title",
+          "menu_alternatives_title",
+          "menu_footer",
           ...BUFFET_OPTIONS.map((o) => o.key),
         ]}
       />
@@ -271,6 +281,41 @@ export function StructureForm({
             onChange={(v) => set("buffet", { ...f.buffet, [o.key]: v })}
           />
         ))}
+      </fieldset>
+      <fieldset className="fieldset" aria-label="Menu stampato">
+        <legend>Menu stampato</legend>
+        <p className="field-hint">
+          Testi del menu del giorno da consegnare agli ospiti. Se lasci vuoto un titolo si usano
+          quelli predefiniti.
+        </p>
+        <TextField
+          label="Titolo del menu"
+          value={f.menuTitle}
+          maxLength={80}
+          placeholder="Menu del giorno"
+          disabled={!canEdit}
+          onChange={(e) => set("menuTitle", e.target.value)}
+          error={fieldError(error, "menu_title")}
+        />
+        <TextField
+          label="Titolo delle alternative"
+          value={f.menuAlt}
+          maxLength={80}
+          placeholder="Alternative"
+          disabled={!canEdit}
+          onChange={(e) => set("menuAlt", e.target.value)}
+          error={fieldError(error, "menu_alternatives_title")}
+        />
+        <TextAreaField
+          label="Note a piè di pagina"
+          value={f.menuFooter}
+          maxLength={1000}
+          rows={3}
+          disabled={!canEdit}
+          onChange={(e) => set("menuFooter", e.target.value)}
+          error={fieldError(error, "menu_footer")}
+          hint="Una riga per ogni rigo stampato (es. coperto, informazioni per gli ospiti)."
+        />
       </fieldset>
       <TextField
         label="Quando si conoscono i coperti"

@@ -76,4 +76,24 @@ describe("impostazioni: sezione Buffet", () => {
     expect(screen.getByRole("checkbox", { name: /Banchi e teglie/ })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: /Banchi e teglie/ })).toBeDisabled();
   });
+
+  it("sezione «Menu stampato»: titolo, alternative e note a piè di pagina sul PATCH", async () => {
+    renderForm({
+      menu_title: "Menu del giorno",
+      menu_alternatives_title: "Alternative",
+      menu_footer: "",
+    });
+    const group = screen.getByRole("group", { name: "Menu stampato" });
+    const title = within(group).getByLabelText("Titolo del menu");
+    await userEvent.clear(title);
+    await userEvent.type(title, "Carta della sera");
+    await userEvent.type(within(group).getByLabelText("Note a piè di pagina"), "Coperto incluso");
+    await userEvent.click(screen.getByRole("button", { name: "Salva impostazioni" }));
+    const call = fetchMock.mock.calls.find(([, i]) => i?.method === "PATCH")!;
+    expect(JSON.parse(call[1].body)).toMatchObject({
+      menu_title: "Carta della sera",
+      menu_alternatives_title: "Alternative",
+      menu_footer: "Coperto incluso",
+    });
+  });
 });

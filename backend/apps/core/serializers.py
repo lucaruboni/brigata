@@ -26,6 +26,9 @@ KITCHEN_FIELDS = (
     "buffet_learn_leftovers",
     "buffet_trays",
     "buffet_grams_per_head",
+    "menu_title",
+    "menu_alternatives_title",
+    "menu_footer",
 )
 ADMIN_ONLY_FIELDS = ("name", "timezone", "language")
 
@@ -71,6 +74,9 @@ class StructureSerializer(serializers.ModelSerializer[Structure]):
             "buffet_learn_leftovers",
             "buffet_trays",
             "buffet_grams_per_head",
+            "menu_title",
+            "menu_alternatives_title",
+            "menu_footer",
             "is_demo",
             "row_version",
         )

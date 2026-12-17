@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { cycles as cyclesApi, services as servicesApi } from "../../api/resources";
 import type { Course, MenuCycle, Recipe, Service, ServiceType } from "../../api/types";
@@ -14,7 +15,7 @@ import {
   fieldError,
 } from "../../components/ui";
 import { useSave, type SaveResult } from "../../hooks/save";
-import { addDays, formatDateShort } from "../../lib/dates";
+import { addDays, diffDays, formatDateShort } from "../../lib/dates";
 import { SERVICE_LABEL, SERVICE_TYPES } from "../../lib/labels";
 import { RecipeForm } from "../shared/RecipeForm";
 import { plural } from "../../lib/plural";
@@ -265,6 +266,25 @@ export function DuplicateDayDialog({
   );
 }
 
+/** Dopo aver applicato il ciclo: apre i menu del periodo da stampare (massimo 31 giorni). */
+function PrintPeriodLink({ sid, from, to }: { sid: number; from: string; to: string }) {
+  const days = diffDays(from, to) + 1;
+  const end = days > 31 ? addDays(from, 30) : to;
+  return (
+    <div className="stack">
+      <Link className="btn btn-primary" to={`/s/${sid}/pianifica/menu?dal=${from}&al=${end}`}>
+        Stampa i menu del periodo
+      </Link>
+      {days > 31 && (
+        <p className="field-hint">
+          Il periodo è più lungo di 31 giorni: si stampano i primi 31 (fino al{" "}
+          {formatDateShort(end)}).
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ApplyCycleDialog({
   sid,
   cycles,
@@ -352,6 +372,7 @@ export function ApplyCycleDialog({
             Creati {result.created} servizi, sostituiti {result.replaced}, saltati{" "}
             {result.skipped.length}.
           </Banner>
+          <PrintPeriodLink sid={sid} from={from} to={to} />
           {result.skipped.length > 0 && (
             <ul>
               {result.skipped.map((s, i) => (

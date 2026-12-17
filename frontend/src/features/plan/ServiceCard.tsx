@@ -120,13 +120,15 @@ export function ServiceCard(p: Props) {
           <p className="pl-empty">Per questo servizio non c'è ancora nulla.</p>
           <FormError error={error} />
           <div className="pl-actions">
-            <Button
-              variant="primary"
-              size="lg"
-              busy={busy}
-              disabled={!canWrite}
-              onClick={() => void create()}
-            >
+            {canWrite && (
+              <Link
+                className="btn btn-primary btn-lg"
+                to={`/s/${sid}/pianifica/servizio?data=${date}&servizio=${serviceType}`}
+              >
+                Pianifica il servizio
+              </Link>
+            )}
+            <Button size="lg" busy={busy} disabled={!canWrite} onClick={() => void create()}>
               Crea il servizio
             </Button>
             <Button size="lg" disabled={!canWrite} onClick={() => setDialog("apply")}>
@@ -198,13 +200,19 @@ export function ServiceCard(p: Props) {
         onSaved={refresh}
       />
       <WarningList warnings={p.planService?.warnings} />
-      {buffet.buffet_trays && hasBuffet && (
-        <div className="pl-actions">
+      <div className="pl-actions">
+        <Link
+          className="btn btn-secondary btn-sm"
+          to={`/s/${sid}/pianifica/menu?dal=${date}&al=${date}`}
+        >
+          Menu da stampare
+        </Link>
+        {buffet.buffet_trays && hasBuffet && (
           <Link className="btn btn-secondary btn-sm" to={`/s/${sid}/pianifica/buffet?data=${date}`}>
             Produzione buffet
           </Link>
-        </div>
-      )}
+        )}
+      </div>
 
       {byCourse.length === 0 && (
         <p className="pl-empty">Nessun piatto: aggiungine uno qui sotto.</p>

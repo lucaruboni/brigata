@@ -47,6 +47,11 @@ Puoi fermarti quando vuoi: quello che hai salvato resta, e riparti dal punto in 
   da correggere nel dettaglio del ciclo. La bozza resta salvata. Su un ciclo esistente «Compila velocemente» fa lo stesso.
 - **Eccezioni**: se un giorno vuoi qualcosa di diverso, modificalo: diventa un'eccezione e il ciclo resta com'è.
 - Cambiare il ciclo **dopo** non modifica i giorni già creati. Per rigenerarli devi dirlo tu.
+- **Pianifica il servizio** (percorso guidato): in un giorno vuoto tocca «Pianifica il servizio». Scegli data e coperti,
+  poi il menu dal ciclo (compila tutto da solo), da un altro giorno o da zero, infine controlli i piatti per portata.
+- **Menu da stampare**: dal riepilogo del percorso, da «Menu da stampare» nel giorno o dopo aver applicato un ciclo
+  ottieni il menu per gli ospiti (stampa o PDF). Titolo, alternative e note a piè di pagina si scrivono in
+  Impostazioni; i segni accanto ai piatti (es. `*`, `V`) li scegli tu nella ricetta.
 
 ## 6. Coperti e porzioni
 

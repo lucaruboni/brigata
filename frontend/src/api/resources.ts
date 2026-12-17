@@ -119,6 +119,7 @@ export const recipes = {
       is_base?: boolean;
       portions_per_tray?: number | null;
       tray_label?: string;
+      menu_marks?: string;
     } & T.RecipeVersionInput,
   ) => api.post<T.Recipe>(S(sid, "recipes/"), b),
   update: (
@@ -127,7 +128,13 @@ export const recipes = {
     b: Partial<
       Pick<
         T.Recipe,
-        "name" | "category" | "active" | "is_base" | "portions_per_tray" | "tray_label"
+        | "name"
+        | "category"
+        | "active"
+        | "is_base"
+        | "portions_per_tray"
+        | "tray_label"
+        | "menu_marks"
       >
     >,
   ) => api.patch<T.Recipe>(S(sid, `recipes/${id}/`), b),
@@ -204,6 +211,9 @@ export const cycles = {
   ) => api.post<{ created: number; deleted: number }>(S(sid, `cycles/${id}/dishes/bulk/`), b),
   putCourses: (sid: number, id: number, b: T.CycleCourse[]) =>
     api.put<T.CycleCourse[]>(S(sid, `cycles/${id}/courses/`), b),
+  /** Giorno del ciclo (1..N) che cade in una data. */
+  dayFor: (sid: number, id: number, date: string) =>
+    api.get<{ day_index: number }>(S(sid, `cycles/${id}/day-for/`), { date }),
   apply: (
     sid: number,
     id: number,
@@ -276,6 +286,13 @@ export const plan = {
     S(sid, "plan/buffet-sheet/pdf/") +
     "?" +
     new URLSearchParams({ date, ...(service_type ? { service_type } : {}) }).toString(),
+  /** Menu del giorno per gli ospiti (anteprima JSON). */
+  menu: (sid: number, dal: string, al: string, servizi?: string) =>
+    api.get<T.DailyMenu>(S(sid, "plan/menu-del-giorno/"), { dal, al, servizi }),
+  menuPdfUrl: (sid: number, dal: string, al: string, servizi?: string) =>
+    S(sid, "plan/menu-del-giorno/") +
+    "?" +
+    new URLSearchParams({ dal, al, formato: "pdf", ...(servizi ? { servizi } : {}) }).toString(),
   /** Riepilogo interno «Da ordinare» (PDF a tabella, per fornitore): non è un ordine. */
   pdfUrl: (sid: number, date_from: string, date_to: string, supplier?: number) =>
     S(sid, "plan/pdf/") +

@@ -79,3 +79,6 @@ cancellare build e worktree finiti.
   poi i piatti con `POST cycles/{id}/dishes/bulk/` (con `replace`, così «Riprova» non duplica) e infine le partecipazioni
   con `PUT cycles/{id}/courses/`. La bozza sta in `localStorage` (`brigata:wizard-ciclo:<sid>`); i piatti fissi si
   espandono in ogni giorno al momento del salvataggio, non sono un concetto del backend.
+- Menu del giorno stampato per gli ospiti: solo nomi dei piatti, `Recipe.menu_marks` scritti dallo chef e testi della
+  struttura (`menu_title`, `menu_alternatives_title`, `menu_footer`). Mai prezzi, quantità, ospiti né allergeni/diete
+  calcolati dall'app. Massimo 31 giorni per richiesta; PDF con ambito di throttling `heavy`.
