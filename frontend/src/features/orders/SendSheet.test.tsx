@@ -41,6 +41,7 @@ describe("Foglio di invio al fornitore", () => {
 
   beforeEach(() => {
     localStorage.clear();
+    window.history.replaceState({}, "");
     share.mockReset().mockResolvedValue(undefined);
     canShare.mockReset().mockReturnValue(true);
     Object.defineProperty(navigator, "share", { value: share, configurable: true });
@@ -84,6 +85,12 @@ describe("Foglio di invio al fornitore", () => {
           });
           return json({ orders: structuredClone(done), skipped });
         }
+        if (path === "orders/" && query)
+          return json(
+            orders.filter((o) =>
+              decodeURIComponent(query).slice(4).split(",").includes(String(o.id)),
+            ),
+          );
         if (path === "orders/message/")
           return json({ text: "Buongiorno, ordine & cassa", supplier: 20 });
         if (path === "orders/pdf/") return pdf();
@@ -179,13 +186,61 @@ describe("Foglio di invio al fornitore", () => {
   });
 
   it("«Non ancora» toglie la domanda e l'ordine resta confermato", async () => {
-    localStorage.setItem("brigata.invio.1.50-51", "PDF");
+    localStorage.setItem("brigata.invio.1.50-51", `PDF|${Date.now()}`);
     for (const o of orders) o.status = "confermato";
     await open();
     await user.click(await screen.findByRole("button", { name: "Non ancora" }));
     expect(screen.queryByText(/Hai inviato/)).not.toBeInTheDocument();
     expect(localStorage.getItem("brigata.invio.1.50-51")).toBeNull();
     expect(transitions()).toEqual([]);
+  });
+
+  it("dopo mezza giornata la domanda non compare più da sola", async () => {
+    localStorage.setItem("brigata.invio.1.50-51", `WhatsApp|${Date.now() - 13 * 3600_000}`);
+    for (const o of orders) o.status = "confermato";
+    await open();
+    await screen.findByRole("link", { name: "Apri WhatsApp" });
+    expect(screen.queryByText(/Hai inviato/)).not.toBeInTheDocument();
+  });
+
+  it("«indietro» del telefono chiude il foglio e non cambia pagina; anche ✕ rimette a posto la cronologia", async () => {
+    const before = window.history.length;
+    await open();
+    await screen.findByRole("link", { name: "Apri WhatsApp" });
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Apri" }));
+    await user.click(await screen.findByRole("button", { name: "Chiudi" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(window.history.state?.foglioInvio).toBeUndefined());
+    expect(window.history.length).toBeLessThanOrEqual(before + 1);
+  });
+
+  it("qualcuno ha cambiato una quantità dopo il tocco: non conferma, chiede di ricontrollare", async () => {
+    await open();
+    await screen.findByRole("link", { name: "Apri WhatsApp" });
+    await user.click(screen.getByRole("button", { name: "Chiudi" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    for (const o of orders) o.status = "bozza";
+    calls.length = 0;
+    orders[0].lines[0].packs = "99.000";
+    await user.click(screen.getByRole("button", { name: "Apri" }));
+    expect(await screen.findByText(/Qualcuno ha cambiato questo ordine/)).toBeInTheDocument();
+    expect(transitions()).toEqual([]);
+  });
+
+  it("dalla rubrica: un contatto senza numero lo dice", async () => {
+    supplier.whatsapp = "";
+    vi.stubGlobal("ContactsManager", class {});
+    Object.defineProperty(navigator, "contacts", {
+      value: { select: async () => [{ tel: [] }] },
+      configurable: true,
+    });
+    await open();
+    await user.click(await screen.findByRole("button", { name: "Dalla rubrica" }));
+    expect(await screen.findByText("Quel contatto non ha un numero di telefono.")).toBeVisible();
+    // @ts-expect-error pulizia della proprietà definita per il test
+    delete navigator.contacts;
   });
 
   it("numero mancante: si chiede, si salva nella scheda del fornitore, poi si apre la chat giusta", async () => {
@@ -239,14 +294,19 @@ describe("Foglio di invio al fornitore", () => {
     await user.click(await screen.findByRole("button", { name: "Manda il PDF" }));
     expect(await screen.findByText(/Non si è aperta la condivisione/)).toBeInTheDocument();
     expect(screen.queryByText(/Hai inviato/)).not.toBeInTheDocument();
+    // se il telefono continua a rifiutare resta il file da scaricare, scelto apposta
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    await user.click(screen.getByRole("button", { name: "Scarica il PDF" }));
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/Hai inviato/)).toBeInTheDocument();
   });
 
-  it("rete assente: l'ordine resta una bozza, «Riprova» rilegge prima di confermare di nuovo", async () => {
+  it("risposta persa: non afferma che è ancora una bozza, e «Riprova» rilegge prima di confermare di nuovo", async () => {
     fail.set("orders/transition/", () => {
       throw new TypeError("Failed to fetch");
     });
     await open();
-    expect(await screen.findByText(/è ancora una bozza: non è partito niente/)).toBeInTheDocument();
+    expect(await screen.findByText(/non so se la conferma è passata/)).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     // la conferma era passata, si era persa solo la risposta
     for (const o of orders) o.status = "confermato";

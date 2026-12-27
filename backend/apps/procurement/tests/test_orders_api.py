@@ -449,7 +449,7 @@ def test_batch_transition_is_all_or_nothing(world, setup):
     f.make_order_line(other, None, "1", description="X", is_manual_line=True)
     assert batch(world, [first, other], "confermato").status_code == 400
     foreign = f.make_order(world.b, f.make_supplier(world.b, "Estraneo"), date(2027, 1, 14))
-    assert batch(world, [first, foreign], "confermato").status_code == 400
+    assert batch(world, [first, foreign], "confermato").status_code == 404  # come un ordine inesistente
     assert batch(world, [first, first], "confermato").status_code == 400
     assert batch(world, [first], "annullato").status_code == 400  # annullare resta un'azione sul singolo ordine
     assert batch(world, [first], "confermato", client=world.c_op).status_code == 403

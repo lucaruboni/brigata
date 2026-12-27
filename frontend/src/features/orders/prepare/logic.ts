@@ -525,27 +525,6 @@ export function nextPending(groups: SupplierRound[], after?: number): SupplierRo
   return order.find((g) => g.pending.length > 0 && g.supplier !== after) ?? null;
 }
 
-/**
- * Gli ordini riletti dal server sono quelli sullo schermo? `shown` = quantità di ogni riga mostrata. Una riga in più,
- * in meno o diversa vuol dire che qualcun altro ha cambiato l'ordine: non si conferma ciò che non si è visto.
- * Una riga a zero può mancare: la conferma le toglie, e una conferma riuscita può aver perso la risposta.
- */
-export function matchesScreen(fresh: Order[], asked: Order[], shown: Map<number, string>): boolean {
-  if (fresh.length !== asked.length) return false;
-  return asked.every((was) => {
-    const now = fresh.find((o) => o.id === was.id);
-    if (!now || (now.status !== "bozza" && now.status !== "confermato")) return false;
-    if (was.status !== "bozza") return true;
-    const there = new Set(now.lines.map((l) => l.id));
-    return (
-      now.lines.every((l) => {
-        const q = shown.get(l.id);
-        return q !== undefined && Number(q) === Number(l.packs);
-      }) && was.lines.every((l) => there.has(l.id) || Number(shown.get(l.id) ?? l.packs) === 0)
-    );
-  });
-}
-
 // ---------------------------------------------------------------- testo
 
 /** «0,5 kg» diventa «500 g»; sopra i 10 basta un decimale. Solo per leggere: i conti li fa il server. */

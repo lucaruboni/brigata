@@ -17,7 +17,6 @@ import {
   itemDetail,
   loadDraft,
   lowestPrice,
-  matchesScreen,
   nextPending,
   notOrderedItems,
   offers,
@@ -416,36 +415,6 @@ describe("ordini del giro", () => {
     expect(nextPending(groups, 10)?.supplier).toBe(30);
     expect(nextPending(groups, 30)?.supplier).toBe(10);
     expect(nextPending(groups.slice(0, 2), 10)).toBeNull();
-  });
-  it("si conferma solo ciò che è sullo schermo", () => {
-    const o = order({ lines: [orderLine({ id: 1 }), orderLine({ id: 2, packs: "3.000" })] });
-    const shown = new Map([
-      [1, "8"],
-      [2, "3"],
-    ]);
-    expect(matchesScreen([o], [o], shown)).toBe(true);
-    const changed = structuredClone(o);
-    changed.lines[1].packs = "4.000";
-    expect(matchesScreen([changed], [o], shown)).toBe(false);
-    const added = structuredClone(o);
-    added.lines.push(orderLine({ id: 3 }));
-    expect(matchesScreen([added], [o], shown)).toBe(false);
-    const missing = structuredClone(o);
-    missing.lines.pop();
-    expect(matchesScreen([missing], [o], shown)).toBe(false);
-    // conferma riuscita ma risposta persa: le righe a zero non ci sono più, ed è giusto
-    expect(
-      matchesScreen(
-        [{ ...missing, status: "confermato" }],
-        [o],
-        new Map([
-          [1, "8"],
-          [2, "0"],
-        ]),
-      ),
-    ).toBe(true);
-    expect(matchesScreen([], [o], shown)).toBe(false);
-    expect(matchesScreen([{ ...o, status: "annullato" }], [o], shown)).toBe(false);
   });
 });
 

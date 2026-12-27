@@ -37,6 +37,7 @@ import { QtyStepper, useQtySaver } from "./QtyStepper";
 import { LineContext } from "./LineContext";
 import { stepFor } from "./lineStep";
 import { SendButton, TransitionDialog } from "./OrderSend";
+import { useSendBlocker, useShownLine } from "./shownLines";
 import { useSendSheet } from "./useSendSheet";
 
 type Action = "confermato" | "inviato" | "bozza" | "annullato" | "ricezione";
@@ -160,6 +161,7 @@ function OrderSummary({
   const [busy, setBusy] = useState(false);
   const dirty = delivery !== o.delivery_date || send !== (o.send_date ?? "") || notes !== o.notes;
   useDirtyFlag(`order-head-${o.id}`, editable && dirty);
+  useSendBlocker(o.id, editable && dirty, "Prima salva o annulla le modifiche a date e note.");
   // dati nuovi dal server (altro utente, ricarica): si accettano se non c'è nulla da salvare
   const serverKey = `${o.delivery_date}|${o.send_date ?? ""}|${o.notes}`;
   useEffect(() => {
@@ -517,6 +519,7 @@ function LineRow({
     onSettled: onChanged,
   });
   useDirtyFlag(`line-${l.id}`, editable && qty.dirty);
+  useShownLine({ id: l.id, order: o.id, name: lineName(l) }, editable, qty.settle);
   const zero = Number(parseDecimal(qty.text) ?? l.packs) === 0;
   const remove = async () => {
     setBusy(true);

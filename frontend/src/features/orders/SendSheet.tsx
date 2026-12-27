@@ -12,7 +12,7 @@ import { useSave } from "../../hooks/save";
 import { canPickContact, pickContactNumbers } from "../../lib/contacts";
 import { formatDateShort } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
-import { canShareFile, fetchPdf } from "../../lib/orderPdf";
+import { browserDownload, canShareFile, fetchPdf } from "../../lib/orderPdf";
 import { plural } from "../../lib/plural";
 import {
   displayNumber,
@@ -22,6 +22,7 @@ import {
   whatsappUrl,
 } from "../../lib/whatsapp";
 import { shareMeta, useRefreshOrders, useShare } from "./sendHooks";
+import { matchesScreen, settleShown } from "./shownLines";
 import "../../styles/send-sheet.css";
 
 type Channel = "WhatsApp" | "PDF";
@@ -32,22 +33,29 @@ export const ASK_DELAY_MS = 2000;
 // «Hai inviato?» sopravvive alla chiusura dell'app: il telefono può ricaricare la pagina mentre si è in WhatsApp
 const askKey = (sid: number, orders: Order[]) =>
   `brigata.invio.${sid}.${orders.map((o) => o.id).join("-")}`;
+// dopo mezza giornata non si chiede più appena aperto il foglio: un «sì» per riflesso segnerebbe il falso
+const ASK_FOR_MS = 12 * 3600 * 1000;
 function readAsk(key: string): Channel | null {
   try {
-    const v = localStorage.getItem(key);
-    return v === "WhatsApp" || v === "PDF" ? v : null;
+    const [channel, at] = (localStorage.getItem(key) ?? "").split("|");
+    if (!at || Date.now() - Number(at) > ASK_FOR_MS) return null;
+    return channel === "WhatsApp" || channel === "PDF" ? channel : null;
   } catch {
     return null;
   }
 }
 function writeAsk(key: string, value: Channel | null) {
   try {
-    if (value) localStorage.setItem(key, value);
+    if (value) localStorage.setItem(key, `${value}|${Date.now()}`);
     else localStorage.removeItem(key);
   } catch {
     /* archivio non disponibile: la domanda resta solo in questa pagina */
   }
 }
+
+/** La richiesta può essere arrivata anche se la risposta no. */
+const isUncertain = (e: unknown) =>
+  e instanceof ApiError && (e.kind === "network" || e.kind === "server");
 
 /**
  * Invio degli ordini di **un** fornitore (tutte le consegne passate): un solo messaggio WhatsApp già
@@ -59,18 +67,12 @@ function writeAsk(key: string, value: Channel | null) {
 export function SendSheet({
   sid,
   orders,
-  prepare,
   onClose,
   onChanged,
   onSent,
 }: {
   sid: number;
   orders: Order[];
-  /**
-   * Prima di confermare: completa i salvataggi in corso e restituisce gli ordini aggiornati.
-   * Un errore ferma tutto e viene mostrato (niente conferma di quantità che non sono sullo schermo).
-   */
-  prepare?: () => Promise<Order[]>;
   onClose: () => void;
   /** Ordini cambiati di stato (confermati o segnati inviati). */
   onChanged?: (updated: Order[]) => void;
@@ -91,68 +93,65 @@ export function SendSheet({
   );
   const [confirmError, setConfirmError] = useState<unknown>(null);
   const changed = useRef(onChanged);
-  const prepareRef = useRef(prepare);
   useEffect(() => {
     changed.current = onChanged;
-    prepareRef.current = prepare;
   });
 
-  const confirm = useCallback(
-    async (retry: boolean) => {
-      setConfirmError(null);
-      let fresh: Order[];
-      try {
-        // dopo un errore di rete la conferma può essere passata lo stesso: si rilegge prima di riprovare
-        fresh = prepareRef.current
-          ? await prepareRef.current()
-          : retry
-            ? await Promise.all(orders.map((o) => api.get(sid, o.id)))
-            : orders;
-      } catch (e) {
-        setConfirmError(e);
-        return;
-      }
-      const drafts = fresh.filter((o) => o.status === "bozza");
-      const already = fresh.filter((o) => o.status === "confermato");
-      if (drafts.length === 0) {
-        setReady(already);
-        changed.current?.(already);
-        return;
-      }
-      const r = await save(() =>
-        api.transitionMany(sid, {
-          to: "confermato",
-          drop_zero_lines: true,
-          orders: drafts.map((o) => ({ id: o.id, row_version: o.row_version })),
-        }),
-      );
-      if (!r.ok) {
-        setConfirmError(r.error);
-        return;
-      }
-      const all = [...already, ...r.data.orders].sort((a, b) =>
-        a.delivery_date.localeCompare(b.delivery_date),
-      );
-      setReady(all);
-      changed.current?.(all);
-    },
-    [orders, save, sid],
-  );
+  const confirm = useCallback(async () => {
+    setConfirmError(null);
+    let fresh: Order[];
+    try {
+      // salvataggi finiti e ordini riletti: si confermano solo le quantità che si stavano guardando. Rileggere
+      // serve anche dopo un errore di rete: la conferma può essere passata lo stesso
+      const quantities = await settleShown(orders);
+      fresh = await api.list(sid, { ids: orders.map((o) => o.id).join(",") });
+      if (!matchesScreen(fresh, orders, quantities))
+        throw new ApiError({ kind: "conflict", status: 409, detail: "" });
+    } catch (e) {
+      setConfirmError(e);
+      return;
+    }
+    const drafts = fresh.filter((o) => o.status === "bozza");
+    const already = fresh.filter((o) => o.status === "confermato");
+    if (drafts.length === 0) {
+      setReady(already);
+      changed.current?.(already);
+      return;
+    }
+    const r = await save(() =>
+      api.transitionMany(sid, {
+        to: "confermato",
+        drop_zero_lines: true,
+        orders: drafts.map((o) => ({ id: o.id, row_version: o.row_version })),
+      }),
+    );
+    if (!r.ok) {
+      setConfirmError(r.error);
+      return;
+    }
+    const all = [...already, ...r.data.orders].sort((a, b) =>
+      a.delivery_date.localeCompare(b.delivery_date),
+    );
+    setReady(all);
+    changed.current?.(all);
+  }, [orders, save, sid]);
   const started = useRef(false);
   useEffect(() => {
     if (started.current || ready) return;
     started.current = true;
-    void confirm(false);
+    void confirm();
   }, [confirm, ready]);
 
-  const close = () => {
-    if (ready) refresh();
-    onClose();
-  };
+  // comunque si chiuda (✕, «indietro» del telefono, errore di rete) gli elenchi sotto si rileggono
+  const refreshRef = useRef(refresh);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  });
+  useEffect(() => () => refreshRef.current(), []);
   const conflict = confirmError instanceof ApiError && confirmError.kind === "conflict";
 
   return (
-    <Dialog title={name} onClose={close}>
+    <Dialog title={name} onClose={onClose}>
       <div className="stack send-sheet">
         <p className="send-what">
           {plural(orders.length, "consegna", "consegne")}:{" "}
@@ -169,22 +168,19 @@ export function SendSheet({
               <>Qualcuno ha cambiato questo ordine. Ricontrolla le quantità.</>
             ) : (
               <>
-                {errorMessage(confirmError)} L&apos;ordine è ancora una bozza: non è partito niente.
+                {errorMessage(confirmError)}{" "}
+                {isUncertain(confirmError)
+                  ? "Non è partito niente, ma non so se la conferma è passata: riprova per ricontrollare."
+                  : "L'ordine è ancora una bozza: non è partito niente."}
               </>
             )}
             <div className="send-btns">
               {conflict ? (
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    refresh();
-                    onClose();
-                  }}
-                >
+                <Button variant="primary" onClick={onClose}>
                   Ricarica
                 </Button>
               ) : (
-                <Button variant="primary" onClick={() => void confirm(true)}>
+                <Button variant="primary" onClick={() => void confirm()}>
                   Riprova
                 </Button>
               )}
@@ -215,15 +211,11 @@ export function SendSheet({
               waiting={ready === null && confirmError === null}
               canMark={canWrite && (ready ?? []).some((o) => o.status === "confermato")}
               onSent={(updated) => {
-                refresh();
                 onChanged?.(updated);
                 onClose();
                 onSent?.();
               }}
-              onReload={() => {
-                refresh();
-                onClose();
-              }}
+              onReload={onClose}
             />
           )
         )}
@@ -257,6 +249,8 @@ function Channels({
   const [editing, setEditing] = useState(false);
   const [asked, setAsked] = useState<Channel | null>(null);
   const [marking, setMarking] = useState(false);
+  /** Il telefono ha rifiutato la condivisione: resta la strada del file scaricato. */
+  const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const question = useRef<HTMLParagraphElement>(null);
 
@@ -319,10 +313,13 @@ function Channels({
       undefined,
       pdf.data,
     );
-    if ((outcome === "shared" || outcome === "downloaded") && key && canMark) {
-      writeAsk(key, "PDF");
-      setAsked("PDF");
-    }
+    setBlocked(outcome === "blocked");
+    if (outcome === "shared" || outcome === "downloaded") askPdf();
+  };
+  const askPdf = () => {
+    if (!key || !canMark) return;
+    writeAsk(key, "PDF");
+    setAsked("PDF");
   };
 
   const markSent = async () => {
@@ -470,7 +467,19 @@ function Channels({
             </p>
             {share.error && (
               <p className="field-error send-error" role="alert">
-                {share.error}
+                {share.error}{" "}
+                {blocked && pdf.data && (
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => {
+                      browserDownload(pdf.data);
+                      askPdf();
+                    }}
+                  >
+                    Scarica il PDF
+                  </button>
+                )}
               </p>
             )}
           </div>
@@ -533,7 +542,8 @@ function NumberForm({
   };
 
   const pick = async () => {
-    const numbers = await pickContactNumbers();
+    const { numbers, problem } = await pickContactNumbers();
+    setError(problem);
     if (numbers.length === 1) setValue(numbers[0]);
     setFound(numbers.length > 1 ? numbers : []);
   };

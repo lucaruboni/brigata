@@ -88,8 +88,10 @@ cancellare build e worktree finiti.
   e si correggono lì. Il più conveniente è solo proposto («Prendi»), mai scelto dall'app; mai un altro fornitore in
   silenzio. La bozza del percorso è in `localStorage` (`brigata.ordine-guidato.<sid>`, versione 2).
 - Invio al fornitore: un solo foglio (`orders/SendSheet.tsx`, aperto con `useSendSheet`) in Ordini, dettaglio, PDF e
-  percorso guidato. All'apertura conferma le bozze (`orders/transition/`, in blocco, dopo `prepare` che attende i
-  salvataggi e controlla che le quantità siano quelle sullo schermo). `wa.me` porta solo testo; il PDF passa da
+  percorso guidato. Il foglio stesso, prima di confermare (`orders/transition/`, in blocco), salva le quantità sullo
+  schermo e controlla che il server abbia le stesse: chi mostra righe modificabili le registra con `useShownLine`, chi
+  ha modifiche da salvare a mano usa `useSendBlocker` (`orders/shownLines.ts`). Il foglio aggiunge un passo alla
+  cronologia: «indietro» del telefono lo chiude senza cambiare pagina. `wa.me` porta solo testo; il PDF passa da
   `navigator.share` dentro un tocco. «Inviato» si segna solo dopo «Sì, inviato»; la domanda resta in `localStorage`
   perché il telefono può ricaricare la pagina mentre si è in WhatsApp.
 - Quantità e confezioni scritte in un solo modo: `line_quantity` (backend, `exports.py`) e `lib/packs.ts` (frontend).

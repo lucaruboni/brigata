@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { orders as api } from "../../../api/resources";
@@ -19,10 +19,8 @@ import { WarningList } from "../../plan/WarningList";
 import { stepFor } from "../lineStep";
 import { QtyStepper, useQtySaver } from "../QtyStepper";
 import { useRefreshOrders } from "../sendHooks";
+import { useShownLine } from "../shownLines";
 import { isEmptyDraft, type Draft, type SupplierRound } from "./logic";
-
-/** Righe sullo schermo: per ognuna, come salvarla subito e sapere la quantità che il server ha. */
-export type ShownLines = RefObject<Map<number, () => Promise<string>>>;
 
 /** Punto a cui scorrere quando si passa al fornitore successivo. */
 export const supplierAnchor = (supplier: number) => `pw-fornitore-${supplier}`;
@@ -37,7 +35,6 @@ const STATE_LABEL = {
 interface StepProps {
   sid: number;
   draft: Draft;
-  shown: ShownLines;
   /** Ricorda la quantità prima di «Togli», per «Rimetti». */
   onUndo: (lineId: number, packs: string) => void;
   /** Una quantità sta per essere salvata. */
@@ -176,7 +173,6 @@ function Delivery({
   order: o,
   steps,
   draft,
-  shown,
   onUndo,
   onEdit,
 }: Omit<StepProps, "onResend"> & { order: Order; steps: Map<number, number> }) {
@@ -210,7 +206,6 @@ function Delivery({
                 line={l}
                 step={(l.product !== null && steps.get(l.product)) || 1}
                 before={draft.undo[String(l.id)]}
-                shown={shown}
                 onUndo={onUndo}
                 onEdit={onEdit}
               />
@@ -247,7 +242,6 @@ function EditableLine({
   line: l,
   step,
   before,
-  shown,
   onUndo,
   onEdit,
 }: {
@@ -256,7 +250,6 @@ function EditableLine({
   line: OrderLine;
   step: number;
   before: string | undefined;
-  shown: ShownLines;
   onUndo: (lineId: number, packs: string) => void;
   /** Una quantità sta per essere salvata. */
   onEdit: () => void;
@@ -275,20 +268,7 @@ function EditableLine({
     onSettled: () => refresh(),
   });
   useDirtyFlag(`giro-${l.id}`, qty.dirty);
-  const { settle } = qty;
-  useEffect(() => {
-    const lines = shown.current;
-    lines?.set(l.id, async () => {
-      try {
-        return await settle();
-      } catch (e) {
-        throw new Error(`${name}: quantità non salvata. ${errorMessage(e)}`, { cause: e });
-      }
-    });
-    return () => {
-      lines?.delete(l.id);
-    };
-  }, [shown, l.id, settle, name]);
+  useShownLine({ id: l.id, order: order.id, name }, true, qty.settle);
 
   const value = parseDecimal(qty.text) ?? l.packs;
   const off = Number(value) === 0;

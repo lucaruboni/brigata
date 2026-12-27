@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orders as ordersApi, plan as planApi } from "../../../api/resources";
-import { ApiError } from "../../../api/client";
 import type { GenerateOrdersBody, Order } from "../../../api/types";
 import { WizardShell, useWizardStep, type WizardAction } from "../../../components/Wizard";
 import { ErrorBox, Spinner } from "../../../components/ui";
@@ -24,7 +23,6 @@ import {
   decisionKey,
   freshDraft,
   loadDraft,
-  matchesScreen,
   nextPending,
   notOrderedItems,
   periodError,
@@ -156,7 +154,19 @@ function ResumeScreen({
   onRestart: () => void;
 }) {
   const round = useRound(sid, saved.orders, true);
-  const count = sentCount(supplierRounds(round.data ?? []));
+  const groups = supplierRounds(round.data ?? []);
+  const count = sentCount(groups);
+  // tutto già inviato (o ordini cancellati): non c'è niente «a metà», si comincia da capo
+  const finished =
+    saved.step === 4 && round.data !== undefined && groups.every((g) => g.pending.length === 0);
+  const restart = useRef(onRestart);
+  useEffect(() => {
+    restart.current = onRestart;
+  });
+  useEffect(() => {
+    if (finished) restart.current();
+  }, [finished]);
+  if (finished || (saved.orders.length > 0 && round.isLoading)) return <Spinner />;
   return (
     <WizardShell
       title="Hai ordini a metà"
@@ -287,39 +297,28 @@ function Steps({
   const count = sentCount(groups);
   const openId = draft.open === null ? (nextPending(groups)?.supplier ?? null) : draft.open || null;
   const current = groups.find((g) => g.supplier === openId) ?? null;
-  const shown = useRef(new Map<number, () => Promise<string>>());
   const sheet = useSendSheet(sid);
 
-  const openSupplier = (supplier: number | null) => {
+  const openSupplier = (supplier: number | null, delay = 0) => {
     update({ open: supplier ?? 0 });
     if (supplier !== null)
       window.setTimeout(() => {
         const section = document.getElementById(supplierAnchor(supplier));
         section?.scrollIntoView?.({ block: "start" });
         section?.querySelector<HTMLElement>("h2 button")?.focus({ preventScroll: true });
-      }, 0);
+      }, delay);
   };
 
-  /** Prima di confermare: salvataggi finiti e ordini uguali a quelli che si stanno guardando. */
-  const check = async (group: SupplierRound): Promise<Order[]> => {
-    const quantities = new Map<number, string>();
-    for (const [id, settle] of shown.current) quantities.set(id, await settle());
-    const ids = group.pending.map((o) => o.id);
-    const fresh = await ordersApi.list(sid, { ids: ids.join(",") });
-    if (!matchesScreen(fresh, group.pending, quantities))
-      throw new ApiError({ kind: "conflict", status: 409, detail: "" });
-    return fresh;
-  };
   const send = (group: SupplierRound) =>
     sheet.open(group.pending, {
-      prepare: () => check(group),
       onChanged: (updated) =>
         qc.setQueryData<Order[]>(roundKey(sid, draft.orders), (old) =>
           old?.map((o) => updated.find((u) => u.id === o.id) ?? o),
         ),
       onSent: () => {
         const next = nextPending(groups, group.supplier);
-        if (next) openSupplier(next.supplier);
+        // il foglio chiudendosi torna indietro di un passo e rimette lo scorrimento di prima (`stackNav`)
+        if (next) openSupplier(next.supplier, 200);
       },
     });
 
@@ -484,14 +483,17 @@ function Steps({
       content = (
         <>
           {count.sent === 0 && count.total > 0 && (
-            <p className="pw-hint">Sono bozze: non è partito niente.</p>
+            <p className="pw-hint">
+              {groups.some((g) => g.state === "controllare")
+                ? "Sono bozze: non è partito niente."
+                : "Non è ancora partito niente."}
+            </p>
           )}
           <ReviewStep
             sid={sid}
             draft={draft}
             groups={groups}
             openId={openId}
-            shown={shown}
             onOpen={(supplier) => update({ open: supplier ?? 0 })}
             onEdit={() => {
               // chi viene corretto resta aperto anche se resta senza righe: «Rimetti» deve essere lì

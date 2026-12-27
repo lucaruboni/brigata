@@ -11,14 +11,22 @@ const manager = (): ContactsManager | null => {
 export const canPickContact = () => manager() !== null;
 
 /**
- * Apre la rubrica e restituisce i numeri del contatto scelto (nessuno se si annulla). Si legge solo
- * il contatto che la persona tocca, e solo il numero: né nome né altro.
+ * Apre la rubrica e restituisce i numeri del contatto scelto; `problem` dice perché non ce ne sono (niente se si
+ * annulla). Si legge solo il contatto che la persona tocca, e solo il numero: né nome né altro.
  */
-export async function pickContactNumbers(): Promise<string[]> {
+export async function pickContactNumbers(): Promise<{
+  numbers: string[];
+  problem: string | null;
+}> {
   try {
     const [contact] = (await manager()?.select(["tel"], { multiple: false })) ?? [];
-    return [...new Set((contact?.tel ?? []).map((t) => t.trim()).filter(Boolean))];
+    if (!contact) return { numbers: [], problem: null };
+    const numbers = [...new Set((contact.tel ?? []).map((t) => t.trim()).filter(Boolean))];
+    return {
+      numbers,
+      problem: numbers.length > 0 ? null : "Quel contatto non ha un numero di telefono.",
+    };
   } catch {
-    return [];
+    return { numbers: [], problem: "La rubrica non si è aperta: scrivi il numero qui." };
   }
 }

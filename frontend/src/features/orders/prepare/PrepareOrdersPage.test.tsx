@@ -391,6 +391,13 @@ describe("Percorso «Prepara gli ordini»", () => {
     expect(await screen.findByText("Confermato, da inviare")).toBeInTheDocument();
   });
 
+  it("ordini confermati ma non inviati: non li chiama bozze", async () => {
+    for (const d of server.drafts) d.status = "confermato";
+    await openReview();
+    expect(await screen.findByText("Non è ancora partito niente.")).toBeInTheDocument();
+    expect(screen.queryByText(/Sono bozze/)).not.toBeInTheDocument();
+  });
+
   it("tutto inviato: «Fine» chiude il giro e pulisce il lavoro salvato", async () => {
     for (const d of server.drafts) d.status = "inviato";
     await openReview();
@@ -425,6 +432,20 @@ describe("Percorso «Prepara gli ordini»", () => {
     await title("Per quali giorni?");
     expect(loadDraft(1)).toMatchObject({ excluded: [], orders: [] });
     expect(localStorage.getItem(draftKey(2))).toBeNull(); // per struttura
+  });
+
+  it("giro già finito (anche dall'elenco) o bozze cancellate: non si offre di riprenderlo", async () => {
+    server.orders = structuredClone(server.drafts);
+    for (const o of server.orders) o.status = "inviato";
+    saveDraft(1, saved({ step: 4, orders: [50, 51] }));
+    const first = renderWizard();
+    await title("Per quali giorni?");
+    expect(loadDraft(1)?.orders ?? []).toEqual([]);
+    first.unmount();
+    server.orders = [];
+    saveDraft(1, saved({ step: 4, orders: [50, 51] }));
+    renderWizard();
+    await title("Per quali giorni?");
   });
 
   it("da Pianifica (?dal=&al=) si parte dalla lista di quei giorni", async () => {

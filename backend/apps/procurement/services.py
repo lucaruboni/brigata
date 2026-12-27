@@ -10,7 +10,7 @@ from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.renderers import JSONRenderer
 
 from apps.core.exceptions import ConflictError
@@ -158,7 +158,7 @@ def transition_orders(
         o.pk: o for o in Order.objects.select_for_update().filter(structure_id=structure_id, pk__in=ids).order_by("pk")
     }
     if len(orders) != len(ids):
-        raise ValidationError({"orders": ["Uno degli ordini non esiste più: ricarica la pagina."]})
+        raise NotFound("Uno degli ordini non esiste più: ricarica la pagina.")
     if len({o.supplier_id for o in orders.values()}) > 1:
         raise ValidationError({"orders": ["Gli ordini devono essere dello stesso fornitore."]})
     if any(orders[pk].row_version != versions[pk] for pk in ids):

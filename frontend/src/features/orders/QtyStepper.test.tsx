@@ -108,11 +108,13 @@ describe("Righe d'ordine: − e +", () => {
   const fetchMock = vi.fn();
   let current: Order;
   let patches: { url: string; body: { packs: string } }[];
+  let transitions: { to: string; orders: { id: number; row_version: number }[] }[];
   /** Se impostata, le risposte ai PATCH restano in attesa finché non si chiama il resolver. */
   let hold: (() => void)[] | null;
   beforeEach(() => {
     current = structuredClone(order) as unknown as Order;
     patches = [];
+    transitions = [];
     hold = null;
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
@@ -126,8 +128,16 @@ describe("Righe d'ordine: − e +", () => {
         const line = current.lines.find((l) => l.id === lineId)!;
         if (hold) await new Promise<void>((resolve) => hold!.push(resolve));
         line.packs = Number(body.packs).toFixed(3);
+        current.row_version += 1;
         return json(line);
       }
+      if (path.endsWith("/orders/")) return json([current]);
+      if (path.endsWith("/orders/transition/")) {
+        transitions.push(JSON.parse(String(init!.body)));
+        current = { ...current, status: "confermato", row_version: current.row_version + 1 };
+        return json({ orders: [current], skipped: [] });
+      }
+      if (path.endsWith("/orders/message/")) return json({ text: "Buongiorno", supplier: 1 });
       if (path.endsWith("/products/"))
         // Prezzemolo (prodotto 8): si compra a multipli di 2
         return json([{ id: 8, order_multiple: "2.000", active: true, name: "Prezzemolo" }]);
@@ -184,6 +194,29 @@ describe("Righe d'ordine: − e +", () => {
     hold.shift()!();
     await waitFor(() => expect(screen.getByLabelText("Confezioni di Carote")).toHaveValue("4"));
     expect(patches).toHaveLength(2);
+  });
+
+  it("«+» e subito «Conferma e invia»: si conferma la quantità sullo schermo, non quella di prima", async () => {
+    renderOrder();
+    await userEvent.click(await screen.findByRole("button", { name: "Aumenta Carote" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Conferma e invia/ }));
+    await waitFor(() => expect(transitions).toHaveLength(1));
+    expect(patches.map((p) => p.body)).toEqual([{ packs: "2" }]);
+    expect(transitions[0]).toMatchObject({
+      to: "confermato",
+      orders: [{ id: 1, row_version: (order as { row_version: number }).row_version + 1 }],
+    });
+  });
+
+  it("note non salvate: «Conferma e invia» si ferma e dice cosa fare", async () => {
+    renderOrder();
+    const head = await screen.findByRole("form", { name: "Date e note della bozza" });
+    await userEvent.type(within(head).getByLabelText("Note"), "dopo le 9");
+    await userEvent.click(screen.getByRole("button", { name: /^Conferma e invia/ }));
+    expect(
+      await within(await screen.findByRole("dialog")).findByText(/Prima salva o annulla/),
+    ).toBeInTheDocument();
+    expect(transitions).toHaveLength(0);
   });
 
   it("arrivare a 0 non cancella la riga: resta a 0, con «Togli» esplicito", async () => {
