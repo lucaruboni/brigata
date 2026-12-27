@@ -103,21 +103,37 @@ finché non la sistemi: l'app non inventa conversioni.
 
 ## 8. Ordini
 
-**Prepara gli ordini** (in Ordini, anche da telefono) ti guida in cinque passi: periodo, **lista di cosa comprare**
-(senza fornitori, da copiare in un messaggio per chiedere le offerte), **da chi compri** (per ogni voce scegli tu fra i
-fornitori che hanno il prodotto, oppure «compro fuori»), riepilogo per fornitore e bozze create. Le scelte valgono per quel
-giro, salvo «Ricorda queste scelte come preferite»; se esci a metà puoi riprendere.
+**Prepara gli ordini** (in Ordini, pensato per il telefono) ti porta dal menu al messaggio per il fornitore in quattro
+passi. Se esci a metà, la volta dopo trovi **Riprendi**.
 
-1. In **Ordini** premi **Prepara gli ordini** (o, più in fretta, **Genera ordini** da Pianifica): nascono delle
-   **bozze**, una per fornitore e data di consegna.
-2. Controlla e correggi le quantità: le tue modifiche sono ricordate anche se rigeneri. Puoi aggiungere righe a mano
-   (anche materiali di consumo come pellicola o guanti).
-3. **Conferma**: l'ordine diventa definitivo e l'app ne salva una **fotografia**. Se poi cambi ricette o coperti,
-   l'ordine confermato non cambia; il pulsante **Differenze** ti mostra cosa sarebbe diverso adesso.
-4. **Invio manuale**: usa "Copia testo" (per email o WhatsApp), l'esportazione CSV oppure la stampa/PDF.
-   Poi segna l'ordine come **inviato**. Brigata non manda nulla da sola.
-5. **Ricezione**: quando arriva la merce, apri l'ordine e scrivi le confezioni ricevute. Anche solo una parte:
-   l'ordine diventa "ricevuto parziale". La merce ricevuta entra nelle scorte e non viene contata due volte.
+1. **Per quali giorni?** Un tocco: prossimi 3 giorni, oggi, settimana prossima o altri giorni.
+2. **Cosa comprare**: la spesa senza fornitori. Se una cosa c'è già, tocca **Non serve** (o scorri la riga a sinistra).
+   In alto l'app dice cosa manca: servizi senza coperti, piatti senza ingredienti, prodotti senza fornitore. In fondo
+   puoi copiare la lista e chiedere le offerte.
+3. **Da chi compro**: ogni voce mostra il fornitore e il prezzo. Se un altro costa meno c'è scritto, e **Prendi** lo
+   sceglie; tocca la riga per vedere tutti i prodotti. «Tutti da…» sposta un'intera categoria, **Non lo ordino** è per ciò
+   che compri altrove. Le scelte valgono per questo giro, salvo «Ricorda queste scelte per la prossima volta».
+4. **Controlla e invia**: un fornitore per volta, con **−** e **+** per correggere e **Togli** (o scorri) per una riga.
+   **Conferma e invia** prepara il messaggio:
+   - **Apri WhatsApp** apre la chat del fornitore con l'ordine già scritto: devi solo premere invia;
+   - **Manda il PDF** apre la condivisione del telefono con il PDF dell'ordine (da computer il PDF si scarica).
+
+   Se il numero manca, lo scrivi lì una volta (o lo prendi dalla rubrica, dove il telefono lo permette) e resta nella
+   scheda del fornitore. Quando torni, Brigata chiede «Hai inviato l'ordine?»: solo il tuo **Sì, inviato** lo segna.
+
+WhatsApp non permette di allegare un file al messaggio già scritto: per mandare anche il PDF servono due tocchi, prima
+uno e poi l'altro.
+
+**Da sapere sugli ordini**
+
+- Nascono come **bozze**, una per fornitore e data di consegna. Le quantità corrette a mano restano anche se rifai il
+  calcolo; se i menu non le chiedono più, l'app te lo dice.
+- Nel dettaglio dell'ordine puoi aggiungere righe a mano (anche pellicola o guanti) e note per il fornitore.
+- **Confermando**, l'app salva una **fotografia** dell'ordine: se poi cambi ricette o coperti l'ordine non cambia, e
+  **Differenze** mostra cosa sarebbe diverso adesso.
+- Ci sono anche il testo da copiare, l'esportazione CSV e la stampa. Brigata non manda nulla da sola.
+- **Ricezione**: quando arriva la merce, apri l'ordine e scrivi le confezioni ricevute. Anche solo una parte:
+  l'ordine diventa "ricevuto parziale". La merce ricevuta entra nelle scorte e non viene contata due volte.
 
 Una **bozza** non conta come merce in arrivo: solo gli ordini confermati o inviati riducono il fabbisogno.
 

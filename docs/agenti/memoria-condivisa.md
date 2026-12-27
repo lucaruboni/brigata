@@ -82,8 +82,16 @@ cancellare build e worktree finiti.
 - Menu del giorno stampato per gli ospiti: solo nomi dei piatti, `Recipe.menu_marks` scritti dallo chef e testi della
   struttura (`menu_title`, `menu_alternatives_title`, `menu_footer`). Mai prezzi, quantità, ospiti né allergeni/diete
   calcolati dall'app. Massimo 31 giorni per richiesta; PDF con ambito di throttling `heavy`.
-- Ordine guidato («Prepara gli ordini», `/s/:sid/ordini/prepara`): lista della spesa senza fornitori
-  (`GET plan/shopping-list/`, quantità = stessa base del motore, §4-bis di `calcolo-fabbisogni.md`), scelte di prodotto
-  ed esclusioni «per questo giro» (`choices`, `exclude`, `remember_choices` su `generate-orders/`; anteprima senza
-  scrittura in `POST plan/preview/`). Nessuna scelta automatica del «più conveniente»: decide lo chef. Le quantità delle
-  bozze si ritoccano nel dettaglio ordine, dopo la creazione (non nel riepilogo del wizard).
+- Ordine guidato («Prepara gli ordini», `/s/:sid/ordini/prepara`, 4 passi): giorni, lista senza fornitori
+  (`GET plan/shopping-list/`, stessa base del motore, §4-bis di `calcolo-fabbisogni.md`), da chi comprare, controllo e
+  invio. Entrando nel passo 4 le bozze si creano da sole (`generate-orders/` con ogni voce attiva esplicita in `choices`)
+  e si correggono lì. Il più conveniente è solo proposto («Prendi»), mai scelto dall'app; mai un altro fornitore in
+  silenzio. La bozza del percorso è in `localStorage` (`brigata.ordine-guidato.<sid>`, versione 2).
+- Invio al fornitore: un solo foglio (`orders/SendSheet.tsx`, aperto con `useSendSheet`) in Ordini, dettaglio, PDF e
+  percorso guidato. All'apertura conferma le bozze (`orders/transition/`, in blocco, dopo `prepare` che attende i
+  salvataggi e controlla che le quantità siano quelle sullo schermo). `wa.me` porta solo testo; il PDF passa da
+  `navigator.share` dentro un tocco. «Inviato» si segna solo dopo «Sì, inviato»; la domanda resta in `localStorage`
+  perché il telefono può ricaricare la pagina mentre si è in WhatsApp.
+- Quantità e confezioni scritte in un solo modo: `line_quantity` (backend, `exports.py`) e `lib/packs.ts` (frontend).
+- Provare i percorsi anche con un listino vero (decine di prodotti per ingrediente), non solo con i dati demo: la prima
+  versione di «Da chi compro» era giusta nei test e lunga dieci schermate con i dati dell'albergo.
