@@ -103,7 +103,13 @@ finché non la sistemi: l'app non inventa conversioni.
 
 ## 8. Ordini
 
-1. In **Ordini** premi **Genera ordini** per il periodo: nascono delle **bozze**, una per fornitore e data di consegna.
+**Prepara gli ordini** (in Ordini, anche da telefono) ti guida in cinque passi: periodo, **lista di cosa comprare**
+(senza fornitori, da copiare in un messaggio per chiedere le offerte), **da chi compri** (per ogni voce scegli tu fra i
+fornitori che hanno il prodotto, oppure «compro fuori»), riepilogo per fornitore e bozze create. Le scelte valgono per quel
+giro, salvo «Ricorda queste scelte come preferite»; se esci a metà puoi riprendere.
+
+1. In **Ordini** premi **Prepara gli ordini** (o, più in fretta, **Genera ordini** da Pianifica): nascono delle
+   **bozze**, una per fornitore e data di consegna.
 2. Controlla e correggi le quantità: le tue modifiche sono ricordate anche se rigeneri. Puoi aggiungere righe a mano
    (anche materiali di consumo come pellicola o guanti).
 3. **Conferma**: l'ordine diventa definitivo e l'app ne salva una **fotografia**. Se poi cambi ricette o coperti,

@@ -570,7 +570,15 @@ export interface PlanItem {
   ingredient_id: number;
   ingredient_name: string;
   unit: string;
-  product: { id: number; display_name: string; supplier_id: number; supplier_name: string } | null;
+  product: {
+    id: number;
+    display_name: string;
+    supplier_id: number;
+    supplier_name: string;
+    purchase_unit_label?: string;
+    pack_size?: Dec;
+    pack_unit?: string;
+  } | null;
   net_before_margin: Dec;
   net: Dec;
   gross: Dec;
@@ -674,6 +682,72 @@ export interface OrderDiff {
     status: "uguale" | "in_aumento" | "in_diminuzione";
   }[];
 }
+/** Corpo di `generate-orders/` e `preview/` (wizard «Prepara gli ordini»): scelte «per questo giro». */
+export interface GenerateOrdersBody {
+  date_from: string;
+  date_to: string;
+  supplier?: number;
+  choices?: { ingredient: number; product: number }[];
+  exclude?: number[];
+  remember_choices?: boolean;
+}
+
+// ---- Lista della spesa (senza fornitori) ----
+export interface ShoppingCandidate {
+  product_id: number;
+  supplier_id: number;
+  supplier_name: string;
+  display_name: string;
+  pack_size: Dec;
+  pack_unit: Unit;
+  usable_pack_size: Dec | null;
+  purchase_unit_label: string;
+  price: Dec | null;
+  price_basis: PriceBasis;
+  price_date: string | null;
+  preferred: boolean;
+  unit_compatible: boolean;
+  packs: Dec | null;
+  order_quantity: Dec | null;
+  quantity_unit: string;
+  excess: Dec | null;
+  /** `null` = non calcolabile (mai 0). */
+  estimated_cost: Dec | null;
+  next_delivery?: { date: string; send_date: string };
+  warnings: { code: string; message: string }[];
+}
+export interface ShoppingItem {
+  ingredient_id: number;
+  ingredient_name: string;
+  category: string;
+  unit: string;
+  to_buy: Dec;
+  gross: Dec;
+  stock: { known: boolean; quantity: Dec | null; counted_at: string | null };
+  arrivals: Dec | null;
+  dishes: { recipe_name: string; dates: string[] }[];
+  candidates: ShoppingCandidate[];
+}
+export interface ShoppingNotOrderable {
+  ingredient_id: number;
+  ingredient_name: string;
+  category: string;
+  unit: string | null;
+  to_buy: Dec | null;
+  code: "no_product" | "incompatible_units";
+  reason: string;
+}
+export interface ShoppingList {
+  date_from: string;
+  date_to: string;
+  generated_at: string;
+  coverage: { services: number; without_covers: number; without_dishes: number };
+  covered_count: number;
+  items: ShoppingItem[];
+  not_orderable: ShoppingNotOrderable[];
+  warnings: (string | PlanWarning)[];
+}
+
 export interface GenerateOrdersResult {
   orders: Order[];
   created: number;

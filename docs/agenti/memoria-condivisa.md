@@ -82,3 +82,8 @@ cancellare build e worktree finiti.
 - Menu del giorno stampato per gli ospiti: solo nomi dei piatti, `Recipe.menu_marks` scritti dallo chef e testi della
   struttura (`menu_title`, `menu_alternatives_title`, `menu_footer`). Mai prezzi, quantità, ospiti né allergeni/diete
   calcolati dall'app. Massimo 31 giorni per richiesta; PDF con ambito di throttling `heavy`.
+- Ordine guidato («Prepara gli ordini», `/s/:sid/ordini/prepara`): lista della spesa senza fornitori
+  (`GET plan/shopping-list/`, quantità = stessa base del motore, §4-bis di `calcolo-fabbisogni.md`), scelte di prodotto
+  ed esclusioni «per questo giro» (`choices`, `exclude`, `remember_choices` su `generate-orders/`; anteprima senza
+  scrittura in `POST plan/preview/`). Nessuna scelta automatica del «più conveniente»: decide lo chef. Le quantità delle
+  bozze si ritoccano nel dettaglio ordine, dopo la creazione (non nel riepilogo del wizard).

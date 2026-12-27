@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from django.db import transaction
 from django.db.models import Prefetch, Sum
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from apps.catalog.models import Ingredient, Product, Supplier
 from apps.core.models import SERVICE_HOUR, Structure
@@ -95,7 +96,11 @@ def _service_in(service: Service, structure: Structure) -> ServiceIn:
     )
 
 
-def _select_product(ingredient: Ingredient) -> tuple[Product | None, str]:
+def _select_product(ingredient: Ingredient, chosen_id: int | None = None) -> tuple[Product | None, str]:
+    if chosen_id is not None:  # scelta «per questo giro»: già validata da validate_product_choices
+        chosen = next((p for p in ingredient.products.all() if p.id == chosen_id), None)
+        if chosen is not None:
+            return chosen, ""
     active = [p for p in ingredient.products.all() if p.active and p.supplier.active]
     pref = ingredient.preferred_product
     if pref is not None and pref.active and pref.ingredient_id == ingredient.id and pref.supplier.active:
@@ -161,6 +166,33 @@ def _product_in(p: Product) -> ProductIn:
     )
 
 
+def validate_product_choices(structure: Structure, choices: dict[int, int]) -> None:
+    """Le scelte «per questo giro» devono essere valide: mai una sostituzione silenziosa (errore 400)."""
+    if not choices:
+        return
+    products = {
+        p.id: p
+        for p in Product.objects.filter(structure=structure, id__in=set(choices.values())).select_related("supplier")
+    }
+    ingredient_ids = set(
+        Ingredient.objects.filter(structure=structure, id__in=choices.keys()).values_list("id", flat=True)
+    )
+    for ingredient_id, product_id in choices.items():
+        product = products.get(product_id)
+        if ingredient_id not in ingredient_ids:
+            raise ValidationError({"choices": f"Ingrediente {ingredient_id} inesistente."})
+        if product is None:
+            raise ValidationError({"choices": f"Prodotto {product_id} inesistente."})
+        if product.ingredient_id != ingredient_id:
+            raise ValidationError(
+                {"choices": f"Il prodotto {product_id} non appartiene all'ingrediente {ingredient_id}."}
+            )
+        if not product.active:
+            raise ValidationError({"choices": f"Il prodotto «{product.display_name()}» non è attivo."})
+        if not product.supplier.active:
+            raise ValidationError({"choices": f"Il fornitore di «{product.display_name()}» non è attivo."})
+
+
 def build_plan_input(
     structure: Structure,
     date_from: date,
@@ -168,7 +200,18 @@ def build_plan_input(
     supplier_id: int | None = None,
     now: datetime | None = None,
     exclude_order_id: int | None = None,
+    product_choices: dict[int, int] | None = None,
+    excluded_ingredients: set[int] | None = None,
 ) -> PlanInput:
+    """Costruisce l'input del motore.
+
+    `product_choices` (ingrediente → prodotto) sostituisce il preferito solo per questo calcolo;
+    `excluded_ingredients` toglie del tutto gli ingredienti dal calcolo (acquistati altrove / già disponibili).
+    Senza parametri il risultato è identico a prima.
+    """
+    choices = product_choices or {}
+    excluded = excluded_ingredients or set()
+    validate_product_choices(structure, choices)
     tz = structure_tz(structure)
     now_local = (now or timezone.now()).astimezone(tz)
     oldest_allowed = date_from - timedelta(days=STOCK_MAX_AGE_DAYS)
@@ -233,7 +276,9 @@ def build_plan_input(
         .prefetch_related(Prefetch("products", queryset=Product.objects.select_related("supplier")))
     )
     for ing in ing_qs:
-        product, issue = _select_product(ing)
+        if ing.id in excluded:
+            continue
+        product, issue = _select_product(ing, choices.get(ing.id))
         ingredients[ing.id] = IngredientIn(
             ingredient_id=ing.id,
             name=ing.name,
@@ -691,13 +736,29 @@ def _line_detail(item: ItemResult, slot: Slot) -> dict[str, Any]:
 
 @transaction.atomic
 def generate_orders(
-    structure: Structure, date_from: date, date_to: date, supplier_id: int | None, user: Any
+    structure: Structure,
+    date_from: date,
+    date_to: date,
+    supplier_id: int | None,
+    user: Any,
+    product_choices: dict[int, int] | None = None,
+    excluded_ingredients: set[int] | None = None,
 ) -> dict[str, Any]:
-    """Crea/aggiorna le BOZZE per (fornitore, data di consegna). Non tocca mai ordini non in bozza."""
+    """Crea/aggiorna le BOZZE per (fornitore, data di consegna). Non tocca mai ordini non in bozza.
+
+    Con `product_choices`/`excluded_ingredients` (vedi `build_plan_input`) le righe **calcolate** degli
+    ingredienti interessati, rimaste nelle bozze di un altro fornitore per consegne del periodo, vengono tolte.
+    """
     # Serializza le generazioni concorrenti della stessa struttura (due schede o due utenti):
     # senza blocco entrambe vedrebbero "nessuna bozza" e ne creerebbero due.
     Structure.objects.select_for_update().filter(pk=structure.pk).values_list("pk", flat=True).first()
-    result = compute_plan(build_plan_input(structure, date_from, date_to, supplier_id))
+    choices = product_choices or {}
+    excluded = excluded_ingredients or set()
+    result = compute_plan(
+        build_plan_input(
+            structure, date_from, date_to, supplier_id, product_choices=choices, excluded_ingredients=excluded
+        )
+    )
     groups: dict[tuple[int, date], list[tuple[ItemResult, Slot]]] = defaultdict(list)
     for item in result.items:
         if not item.orderable or item.product is None:
@@ -708,6 +769,7 @@ def generate_orders(
 
     created, updated = 0, 0
     orders: list[Order] = []
+    kept_line_ids: set[int] = set()
     for (sup_id, delivery), entries in sorted(groups.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         dates = [d for _item, slot in entries for d, _t in slot.services]
         send_date = entries[0][1].send_date
@@ -748,7 +810,7 @@ def generate_orders(
             detail = _line_detail(item, slot)
             line = existing.get(pid)
             if line is None:
-                OrderLine.objects.create(
+                line = OrderLine.objects.create(
                     order=order,
                     product=product,
                     ingredient_id=item.ingredient_id,
@@ -764,6 +826,7 @@ def generate_orders(
                     calc_detail=detail,
                     sort=sort,
                 )
+                kept_line_ids.add(line.id)
             else:
                 line.calculated_packs = slot.packs
                 if not line.manual_override:
@@ -777,6 +840,7 @@ def generate_orders(
                 line.purchase_unit_label = product.purchase_unit_label
                 line.sort = sort
                 line.save()
+                kept_line_ids.add(line.id)
         for pid, line in existing.items():  # type: ignore[assignment]
             if pid in seen:
                 continue
@@ -786,7 +850,41 @@ def generate_orders(
             else:
                 line.delete()
         orders.append(order)
+    _drop_stale_calculated_lines(structure, date_from, date_to, set(choices) | excluded, kept_line_ids)
     return {"orders": orders, "created": created, "updated": updated}
+
+
+def _drop_stale_calculated_lines(
+    structure: Structure, date_from: date, date_to: date, ingredient_ids: set[int], kept_line_ids: set[int]
+) -> None:
+    """Toglie le righe calcolate degli ingredienti con scelta/esclusione dalle bozze che coprono il periodo.
+
+    Riguarda le bozze generate dal piano con periodo coperto interamente dentro [date_from, date_to].
+    Le righe aggiornate in questo giro, quelle manuali e quelle con quantità modificata a mano restano.
+    Una bozza generata che resta senza righe viene eliminata.
+    """
+    if not ingredient_ids:
+        return
+    drafts = Order.objects.filter(
+        structure=structure,
+        status=OrderStatus.BOZZA,
+        generated=True,
+        # Solo bozze interamente dentro il periodo rigenerato: una bozza che copre anche giorni fuori dal periodo
+        # ha righe che servono a quei giorni, e questo giro non le ricalcola.
+        covers_from__gte=date_from,
+        covers_to__lte=date_to,
+    )
+    stale = OrderLine.objects.filter(
+        order__in=drafts, ingredient_id__in=ingredient_ids, is_manual_line=False, manual_override=False
+    ).exclude(id__in=kept_line_ids)
+    touched = set(stale.values_list("order_id", flat=True))
+    stale.delete()
+    for order in Order.objects.filter(pk__in=touched, generated=True):
+        if not order.lines.exists():
+            order.delete()
+        else:
+            order.row_version += 1
+            order.save()
 
 
 def order_diff(order: Order) -> dict[str, Any]:
