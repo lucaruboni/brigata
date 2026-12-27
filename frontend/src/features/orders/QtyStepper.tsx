@@ -174,6 +174,8 @@ export function useQtySaver({
     const parsed = parseDecimal(textRef.current);
     const typedDirty = parsed !== null && !same(parsed, before) && !same(parsed, serverValue);
     if (idle && !typedDirty) put(decimalToInput(serverValue ?? ""));
+    // il server ha già il valore scritto (es. un «Riprova» fatto da fuori): l'errore di prima non vale più
+    if (idle && !typedDirty) setError(null);
   }, [serverValue, put]);
 
   // chiudendo la pagina con un salvataggio in attesa, lo si esegue subito

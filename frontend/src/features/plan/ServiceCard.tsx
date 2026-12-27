@@ -68,6 +68,8 @@ interface Props {
   defaultMode: PlanningMode;
   /** Opzioni buffet della struttura (campi in più nei piatti a buffet). */
   buffet?: BuffetOptions;
+  /** Nel giorno c'è almeno un piatto (di un servizio qualsiasi): «Menu da stampare» ha qualcosa da stampare. */
+  dayHasDishes?: boolean;
 }
 
 function useRefresh(sid: number) {
@@ -80,28 +82,11 @@ function useRefresh(sid: number) {
 
 export function ServiceCard(p: Props) {
   const { sid, date, serviceType, service, canWrite } = p;
-  const { save } = useSave();
   const refresh = useRefresh(sid);
   const [dialog, setDialog] = useState<"actions" | "dup" | "dupday" | "apply" | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
 
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    const settle = (r: SaveResult<unknown>) => {
-      setBusy(false);
-      if (r.ok) refresh();
-      else setError(r.error);
-    };
-    settle(
-      await save(
-        () => api.create(sid, { date, service_type: serviceType, planning_mode: p.defaultMode }),
-        settle,
-      ),
-    );
-  };
-
+  const wizardUrl = `/s/${sid}/pianifica/servizio?data=${date}&servizio=${serviceType}`;
+  const menuUrl = `/s/${sid}/pianifica/menu?dal=${date}&al=${date}&servizio=${serviceType}`;
   const label = SERVICE_LABEL[serviceType];
   const title = `${label} — ${formatDateLong(date)}`;
   const heading = (
@@ -118,21 +103,14 @@ export function ServiceCard(p: Props) {
         </header>
         <div className="pl-group pl-empty-card">
           <p className="pl-empty">Per questo servizio non c'è ancora nulla.</p>
-          <FormError error={error} />
           <div className="pl-actions">
             {canWrite && (
-              <Link
-                className="btn btn-primary btn-lg"
-                to={`/s/${sid}/pianifica/servizio?data=${date}&servizio=${serviceType}`}
-              >
+              <Link className="btn btn-primary btn-lg" to={wizardUrl}>
                 Pianifica il servizio
               </Link>
             )}
-            <Button size="lg" busy={busy} disabled={!canWrite} onClick={() => void create()}>
-              Crea il servizio
-            </Button>
             <Button size="lg" disabled={!canWrite} onClick={() => setDialog("apply")}>
-              Applica il ciclo…
+              Applica il ciclo a più giorni…
             </Button>
           </div>
           {!canWrite && (
@@ -192,6 +170,17 @@ export function ServiceCard(p: Props) {
         />
       </header>
 
+      <div className="pl-actions pl-entry">
+        <Link className="btn btn-primary btn-lg" to={wizardUrl}>
+          Pianifica il servizio
+        </Link>
+        {(p.dayHasDishes ?? service.dishes.length > 0) && (
+          <Link className="btn btn-secondary btn-lg" to={menuUrl}>
+            Menu da stampare
+          </Link>
+        )}
+      </div>
+
       <ServiceSettings
         key={`${service.id}-${service.row_version}`}
         sid={sid}
@@ -200,19 +189,13 @@ export function ServiceCard(p: Props) {
         onSaved={refresh}
       />
       <WarningList warnings={p.planService?.warnings} />
-      <div className="pl-actions">
-        <Link
-          className="btn btn-secondary btn-sm"
-          to={`/s/${sid}/pianifica/menu?dal=${date}&al=${date}`}
-        >
-          Menu da stampare
-        </Link>
-        {buffet.buffet_trays && hasBuffet && (
+      {buffet.buffet_trays && hasBuffet && (
+        <div className="pl-actions">
           <Link className="btn btn-secondary btn-sm" to={`/s/${sid}/pianifica/buffet?data=${date}`}>
             Produzione buffet
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       {byCourse.length === 0 && (
         <p className="pl-empty">Nessun piatto: aggiungine uno qui sotto.</p>

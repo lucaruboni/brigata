@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { isoDate, openPlanView, openSupplier, registerViaUi, selectOption } from "./helpers";
+import { Api, isoDate, openPlanView, openSupplier, registerViaUi, selectOption } from "./helpers";
 
 /**
  * Percorso principale (criterio di successo del prodotto), tutto dalla UI:
@@ -102,9 +102,10 @@ test("percorso principale: dalla registrazione alla conferma dell'ordine", async
 
   // ---- 4. menu: servizio con 40 coperti tra 10 giorni ----
   const day = isoDate(10);
-  await page.getByLabel("Vai alla data").fill(day);
-  await page.getByRole("tab", { name: "Cena" }).click();
-  await page.getByRole("button", { name: "Crea il servizio" }).click();
+  // il servizio nasce con i coperti abituali (40): la scheda di Pianifica non ha più «Crea il servizio»,
+  // l'ingresso dalla UI è il percorso guidato (coperto da wizard-servizio.spec.ts)
+  await new Api(page).post(`/api/s/${sid}/services/`, { date: day, service_type: "cena" });
+  await page.goto(`/s/${sid}/pianifica?data=${day}&servizio=cena`);
   await expect(page.getByLabel("Coperti", { exact: true })).toBeVisible();
   // i coperti abituali dell'onboarding (40) sono già proposti; il cuoco li cambia a 38 e poi li riporta a 40
   const covers = page.getByLabel("Coperti", { exact: true });

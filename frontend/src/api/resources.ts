@@ -244,14 +244,22 @@ export const services = {
       course: T.Course;
       recipe: number;
       serving: T.Serving;
+      recipe_version?: number;
       share_percent?: string | null;
       confirmed_portions?: number | null;
       min_portions?: number | null;
       station?: string;
+      notes?: string;
+      sort?: number;
     },
   ) => api.post<T.ServiceDish>(S(sid, `services/${id}/dishes/`), b),
-  updateDish: (sid: number, id: number, dishId: number, b: Partial<T.ServiceDish>) =>
-    api.patch<T.ServiceDish>(S(sid, `services/${id}/dishes/${dishId}/`), b),
+  /** `recipe` cambia piatto in una sola chiamata (posizione, percentuale, modo e porzioni restano). */
+  updateDish: (
+    sid: number,
+    id: number,
+    dishId: number,
+    b: Partial<Omit<T.ServiceDish, "recipe">> & { recipe?: number },
+  ) => api.patch<T.ServiceDish>(S(sid, `services/${id}/dishes/${dishId}/`), b),
   removeDish: (sid: number, id: number, dishId: number) =>
     api.delete(S(sid, `services/${id}/dishes/${dishId}/`)),
   putCourses: (sid: number, id: number, b: T.ServiceCourse[]) =>

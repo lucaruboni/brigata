@@ -6,25 +6,16 @@ import { Download, Printer } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { plan as planApi } from "../../api/resources";
-import type { MenuDish } from "../../api/types";
 import { BackLink, Banner, Button, ErrorBox, PageHeader, Spinner } from "../../components/ui";
 import { useToast } from "../../components/Toast";
 import { useStructure } from "../../hooks/auth";
 import { keys } from "../../hooks/queries";
 import { addDays, diffDays, isISODate } from "../../lib/dates";
 import { browserDownload, fetchPdf } from "../../lib/orderPdf";
+import { MenuSheets, UnsupportedChars } from "./MenuSheets";
 
 /** Massimo di giorni per una stampa (stesso limite del server). */
 export const MENU_MAX_DAYS = 31;
-
-function Dish({ dish }: { dish: MenuDish }) {
-  return (
-    <p className="mn-dish">
-      {dish.name}
-      {dish.marks ? <span className="mn-marks"> {dish.marks}</span> : null}
-    </p>
-  );
-}
 
 export function MenuPrintPage() {
   const { sid } = useStructure();
@@ -44,7 +35,12 @@ export function MenuPrintPage() {
     retry: false,
   });
   const url = valid ? planApi.menuPdfUrl(sid, dal, al, servizi) : "";
-  const back = new URLSearchParams(valid ? { data: dal } : {});
+  // «‹ Pianifica» riporta alla data e al servizio da cui si è partiti
+  const svcBack = sp.get("servizio");
+  const back = new URLSearchParams({
+    ...(valid ? { data: dal } : {}),
+    ...(svcBack ? { servizio: svcBack } : {}),
+  });
 
   return (
     <div className="page menu-page">
@@ -73,49 +69,8 @@ export function MenuPrintPage() {
           {menu.data.days.length === 0 && (
             <Banner tone="info">Nessun servizio con dei piatti nel periodo.</Banner>
           )}
-          <div className="menu-sheets">
-            {menu.data.days.map((day) => (
-              <article key={day.date} className="menu-sheet" aria-label={day.date_long}>
-                <h2 className="mn-title">{menu.data.title}</h2>
-                <p className="mn-date">{day.date_long}</p>
-                {day.services.map((svc) => {
-                  const blocks: { key: string; heading?: string; dishes: MenuDish[] }[] = [];
-                  if (svc.buffet.length)
-                    blocks.push({
-                      key: "buffet",
-                      heading: menu.data.buffet_title,
-                      dishes: svc.buffet,
-                    });
-                  for (const c of svc.courses) blocks.push({ key: c.course, dishes: c.dishes });
-                  if (svc.alternatives.length)
-                    blocks.push({
-                      key: "altro",
-                      heading: menu.data.alternatives_title,
-                      dishes: svc.alternatives,
-                    });
-                  return (
-                    <section key={svc.service_type} className="mn-service" aria-label={svc.label}>
-                      <h3 className="mn-svc">{svc.label}</h3>
-                      {blocks.map((b, i) => (
-                        <div key={b.key} className="mn-block">
-                          {i > 0 && (
-                            <p className="mn-sep" aria-hidden="true">
-                              ***
-                            </p>
-                          )}
-                          {b.heading && <h4 className="mn-heading">{b.heading}</h4>}
-                          {b.dishes.map((d, j) => (
-                            <Dish key={j} dish={d} />
-                          ))}
-                        </div>
-                      ))}
-                    </section>
-                  );
-                })}
-                {menu.data.footer && <p className="mn-footer">{menu.data.footer}</p>}
-              </article>
-            ))}
-          </div>
+          <UnsupportedChars menu={menu.data} />
+          <MenuSheets menu={menu.data} />
           <div className="pdf-actions no-print">
             <Button
               variant="primary"

@@ -305,12 +305,19 @@ class ServiceViewSet(BaseViewSet):
         serializer.is_valid(raise_exception=True)
         target_type = serializer.validated_data.get("service_type") or source.service_type
         to_date = serializer.validated_data["to_date"]
-        if Service.objects.filter(structure=self.structure, date=to_date, service_type=target_type).exists():
+        target = Service.objects.filter(structure=self.structure, date=to_date, service_type=target_type).first()
+        if target is not None and target.dishes.exists():
             raise ValidationError({"detail": "Esiste già un servizio di questo tipo nella data di destinazione."})
+        if target is not None and target.pk == source.pk:
+            raise ValidationError({"detail": "Il servizio di origine e quello di destinazione sono lo stesso."})
         with transaction.atomic():
-            copy = copy_service(source, to_date, target_type, structure=self.structure)
+            # Destinazione già presente ma senza piatti: la si riempie (200); altrimenti si crea (201).
+            copy = copy_service(source, to_date, target_type, structure=self.structure, into=target)
             self.audit("duplicate", copy, f"Servizio duplicato dal {source.date:%d/%m/%Y} al {to_date:%d/%m/%Y}")
-        return Response(self.get_serializer(self.get_queryset().get(pk=copy.pk)).data, status=status.HTTP_201_CREATED)
+        return Response(
+            self.get_serializer(self.get_queryset().get(pk=copy.pk)).data,
+            status=status.HTTP_200_OK if target is not None else status.HTTP_201_CREATED,
+        )
 
     @extend_schema(request=DuplicateDaySerializer, responses={201: ServiceSerializer(many=True)})
     @action(detail=False, methods=["post"], url_path="duplicate-day")
@@ -323,12 +330,14 @@ class ServiceViewSet(BaseViewSet):
         sources = list(self.get_queryset().filter(date=from_date))
         if not sources:
             raise ValidationError({"detail": "Nel giorno di origine non ci sono servizi da duplicare."})
-        clashes = Service.objects.filter(structure=self.structure, date=to_date).values_list("service_type", flat=True)
-        taken = sorted(set(clashes) & {s.service_type for s in sources})
+        present = {s.service_type: s for s in Service.objects.filter(structure=self.structure, date=to_date)}
+        taken = sorted(t for t, s in present.items() if t in {x.service_type for x in sources} and s.dishes.exists())
         if taken:
             raise ValidationError({"detail": f"Nel giorno di destinazione esistono già servizi: {', '.join(taken)}."})
         with transaction.atomic():
-            copies = [copy_service(s, to_date, structure=self.structure) for s in sources]
+            copies = [
+                copy_service(s, to_date, structure=self.structure, into=present.get(s.service_type)) for s in sources
+            ]
             self.audit("duplicate", copies[0], f"Giornata duplicata dal {from_date:%d/%m/%Y} al {to_date:%d/%m/%Y}")
         qs = self.get_queryset().filter(pk__in=[c.pk for c in copies])
         return Response(self.get_serializer(qs, many=True).data, status=status.HTTP_201_CREATED)

@@ -248,12 +248,20 @@ class ServiceDishSerializer(serializers.ModelSerializer[ServiceDish]):
             attrs["recipe_version"] = version
         else:
             self._validate_leftovers(attrs)
-            if recipe is not None and recipe.pk != self.instance.recipe_id:
-                raise serializers.ValidationError(
-                    {"recipe": ["Per cambiare ricetta elimina il piatto e aggiungine un altro."]}
-                )
+            # Cambiare piatto è una sola operazione: nuova ricetta (attiva) con la sua versione corrente (o una
+            # versione esplicita di quella ricetta); posizione, percentuale, modo di servire e porzioni confermate
+            # restano del piatto.
+            changing = recipe is not None and recipe.pk != self.instance.recipe_id
+            target = recipe if changing and recipe is not None else self.instance.recipe
+            if changing:
+                if not target.active:
+                    raise serializers.ValidationError({"recipe": ["La ricetta è disattivata."]})
+                if attrs.get("recipe_version") is None:
+                    if target.current_version is None:
+                        raise serializers.ValidationError({"recipe": ["La ricetta non ha ancora una versione."]})
+                    attrs["recipe_version"] = target.current_version
             version = attrs.get("recipe_version")
-            if version is not None and version.recipe_id != self.instance.recipe_id:
+            if version is not None and version.recipe_id != target.pk:
                 raise serializers.ValidationError({"recipe_version": ["La versione non appartiene alla ricetta."]})
         return attrs
 

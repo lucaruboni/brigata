@@ -183,6 +183,9 @@ export function PlanPage() {
                 canWrite={canWrite}
                 defaultMode={settings.data?.default_planning_mode ?? "misto"}
                 buffet={buffetOptions(settings.data)}
+                dayHasDishes={(servicesQ.data ?? []).some(
+                  (s) => s.date === date && s.dishes.length > 0,
+                )}
               />
             )}
           </section>
