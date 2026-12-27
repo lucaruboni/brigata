@@ -13,7 +13,8 @@ import type {
 } from "../../api/types";
 import { Banner, Button, ChipFilter, ErrorBox, Spinner } from "../../components/ui";
 import { keys, useOrders } from "../../hooks/queries";
-import { BatchPdfButton, OrderPrimaryAction } from "../orders/OrderSend";
+import { BatchPdfButton, SendButton } from "../orders/OrderSend";
+import { useSendSheet } from "../orders/useSendSheet";
 import { StatusBadge } from "../orders/OrdersPage";
 import { formatDateShort, todayISO } from "../../lib/dates";
 import { useIdempotentAction } from "../../lib/idempotency";
@@ -226,6 +227,7 @@ export function NeedsPanel({
   const gen = useIdempotentAction((key) =>
     planApi.generateOrders(sid, { date_from: from, date_to: to, supplier: supplierId }, key),
   );
+  const sheet = useSendSheet(sid);
   const plan = query.data;
   const grouped = useMemo(() => (plan ? groupPlan(plan) : null), [plan]);
 
@@ -255,11 +257,13 @@ export function NeedsPanel({
 
   const generate = async () => {
     setMsg(null);
-    const r = await gen.run();
+    const r = await gen.run(`${from}|${to}|${supplierId ?? ""}`);
     if (r.ok) {
       void qc.invalidateQueries({ queryKey: keys.ordersAll(sid) });
       void qc.invalidateQueries({ queryKey: keys.planAll(sid) });
-      navigate(`/s/${sid}/ordini?nuovi=${r.data.created}&aggiornati=${r.data.updated}`);
+      navigate(`/s/${sid}/ordini?nuovi=${r.data.created}&aggiornati=${r.data.updated}`, {
+        state: { leftovers: r.data.leftovers },
+      });
     } else {
       setMsg(errorMessage(r.error));
     }
@@ -324,23 +328,13 @@ export function NeedsPanel({
                 className="btn btn-primary btn-lg btn-block"
                 to={`/s/${sid}/ordini/prepara?dal=${from}&al=${to}`}
               >
-                Prepara gli ordini (guidato)
+                Prepara gli ordini
               </Link>
             )}
-            <Button
-              variant="secondary"
-              size="lg"
-              block
-              busy={gen.busy}
-              disabled={!canWrite || plan.suppliers.length === 0}
-              onClick={() => void generate()}
-            >
-              Genera bozze d'ordine
-            </Button>
             <p className="pl-note">
               {canWrite
-                ? "Crea o aggiorna le bozze. Non invia nulla ai fornitori."
-                : "Solo chef e amministratori possono generare gli ordini."}
+                ? "Scegli da chi comprare, controlla le quantità e invia. Niente parte da solo."
+                : "Solo chef e amministratori possono preparare gli ordini."}
             </p>
           </div>
           {gen.error != null && (
@@ -378,11 +372,21 @@ export function NeedsPanel({
                   to={to}
                   canWrite={canWrite}
                   today={today}
+                  onSend={(o) => sheet.open([o])}
                 />
               ))}
             </ul>
           )}
+          {canWrite && plan.suppliers.length > 0 && (
+            <div className="pl-quick">
+              <Button size="md" busy={gen.busy} onClick={() => void generate()}>
+                Genera bozze d'ordine
+              </Button>
+              <p className="pl-note">Senza passaggi, con i fornitori preferiti.</p>
+            </div>
+          )}
           {inPeriod.length > 1 && <BatchPdfButton sid={sid} orders={inPeriod} size="md" />}
+          {sheet.sheet}
           <Link className="pl-link-row" to={`/s/${sid}/ordini`}>
             <span>Vai agli ordini</span>
             <ChevronRight size={18} aria-hidden="true" />
@@ -438,6 +442,7 @@ function SupplierRow({
   to,
   canWrite,
   today,
+  onSend,
 }: {
   sid: number;
   group: SupplierGroup;
@@ -449,6 +454,7 @@ function SupplierRow({
   to: string;
   canWrite: boolean;
   today: string;
+  onSend: (order: Order) => void;
 }) {
   const id = useId();
   const cutoff = supplier?.order_cutoff_time;
@@ -516,6 +522,7 @@ function SupplierRow({
               to={to}
               canWrite={canWrite}
               today={today}
+              onSend={onSend}
             />
           ))}
           {g.covered.length > 0 && (
@@ -550,6 +557,7 @@ function DeliveryBlock({
   to,
   canWrite,
   today,
+  onSend,
 }: {
   sid: number;
   supplierId: number;
@@ -561,13 +569,14 @@ function DeliveryBlock({
   to: string;
   canWrite: boolean;
   today: string;
+  onSend: (order: Order) => void;
 }) {
   const qc = useQueryClient();
   const create = useIdempotentAction((key) =>
     planApi.generateOrders(sid, { date_from: from, date_to: to, supplier: supplierId }, key),
   );
   const make = async () => {
-    const r = await create.run();
+    const r = await create.run(`${from}|${to}`);
     if (r.ok) {
       void qc.invalidateQueries({ queryKey: keys.ordersAll(sid) });
       void qc.invalidateQueries({ queryKey: keys.planAll(sid) });
@@ -586,7 +595,7 @@ function DeliveryBlock({
         </div>
         <div className="delivery-action">
           {order ? (
-            <OrderPrimaryAction sid={sid} order={order} size="sm" />
+            <SendButton order={order} onSend={onSend} size="sm" />
           ) : (
             <Button
               variant="primary"

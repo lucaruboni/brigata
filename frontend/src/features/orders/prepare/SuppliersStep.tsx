@@ -1,264 +1,290 @@
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import type { ShoppingCandidate, ShoppingItem, ShoppingList } from "../../../api/types";
-import { Banner, CheckField } from "../../../components/ui";
+import { SwipeRow } from "../../../components/Swipe";
+import { CheckField } from "../../../components/ui";
 import { formatDateShort } from "../../../lib/dates";
 import { formatMoney, formatNumber } from "../../../lib/decimal";
 import { plural } from "../../../lib/plural";
 import {
   activeItems,
-  categorySuppliers,
-  chooseCategory,
+  changedDefaults,
+  chooseSupplier,
+  commonSuppliers,
   groupByCategory,
   humanQuantity,
+  lowestPrice,
+  preselected,
   selectedCandidate,
+  supplierBlocks,
+  whyUnresolved,
   type Draft,
 } from "./logic";
 
-const OUTSIDE = "fuori";
-
-function candidateLine(c: ShoppingCandidate): string {
-  const parts: string[] = [];
-  if (c.unit_compatible && c.packs !== null) {
-    parts.push(
-      `${formatNumber(c.packs)} × ${c.purchase_unit_label} da ${formatNumber(c.pack_size)} ${c.pack_unit}`,
-    );
-    if (c.excess && Number(c.excess) > 0)
-      parts.push(`resta ${humanQuantity(c.excess, c.quantity_unit)}`);
-  } else parts.push("unità non convertibile");
-  return parts.join(" · ");
-}
-
-function priceLine(c: ShoppingCandidate): string {
-  if (c.price === null) return "prezzo mancante";
-  const basis = c.price_basis === "unita" ? `/ ${c.purchase_unit_label}` : `/ ${c.price_basis}`;
-  return `${formatMoney(c.price)} ${basis}${c.price_date ? ` del ${formatDateShort(c.price_date)}` : ""}`;
-}
-
-/** Passo 3: da chi comprare ogni voce. Un tocco apre i candidati; nessuna scelta automatica del più conveniente. */
-export function SuppliersStep({
-  list,
-  draft,
-  readOnly,
-  onChoose,
-  onChooseMany,
-  onOutside,
-  onRemember,
-}: {
+interface StepProps {
   list: ShoppingList;
   draft: Draft;
-  readOnly: boolean;
   onChoose: (ingredientId: number, productId: number) => void;
   onChooseMany: (choices: Record<string, number>) => void;
   onOutside: (ingredientId: number, outside: boolean) => void;
   onRemember: (v: boolean) => void;
-}) {
-  const [open, setOpen] = useState<number | null>(null);
-  const items = list.items.filter((i) => !draft.excluded.includes(i.ingredient_id));
-  const groups = groupByCategory(items);
-  const missing = activeItems(items, draft).filter(
-    (i) => selectedCandidate(i, draft.choices) === null,
-  );
+}
 
+/** Riga a cui portare lo chef quando manca una scelta. */
+export const itemAnchor = (ingredientId: number) => `pw-voce-${ingredientId}`;
+
+/**
+ * Passo 3: da chi comprare. Le voci con più fornitori sono sempre aperte, con i prezzi confrontabili accanto:
+ * un tocco sceglie e nulla si sposta. Nessuna scelta automatica del più conveniente, solo un'etichetta.
+ */
+export function SuppliersStep(props: StepProps) {
+  const { list, draft, onRemember } = props;
+  const { choose, several, single } = supplierBlocks(list.items, draft);
   return (
-    <section aria-labelledby="pw-h-fornitori" className="pw-pane">
-      <h2 id="pw-h-fornitori" className="pw-h">
-        Da chi compro
-      </h2>
-      <p className="pw-lead">
-        Il fornitore indicato è il preferito (o l&apos;unico). Tocca una voce per vedere le
-        alternative: decidi tu, l&apos;app non sceglie il più conveniente.
-      </p>
-      {missing.length > 0 && (
-        <Banner tone="warn" role="status">
-          {plural(missing.length, "voce non ha un fornitore", "voci non hanno un fornitore")}:
-          scegline uno oppure segnala «Compro fuori».
-        </Banner>
+    <>
+      {choose.length > 0 && (
+        <section className="pw-group" aria-label="Scegli tu">
+          <h2 className="pw-cat">
+            Scegli tu <span className="pw-cat-n">{choose.length}</span>
+          </h2>
+          <ul className="pw-list">
+            {choose.map((item) => (
+              <PickRow key={item.ingredient_id} item={item} {...props} />
+            ))}
+          </ul>
+        </section>
       )}
-      {items.length === 0 && (
-        <p className="pw-lead">Nessuna voce da ordinare: puoi tornare indietro.</p>
+      {several.length > 0 && (
+        <section className="pw-group" aria-label="Più fornitori">
+          <h2 className="pw-cat">
+            Più fornitori <span className="pw-cat-n">{several.length}</span>
+          </h2>
+          {groupByCategory(several).map(([category, items]) => (
+            <Category key={category} category={category} items={items} {...props} />
+          ))}
+        </section>
       )}
-      {groups.map(([category, rows]) => {
-        const common = categorySuppliers(rows, draft);
-        return (
-          <section key={category} className="pw-group" aria-label={category}>
-            <div className="pw-cat-row">
-              <h3 className="pw-cat">{category}</h3>
-              {!readOnly && common.length > 0 && rows.length > 1 && (
-                <select
-                  className="pw-select"
-                  aria-label={`Tutta la categoria ${category} da`}
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value)
-                      onChooseMany(chooseCategory(rows, draft, Number(e.target.value)));
-                  }}
-                >
-                  <option value="">Tutta da…</option>
-                  {common.map((s) => (
-                    <option key={s.supplier_id} value={s.supplier_id}>
-                      {s.supplier_name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <ul className="pw-list">
-              {rows.map((item) => (
-                <SupplierRow
-                  key={item.ingredient_id}
-                  item={item}
-                  draft={draft}
-                  isOpen={open === item.ingredient_id}
-                  readOnly={readOnly}
-                  onToggle={() => setOpen(open === item.ingredient_id ? null : item.ingredient_id)}
-                  onChoose={(pid) => {
-                    onChoose(item.ingredient_id, pid);
-                    setOpen(null);
-                  }}
-                  onOutside={(v) => {
-                    onOutside(item.ingredient_id, v);
-                    setOpen(null);
-                  }}
-                />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      {!readOnly && (
+      {single.length > 0 && <SingleGroup items={single} {...props} />}
+      {(changedDefaults(list.items, draft) || draft.remember) && (
         <div className="pw-remember">
           <CheckField
-            label="Ricorda queste scelte come preferite"
-            hint="Il prossimo giro partirà già da questi fornitori. Spento, valgono solo per questo giro."
+            label="Ricorda queste scelte per la prossima volta"
+            hint="Spento, valgono solo per questo giro."
             checked={draft.remember}
             onChange={onRemember}
           />
         </div>
       )}
+    </>
+  );
+}
+
+function Category({
+  category,
+  items,
+  ...props
+}: StepProps & { category: string; items: ShoppingItem[] }) {
+  const common = commonSuppliers(items, props.draft);
+  return (
+    <section aria-label={category}>
+      <div className="pw-subcat">
+        <h3>{category}</h3>
+        {common.length > 0 && (
+          <select
+            className="pw-select"
+            aria-label={`${category}: tutti da`}
+            value=""
+            onChange={(e) => {
+              if (e.target.value)
+                props.onChooseMany(chooseSupplier(items, props.draft, Number(e.target.value)));
+            }}
+          >
+            <option value="">Tutti da…</option>
+            {common.map((s) => (
+              <option key={s.supplier_id} value={s.supplier_id}>
+                {s.supplier_name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <ul className="pw-list">
+        {items.map((item) => (
+          <PickRow key={item.ingredient_id} item={item} {...props} />
+        ))}
+      </ul>
     </section>
   );
 }
 
-function SupplierRow({
-  item,
-  draft,
-  isOpen,
-  readOnly,
-  onToggle,
-  onChoose,
-  onOutside,
-}: {
-  item: ShoppingItem;
-  draft: Draft;
-  isOpen: boolean;
-  readOnly: boolean;
-  onToggle: () => void;
-  onChoose: (productId: number) => void;
-  onOutside: (outside: boolean) => void;
-}) {
-  const outside = draft.outside.includes(item.ingredient_id);
-  const sel = outside ? null : selectedCandidate(item, draft.choices);
-  const panel = `pw-opts-${item.ingredient_id}`;
-  const state = outside ? "Compro fuori" : sel ? sel.supplier_name : "Scegli il fornitore";
+function priceText(c: ShoppingCandidate): string {
+  if (c.comparable_price !== null && c.comparable_unit)
+    return `${formatMoney(c.comparable_price)}/${c.comparable_unit}`;
+  if (c.price === null) return "prezzo mancante";
+  const per = c.price_basis === "unita" ? c.purchase_unit_label || "confezione" : c.price_basis;
+  return `${formatMoney(c.price)}/${per}`;
+}
+
+function candidateDetail(item: ShoppingItem, c: ShoppingCandidate): string {
+  const parts = [c.display_name];
+  if (!c.unit_compatible) return `${c.display_name} · unità non convertibile`;
+  if (c.packs !== null)
+    parts.push(`${formatNumber(c.packs)} × ${c.purchase_unit_label || "confezione"}`);
+  if (c.estimated_cost !== null) parts.push(formatMoney(c.estimated_cost));
+  // quando la confezione è molto più grande del bisogno, dirlo conta quanto il prezzo
+  if (c.excess !== null && Number(c.excess) * 2 >= Number(item.to_buy))
+    parts.push(`avanza ${humanQuantity(c.excess, c.quantity_unit)}`);
+  if (c.next_delivery) parts.push(`consegna ${formatDateShort(c.next_delivery.date)}`);
+  if (c.price_date && c.warnings.some((w) => w.code === "price_old"))
+    parts.push(`prezzo del ${formatDateShort(c.price_date)}`);
+  return parts.join(" · ");
+}
+
+function PickRow({ item, draft, onChoose, onOutside }: StepProps & { item: ShoppingItem }) {
+  const id = item.ingredient_id;
+  const outside = draft.outside.includes(id);
+  const selected = outside ? null : selectedCandidate(item, draft.choices);
+  const missing = !outside && selected === null;
+  const untouched = !outside && draft.choices[String(id)] === undefined;
+  const lowest = lowestPrice(item);
+  const label = outside ? "Rimetti" : "Non lo ordino";
+  const options = [
+    ...item.candidates.filter((c) => c.unit_compatible),
+    ...item.candidates.filter((c) => !c.unit_compatible),
+  ];
   return (
-    <li className={`pw-row${!outside && !sel ? " is-missing" : ""}${outside ? " is-off" : ""}`}>
-      <button
-        type="button"
-        className="pw-pick"
-        aria-expanded={isOpen}
-        aria-controls={panel}
-        disabled={readOnly}
-        onClick={onToggle}
-      >
-        <span className="pw-row-main">
+    <li
+      id={itemAnchor(id)}
+      tabIndex={-1}
+      className={`pw-row pw-pick${missing ? " is-missing" : ""}${outside ? " is-off" : ""}`}
+    >
+      <SwipeRow left={{ label, onTrigger: () => onOutside(id, !outside) }}>
+        <div className="pw-pick-head">
           <span className="pw-name">{item.ingredient_name}</span>
           <span className="pw-qty">{humanQuantity(item.to_buy, item.unit)}</span>
-        </span>
-        <span className="pw-sub pw-pick-line">
-          <span className="pw-who">{state}</span>
-          {sel && sel.packs !== null && (
-            <span>
-              {" "}
-              · {formatNumber(sel.packs)} × {sel.purchase_unit_label} ·{" "}
-              {sel.estimated_cost !== null
-                ? formatMoney(sel.estimated_cost)
-                : "costo non calcolabile"}
-            </span>
-          )}
-          <ChevronDown size={18} aria-hidden="true" className="pw-chev" />
-        </span>
-      </button>
-      {isOpen && (
-        <div
-          id={panel}
-          className="pw-opts"
-          role="radiogroup"
-          aria-label={`Fornitore per ${item.ingredient_name}`}
-        >
-          {item.candidates.map((c) => {
-            const checked = !outside && sel?.product_id === c.product_id;
-            return (
-              <label
-                key={c.product_id}
-                className={`pw-opt${c.unit_compatible ? "" : " is-disabled"}`}
-              >
-                <input
-                  type="radio"
-                  name={panel}
-                  checked={checked}
-                  disabled={!c.unit_compatible}
-                  onChange={() => onChoose(c.product_id)}
-                />
-                <span className="pw-opt-body">
-                  <span className="pw-opt-head">
-                    <strong>{c.supplier_name}</strong>
-                    {c.preferred && <span className="pw-tag">preferito</span>}
-                  </span>
-                  <span className="pw-sub">{c.display_name}</span>
-                  <span className="pw-sub">{candidateLine(c)}</span>
-                  <span className="pw-sub">
-                    {priceLine(c)}
-                    {c.estimated_cost !== null && ` · stima ${formatMoney(c.estimated_cost)}`}
-                  </span>
-                  {c.next_delivery && (
-                    <span className="pw-sub">
-                      prima consegna {formatDateShort(c.next_delivery.date)}
+          <button
+            type="button"
+            className="pw-link"
+            aria-label={`${label}: ${item.ingredient_name}`}
+            onClick={() => onOutside(id, !outside)}
+          >
+            {label}
+          </button>
+        </div>
+        {missing && <p className="pw-missing">{whyUnresolved(item, draft.choices)}</p>}
+        {!outside && (
+          <div role="radiogroup" aria-label={`Da chi compro ${item.ingredient_name}`}>
+            {options.map((c) => {
+              const checked = selected?.product_id === c.product_id;
+              return (
+                <label
+                  key={c.product_id}
+                  className={`pw-opt${checked ? " is-on" : ""}${c.unit_compatible ? "" : " is-disabled"}`}
+                >
+                  <input
+                    type="radio"
+                    name={`pw-${id}`}
+                    checked={checked}
+                    disabled={!c.unit_compatible}
+                    // anche toccare quello già proposto è una scelta: onChange da solo non scatterebbe
+                    onChange={() => onChoose(id, c.product_id)}
+                    onClick={() => onChoose(id, c.product_id)}
+                  />
+                  <span className="pw-opt-body">
+                    <span className="pw-opt-head">
+                      <strong>{c.supplier_name}</strong>
+                      <span className="pw-price">{priceText(c)}</span>
                     </span>
-                  )}
-                  {c.warnings
-                    .filter((w) => w.code === "price_old")
-                    .map((w) => (
-                      <span key={w.code} className="pw-warn">
-                        {w.message}
+                    <span className="pw-sub">{candidateDetail(item, c)}</span>
+                    {(lowest?.product_id === c.product_id ||
+                      (untouched && preselected(item)?.product_id === c.product_id)) && (
+                      <span className="pw-tags">
+                        {untouched && preselected(item)?.product_id === c.product_id && (
+                          <span className="pw-tag">Preselezionato</span>
+                        )}
+                        {lowest?.product_id === c.product_id && (
+                          <span className="pw-tag is-strong">{lowest.label}</span>
+                        )}
                       </span>
-                    ))}
-                </span>
-              </label>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </SwipeRow>
+    </li>
+  );
+}
+
+/** Voci con un solo prodotto possibile: niente da decidere, quindi chiuse in una riga. */
+function SingleGroup({ items, ...props }: StepProps & { items: ShoppingItem[] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const active = activeItems(items, props.draft);
+  const stuck = active.some((i) => selectedCandidate(i, props.draft.choices) === null);
+  const shown = open || stuck;
+  return (
+    <section className="pw-group" aria-label="Un solo fornitore">
+      <h2 className="pw-cat pw-cat-btn">
+        <button
+          type="button"
+          aria-expanded={shown}
+          aria-controls={id}
+          onClick={() => setOpen(!shown)}
+        >
+          Un solo fornitore <span className="pw-cat-n">{items.length}</span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      </h2>
+      {!shown && (
+        <p className="pw-hint">
+          {plural(active.length, "voce", "voci")} senza alternative: non c&apos;è nulla da
+          scegliere.
+        </p>
+      )}
+      {shown && (
+        <ul id={id} className="pw-list">
+          {items.map((item) => {
+            const outside = props.draft.outside.includes(item.ingredient_id);
+            const sel = selectedCandidate(item, props.draft.choices);
+            if (!outside && sel === null)
+              return <PickRow key={item.ingredient_id} item={item} {...props} />;
+            const label = outside ? "Rimetti" : "Non lo ordino";
+            const toggle = () => props.onOutside(item.ingredient_id, !outside);
+            const only = preselected(item);
+            return (
+              <li key={item.ingredient_id} className={`pw-row${outside ? " is-off" : ""}`}>
+                <SwipeRow left={{ label, onTrigger: toggle }}>
+                  <div className="pw-item">
+                    <span className="pw-item-t">
+                      <span className="pw-name">{item.ingredient_name}</span>
+                      {only && (
+                        <span className="pw-sub">
+                          <strong>{only.supplier_name}</strong> · {candidateDetail(item, only)}
+                          {only.estimated_cost === null && " · prezzo mancante"}
+                        </span>
+                      )}
+                    </span>
+                    <span className="pw-item-r">
+                      <span className="pw-qty">{humanQuantity(item.to_buy, item.unit)}</span>
+                      <button
+                        type="button"
+                        className="pw-link"
+                        aria-label={`${label}: ${item.ingredient_name}`}
+                        onClick={toggle}
+                      >
+                        {label}
+                      </button>
+                    </span>
+                  </div>
+                </SwipeRow>
+              </li>
             );
           })}
-          <label className="pw-opt">
-            <input
-              type="radio"
-              name={panel}
-              value={OUTSIDE}
-              checked={outside}
-              onChange={() => onOutside(true)}
-            />
-            <span className="pw-opt-body">
-              <strong>Compro fuori (non ordinare)</strong>
-              <span className="pw-sub">
-                Resta nella lista della spesa, ma non entra in nessuna bozza.
-              </span>
-            </span>
-          </label>
-          {outside && (
-            <button type="button" className="pw-link" onClick={() => onOutside(false)}>
-              Torna a ordinarlo
-            </button>
-          )}
-        </div>
+        </ul>
       )}
-    </li>
+    </section>
   );
 }

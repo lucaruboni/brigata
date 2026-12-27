@@ -22,6 +22,7 @@ import {
   whatsappUrl,
 } from "../../lib/whatsapp";
 import { shareMeta, useRefreshOrders, useShare } from "./sendHooks";
+import "../../styles/send-sheet.css";
 
 type Channel = "WhatsApp" | "PDF";
 
@@ -61,6 +62,7 @@ export function SendSheet({
   prepare,
   onClose,
   onChanged,
+  onSent,
 }: {
   sid: number;
   orders: Order[];
@@ -72,6 +74,8 @@ export function SendSheet({
   onClose: () => void;
   /** Ordini cambiati di stato (confermati o segnati inviati). */
   onChanged?: (updated: Order[]) => void;
+  /** La persona ha risposto «Sì, inviato» e il server l'ha registrato (il foglio si chiude da solo). */
+  onSent?: () => void;
 }) {
   const { canWrite } = useStructure();
   const { save } = useSave();
@@ -187,7 +191,19 @@ export function SendSheet({
             </div>
           </Banner>
         )}
-        {suppliers.isLoading ? (
+        {suppliers.isError && (
+          <Banner tone="err" role="alert">
+            {errorMessage(suppliers.error)}{" "}
+            <button type="button" className="link-btn" onClick={() => void suppliers.refetch()}>
+              Riprova
+            </button>
+          </Banner>
+        )}
+        {ready?.length === 0 ? (
+          <Banner tone="info">
+            Tutte le quantità sono a zero: non c&apos;è niente da mandare a {name}.
+          </Banner>
+        ) : suppliers.isLoading ? (
           <Spinner label="Cerco il numero del fornitore…" />
         ) : (
           supplier && (
@@ -202,6 +218,7 @@ export function SendSheet({
                 refresh();
                 onChanged?.(updated);
                 onClose();
+                onSent?.();
               }}
               onReload={() => {
                 refresh();

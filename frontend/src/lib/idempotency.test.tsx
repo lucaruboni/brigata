@@ -34,6 +34,20 @@ describe("useIdempotentAction", () => {
     expect(keys[3]).not.toBe(keys[0]);
   });
 
+  it("con un contenuto diverso la chiave è nuova: il server non deve ripetere la risposta di prima", async () => {
+    const keys: string[] = [];
+    const { result } = renderHook(() =>
+      useIdempotentAction(async (key) => {
+        keys.push(key);
+        throw new ApiError({ kind: "network", status: 0, detail: "rete" });
+      }),
+    );
+    for (const intent of ["A", "A", "B"])
+      await act(async () => void (await result.current.run(intent)));
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
   it("riusa la chiave anche dopo un errore 500 (esito incerto)", async () => {
     const keys: string[] = [];
     const { result } = renderHook(() =>

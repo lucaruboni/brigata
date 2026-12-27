@@ -7,10 +7,8 @@ import { Dialog } from "../../components/Dialog";
 import { Banner, Button, TextField, fieldError } from "../../components/ui";
 import { useStructure } from "../../hooks/auth";
 import { useSave } from "../../hooks/save";
-import { formatDateShort } from "../../lib/dates";
-import { haptic } from "../../lib/haptics";
 import { plural } from "../../lib/plural";
-import { shareMeta, useRefreshOrders, useShare } from "./sendHooks";
+import { useShare } from "./sendHooks";
 
 export type TransitionTo = "confermato" | "inviato" | "bozza" | "annullato";
 
@@ -127,239 +125,38 @@ export function TransitionDialog({
   );
 }
 
-/** «Invia al fornitore»: PDF di un ordine (senza prezzi) da condividere a mano. */
-export function SendPdfButton({
-  sid,
+/**
+ * Pulsante di invio di un ordine: apre il foglio con WhatsApp e PDF (`useSendSheet`, tenuto dalla pagina).
+ * Da una bozza si passa per la conferma, che il foglio fa da sé all'apertura.
+ */
+export function SendButton({
   order,
-  label = "Invia al fornitore",
+  onSend,
   size = "lg",
   variant = "primary",
-  block,
-  file,
+  label = order.status === "bozza" ? "Conferma e invia" : "Invia al fornitore",
 }: {
-  sid: number;
   order: Order;
-  label?: string;
+  onSend: (order: Order) => void;
   size?: "lg" | "md" | "sm";
   variant?: "primary" | "secondary" | "ghost";
-  block?: boolean;
-  /** PDF già scaricato (anteprima): evita un secondo download. */
-  file?: File;
+  label?: string;
 }) {
   const { canWrite } = useStructure();
-  const share = useShare();
-  const refresh = useRefreshOrders(sid);
-  const [ask, setAsk] = useState(false);
-  const [marking, setMarking] = useState(false);
-  const go = async () => {
-    const outcome = await share.run(
-      api.pdfUrl(sid, order.id),
-      `ordine-${order.id}.pdf`,
-      shareMeta([order]),
-      undefined,
-      file,
-    );
-    if (
-      (outcome === "shared" || outcome === "downloaded") &&
-      order.status === "confermato" &&
-      canWrite
-    )
-      setAsk(true);
-  };
-  return (
-    <>
-      <Button
-        variant={variant}
-        size={size}
-        block={block}
-        icon={Send}
-        busy={share.busy}
-        onClick={() => void go()}
-        aria-label={`${label} — ${order.supplier_name}`}
-      >
-        {label}
-      </Button>
-      {share.error && (
-        <p className="field-error send-error" role="alert">
-          {share.error}
-        </p>
-      )}
-      {ask && !marking && (
-        <Dialog
-          title="Hai inviato l'ordine?"
-          onClose={() => setAsk(false)}
-          footer={
-            <>
-              <Button onClick={() => setAsk(false)}>Non ora</Button>
-              <Button variant="primary" onClick={() => setMarking(true)}>
-                Segna come inviato
-              </Button>
-            </>
-          }
-        >
-          <p>
-            Se hai mandato il PDF a {order.supplier_name}, puoi segnare l'ordine come «Inviato».
-            Brigata non lo ha inviato: lo registri tu.
-          </p>
-        </Dialog>
-      )}
-      {marking && (
-        <TransitionDialog
-          sid={sid}
-          o={order}
-          to="inviato"
-          onClose={() => {
-            setMarking(false);
-            setAsk(false);
-          }}
-          onDone={(updated) => {
-            setMarking(false);
-            setAsk(false);
-            refresh(updated);
-          }}
-          onReload={() => {
-            setMarking(false);
-            setAsk(false);
-            refresh();
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-/** Azione principale di una bozza: conferma (transizione esistente) e poi condivisione del PDF. */
-export function ConfirmAndSendButton({
-  sid,
-  order,
-  size = "lg",
-  onConfirmed,
-}: {
-  sid: number;
-  order: Order;
-  size?: "lg" | "md" | "sm";
-  onConfirmed?: () => void;
-}) {
-  const { canWrite } = useStructure();
-  const { save } = useSave();
-  const refresh = useRefreshOrders(sid);
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [confirmed, setConfirmed] = useState<Order | null>(null);
-  const close = () => {
-    setOpen(false);
-    setError(null);
-    if (confirmed) {
-      const done = confirmed;
-      setConfirmed(null);
-      refresh(done);
-      onConfirmed?.();
-    }
-  };
-  const confirm = async () => {
-    setBusy(true);
-    setError(null);
-    const r = await save(() =>
-      api.transition(sid, order.id, { to: "confermato", row_version: order.row_version }),
-    );
-    setBusy(false);
-    if (r.ok) {
-      haptic("success");
-      setConfirmed(r.data);
-    } else setError(r.error);
-  };
-  const conflict = error instanceof ApiError && error.kind === "conflict";
-  return (
-    <>
-      <Button
-        variant="primary"
-        size={size}
-        icon={Send}
-        disabled={!canWrite}
-        onClick={() => setOpen(true)}
-        aria-label={`Conferma e invia — ${order.supplier_name}`}
-      >
-        Conferma e invia
-      </Button>
-      {open && !confirmed && (
-        <Dialog
-          title="Confermare e inviare?"
-          onClose={close}
-          footer={
-            <>
-              <Button onClick={close} disabled={busy}>
-                Indietro
-              </Button>
-              {conflict ? (
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    close();
-                    refresh();
-                  }}
-                >
-                  Ricarica
-                </Button>
-              ) : (
-                <Button variant="primary" busy={busy} onClick={() => void confirm()}>
-                  Conferma
-                </Button>
-              )}
-            </>
-          }
-        >
-          <div className="stack">
-            <p>
-              L'ordine per <strong>{order.supplier_name}</strong> (consegna{" "}
-              {formatDateShort(order.delivery_date)}) passa a «Confermato internamente». Subito dopo
-              potrai condividere il PDF col fornitore: Brigata non invia nulla da sola.
-            </p>
-            {order.deadline_passed && (
-              <Banner tone="warn">
-                Il termine d'ordine per questa consegna è già superato: verifica col fornitore.
-              </Banner>
-            )}
-            {error != null && (
-              <Banner tone="err" role="alert">
-                {errorMessage(error)}
-              </Banner>
-            )}
-          </div>
-        </Dialog>
-      )}
-      {open && confirmed && (
-        <Dialog
-          title="Ordine confermato"
-          onClose={close}
-          footer={<Button onClick={close}>Chiudi</Button>}
-        >
-          <div className="stack">
-            <p>
-              Ora puoi mandare il PDF a <strong>{confirmed.supplier_name}</strong>. Dopo averlo
-              condiviso potrai segnare l'ordine come inviato.
-            </p>
-            <SendPdfButton sid={sid} order={confirmed} block />
-          </div>
-        </Dialog>
-      )}
-    </>
-  );
-}
-
-/** Pulsante principale di un ordine: bozza → «Conferma e invia», altrimenti → «Invia al fornitore». */
-export function OrderPrimaryAction({
-  sid,
-  order,
-  size = "lg",
-}: {
-  sid: number;
-  order: Order;
-  size?: "lg" | "md" | "sm";
-}) {
   if (order.status === "annullato") return null;
-  if (order.status === "bozza") return <ConfirmAndSendButton sid={sid} order={order} size={size} />;
-  return <SendPdfButton sid={sid} order={order} size={size} />;
+  return (
+    <Button
+      variant={variant}
+      size={size}
+      icon={Send}
+      // confermare cambia l'ordine: chi può solo leggere manda quelli già confermati
+      disabled={order.status === "bozza" && !canWrite}
+      onClick={() => onSend(order)}
+      aria-label={`${label} — ${order.supplier_name}`}
+    >
+      {label}
+    </Button>
+  );
 }
 
 /** Massimo di ordini per un PDF unico (limite del server). */

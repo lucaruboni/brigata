@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orders as api } from "../../api/resources";
-import type { Order, OrderLine, OrderLineContext, OrderStatus, Product } from "../../api/types";
+import type { Order, OrderLine, OrderLineContext, OrderStatus } from "../../api/types";
 import { ApiError, errorMessage } from "../../api/client";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import {
@@ -34,7 +34,9 @@ import { WarningList } from "../plan/WarningList";
 import { StatusBadge } from "./OrdersPage";
 import { QtyStepper, useQtySaver } from "./QtyStepper";
 import { LineContext } from "./LineContext";
-import { ConfirmAndSendButton, SendPdfButton, TransitionDialog } from "./OrderSend";
+import { stepFor } from "./lineStep";
+import { SendButton, TransitionDialog } from "./OrderSend";
+import { useSendSheet } from "./useSendSheet";
 
 type Action = "confermato" | "inviato" | "bozza" | "annullato" | "ricezione";
 
@@ -47,6 +49,7 @@ export function OrderDetailPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: keys.order(sid, id), queryFn: () => api.get(sid, id) });
   const [action, setAction] = useState<Action | null>(null);
+  const sheet = useSendSheet(sid);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: keys.ordersAll(sid) });
     void qc.invalidateQueries({ queryKey: keys.planAll(sid) });
@@ -81,10 +84,15 @@ export function OrderDetailPage() {
         o.status === "inviato" ||
         o.status === "ricevuto_parziale") && <DiffPanel sid={sid} o={o} />}
       <section className="od-bottom" aria-label="Azioni sull'ordine">
-        <Actions o={o} canWrite={canWrite} onAction={setAction} />
+        <Actions
+          o={o}
+          canWrite={canWrite}
+          onAction={setAction}
+          onSend={() => sheet.open([o], { onChanged: reload })}
+        />
         <Exports sid={sid} o={o} />
         <p className="cx-note">
-          «Confermato» e «Inviato» sono registrazioni manuali: Brigata non invia nulla al fornitore.
+          Brigata prepara il messaggio e il PDF, ma non invia nulla da sola: «invia» lo premi tu.
         </p>
       </section>
 
@@ -105,6 +113,7 @@ export function OrderDetailPage() {
           }}
         />
       )}
+      {sheet.sheet}
       {action === "ricezione" && (
         <ReceiptDialog
           sid={sid}
@@ -280,16 +289,18 @@ function Actions({
   o,
   canWrite,
   onAction,
+  onSend,
 }: {
   o: Order;
   canWrite: boolean;
   onAction: (a: Action) => void;
+  onSend: () => void;
 }) {
   const s: OrderStatus = o.status;
   const { sid } = useStructure();
   return (
     <div className="od-actions">
-      {s === "bozza" && <ConfirmAndSendButton sid={sid} order={o} />}
+      {(s === "bozza" || s === "confermato") && <SendButton order={o} onSend={onSend} />}
       {s !== "annullato" && (
         <Link className="btn btn-secondary" to={`/s/${sid}/ordini/${o.id}/pdf`}>
           <FileText size={20} strokeWidth={2.25} aria-hidden="true" />
@@ -301,7 +312,6 @@ function Actions({
           Conferma internamente
         </Button>
       )}
-      {s === "confermato" && <SendPdfButton sid={sid} order={o} />}
       {s === "confermato" && (
         <Button disabled={!canWrite} onClick={() => onAction("inviato")}>
           Registra invio
@@ -313,12 +323,12 @@ function Actions({
         </Button>
       )}
       {(s === "inviato" || s === "ricevuto_parziale" || s === "ricevuto") && (
-        <SendPdfButton
-          sid={sid}
+        <SendButton
           order={o}
+          onSend={onSend}
           size="md"
           variant="secondary"
-          label="PDF per il fornitore"
+          label="Manda di nuovo"
         />
       )}
       {s === "confermato" && (
@@ -390,12 +400,6 @@ function Exports({ sid, o }: { sid: number; o: Order }) {
 
 function lineName(l: OrderLine) {
   return l.description || "(articolo)";
-}
-
-/** Passo di − / +: il multiplo d'acquisto del prodotto, altrimenti 1. */
-export function stepFor(product: Product | undefined): number {
-  const m = product ? Number(product.order_multiple) : 1;
-  return Number.isFinite(m) && m > 0 ? m : 1;
 }
 
 function LinesTable({

@@ -470,7 +470,8 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
 `Order`: `{id, supplier, supplier_name, status, send_date, delivery_date, notes, generated, covers_from, covers_to, confirmed_at, sent_at, sent_note, row_version, lines: [OrderLine], estimated_total|null, total_complete: bool, deadline_passed: bool, warnings: [...]}`
 `OrderLine`: `{id, product|null, ingredient|null, description, packs, calculated_packs|null, manual_override, is_manual_line, purchase_unit_label, pack_size, pack_unit, unit_price|null, price_basis, line_total|null, notes, calc_detail, received_packs (ro)}`
 
-- `GET orders/?status=&supplier=&date_from=&date_to=`
+- `GET orders/?status=&supplier=&date_from=&date_to=&ids=1,2` (`ids`: al massimo 300; quelli che non esistono più o di
+  un'altra struttura semplicemente mancano dalla risposta)
 - `POST orders/` (+ `Idempotency-Key`) bozza manuale `{supplier, delivery_date, send_date?, notes}`.
 - `PATCH orders/{id}/` solo in bozza (`send_date, delivery_date, notes`), altrimenti 400.
 - `POST orders/{id}/lines/` (bozza) `{product?, description?, packs, notes}` → `is_manual_line=true`

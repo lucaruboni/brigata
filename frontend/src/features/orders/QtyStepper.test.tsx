@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,7 +7,7 @@ import { StructureContext } from "../../hooks/auth";
 import { SaveProvider } from "../../hooks/save";
 import type { Order } from "../../api/types";
 import { OrderDetailPage } from "./OrderDetailPage";
-import { addQty } from "./QtyStepper";
+import { addQty, useQtySaver, type QtySaveResult } from "./QtyStepper";
 import order from "../../test/fixtures/order.json";
 
 const json = (body: unknown, status = 200) =>
@@ -43,6 +43,64 @@ describe("addQty", () => {
     expect(addQty("0.1", 0.2)).toBe("0.3");
     expect(addQty("1", -2)).toBe("0");
     expect(addQty("6", 2)).toBe("8");
+  });
+});
+
+describe("useQtySaver", () => {
+  const start = (save: (v: string) => Promise<QtySaveResult>, serverValue = "5") =>
+    renderHook(
+      (p: { serverValue: string }) =>
+        useQtySaver({ serverValue: p.serverValue, step: 1, save, onSettled: () => undefined }),
+      {
+        initialProps: { serverValue },
+      },
+    );
+
+  it("settle: salva subito l'ultimo tocco e aspetta anche quello già partito", async () => {
+    const saved: string[] = [];
+    const gates: (() => void)[] = [];
+    const { result } = start(async (v) => {
+      await new Promise<void>((r) => gates.push(r));
+      saved.push(v);
+      return { ok: true };
+    });
+    act(() => result.current.bump(1));
+    let done: string | null = null;
+    act(() => void result.current.settle().then((v) => (done = v)));
+    expect(gates).toHaveLength(1); // senza aspettare la pausa dopo i tocchi
+    act(() => result.current.bump(1));
+    act(() => void result.current.settle());
+    await act(async () => gates[0]());
+    expect(done).toBeNull(); // la seconda quantità è ancora in viaggio
+    await act(async () => gates[1]());
+    expect(saved).toEqual(["6", "7"]);
+    expect(done).toBe("7");
+  });
+
+  it("settle: salva anche il numero scritto e non ancora confermato; fallisce se non è valido o non passa", async () => {
+    let ok = false;
+    const { result } = start(async () =>
+      ok ? { ok: true } : { ok: false, error: new Error("rete") },
+    );
+    act(() => result.current.setText("2,5"));
+    let error: unknown;
+    await act(async () => void (await result.current.settle().catch((e) => (error = e))));
+    expect((error as Error).message).toBe("rete");
+    ok = true;
+    let value = "";
+    await act(async () => void (value = await result.current.settle()));
+    expect(value).toBe("2.5");
+    act(() => result.current.setText("abc"));
+    await expect(result.current.settle()).rejects.toThrow(/valida/);
+  });
+
+  it("una quantità cambiata da un'altra persona si vede, ma non copre ciò che si sta scrivendo", () => {
+    const { result, rerender } = start(async () => ({ ok: true }));
+    rerender({ serverValue: "8" });
+    expect(result.current.text).toBe("8");
+    act(() => result.current.setText("3"));
+    rerender({ serverValue: "9" });
+    expect(result.current.text).toBe("3");
   });
 });
 

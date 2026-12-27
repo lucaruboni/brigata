@@ -13,11 +13,13 @@ import suppliersFx from "../../test/fixtures/suppliers.json";
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-function renderOrders() {
+function renderOrders(
+  entry: string | { pathname: string; search: string; state: unknown } = "/s/1/ordini",
+) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/s/1/ordini"]}>
+      <MemoryRouter initialEntries={[entry]}>
         <SaveProvider>
           <StructureContext.Provider
             value={{
@@ -72,6 +74,25 @@ describe("Elenco ordini compatto", () => {
     expect(within(rows[0]).getByText("Confermato internamente")).toBeInTheDocument();
     expect(within(rows[1]).getByText("Bozza")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Anteprima PDF/ })).toHaveLength(2);
+  });
+
+  it("dopo «Genera bozze d'ordine» dice quali quantità scritte a mano i menu non chiedono più", async () => {
+    const leftover = {
+      order: 5,
+      line: 9,
+      supplier: 9,
+      supplier_name: "Caseificio Esempio",
+      delivery_date: "2026-12-19",
+      description: "Panna 1 l",
+    };
+    renderOrders({
+      pathname: "/s/1/ordini",
+      search: "?nuovi=1&aggiornati=0",
+      state: { leftovers: [leftover] },
+    });
+    expect(
+      await screen.findByText(/Panna 1 l \(Caseificio Esempio, .*ordine n\. 5\)/),
+    ).toBeInTheDocument();
   });
 
   it("si può raggruppare per fornitore e aprire i filtri per fornitore e data", async () => {

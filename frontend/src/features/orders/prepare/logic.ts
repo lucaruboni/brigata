@@ -1,82 +1,118 @@
-// Logica pura del wizard «Prepara gli ordini»: periodo, bozza salvata, scelte di prodotto, payload e raggruppamenti.
+// Logica pura del percorso «Prepara gli ordini»: periodo, bozza salvata, scelte di prodotto, payload, ordini del giro.
 import type {
   GenerateOrdersBody,
-  PlanItem,
-  PlanResult,
-  PlanSlot,
+  HandLine,
+  Order,
   ShoppingCandidate,
   ShoppingItem,
+  ShoppingList,
 } from "../../../api/types";
-import { addDays, formatDateShort, isISODate, weekStart } from "../../../lib/dates";
+import { addDays, diffDays, formatDateShort, isISODate, weekStart } from "../../../lib/dates";
 import { formatNumber } from "../../../lib/decimal";
-
-export type StepId = "periodo" | "lista" | "fornitori" | "riepilogo" | "fatto";
-
-export const STEPS: { id: StepId; label: string }[] = [
-  { id: "periodo", label: "Periodo" },
-  { id: "lista", label: "Cosa comprare" },
-  { id: "fornitori", label: "Da chi" },
-  { id: "riepilogo", label: "Riepilogo" },
-  { id: "fatto", label: "Fatto" },
-];
 
 /** Massimo del periodo accettato dal server (`MAX_WINDOW_DAYS`). */
 export const MAX_DAYS = 62;
 
-export interface Draft {
-  v: 1;
-  step: Exclude<StepId, "fatto">;
+export interface Period {
   from: string;
   to: string;
-  /** «Ce l'ho già / non serve»: fuori dalla lista (e dal testo da copiare). */
+}
+
+/** Ingrediente che non finisce in nessun ordine, con il motivo (mostrato alla fine). */
+export interface NotOrdered {
+  name: string;
+  reason: string;
+}
+
+export interface Draft extends Period {
+  v: 2;
+  /** Ultimo passo aperto: da qui si riprende. */
+  step: number;
+  /** «Non serve»: fuori dalla lista (e dal testo da copiare). */
   excluded: number[];
-  /** «Compro fuori»: si compra, ma non si ordina in questo giro. */
+  /** «Non lo ordino»: si compra altrove, non in questo giro. */
   outside: number[];
-  /** Scelte esplicite ingrediente → prodotto. */
+  /** Scelte esplicite ingrediente → prodotto. `CHOOSE_AGAIN` = da scegliere di nuovo. */
   choices: Record<string, number>;
   remember: boolean;
+  /** Scelte con cui sono state fatte le bozze (`decisionKey`); `null` = da fare. */
+  generated: string | null;
+  /** Ordini di questo giro. */
+  orders: number[];
+  /** Fornitore aperto al passo 4: `null` = il primo da inviare, 0 = tutti chiusi. */
+  open: number | null;
+  /** Quantità prima di «Togli», per «Rimetti»: riga d'ordine → confezioni. */
+  undo: Record<string, string>;
+  removed: HandLine[];
+  leftovers: HandLine[];
+  notOrdered: NotOrdered[];
 }
+
+/** Nessun prodotto ha questo id: la voce resta da scegliere anche se avrebbe un predefinito. */
+export const CHOOSE_AGAIN = 0;
 
 // ---------------------------------------------------------------- periodo
 
-export interface QuickRange {
+export interface QuickRange extends Period {
   id: string;
   label: string;
-  from: string;
-  to: string;
 }
 
-/** Scelte rapide: prossimi 3 giorni, settimana prossima (lun–dom), fino a domenica. */
+/** Scelte rapide: prossimi 3 giorni, fino a domenica, settimana prossima (lun–dom). Mai due volte lo stesso periodo. */
 export function quickRanges(today: string): QuickRange[] {
-  const nextMonday = addDays(weekStart(today), 7);
   const sunday = addDays(weekStart(today), 6);
-  return [
+  const nextMonday = addDays(sunday, 1);
+  const all: QuickRange[] = [
     { id: "3", label: "Prossimi 3 giorni", from: today, to: addDays(today, 2) },
+    {
+      id: "dom",
+      label: today === sunday ? "Solo oggi" : "Fino a domenica",
+      from: today,
+      to: sunday,
+    },
     { id: "sett", label: "Settimana prossima", from: nextMonday, to: addDays(nextMonday, 6) },
-    { id: "dom", label: "Fino a domenica", from: today, to: sunday },
   ];
+  return all.filter((r, i) => all.findIndex((o) => samePeriod(o, r)) === i);
 }
+
+export const samePeriod = (a: Period, b: Period) => a.from === b.from && a.to === b.to;
+
+/** «lun 28 dic → dom 3 gen» (un solo giorno: solo quello). */
+export const periodLabel = ({ from, to }: Period) =>
+  from === to ? formatDateShort(from) : `${formatDateShort(from)} → ${formatDateShort(to)}`;
 
 export function periodError(from: string, to: string): string | null {
   if (!isISODate(from) || !isISODate(to)) return "Indica le due date.";
   if (to < from) return "La data finale precede quella iniziale.";
-  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
-  if (days > MAX_DAYS) return `Periodo massimo: ${MAX_DAYS} giorni.`;
+  if (diffDays(from, to) + 1 > MAX_DAYS) return `Periodo massimo: ${MAX_DAYS} giorni.`;
   return null;
 }
 
-export function freshDraft(today: string): Draft {
-  const r = quickRanges(today)[0];
+export function freshDraft(today: string, period?: Period): Draft {
+  const { from, to } = period ?? quickRanges(today)[0];
   return {
-    v: 1,
-    step: "periodo",
-    from: r.from,
-    to: r.to,
+    v: 2,
+    step: 1,
+    from,
+    to,
     excluded: [],
     outside: [],
     choices: {},
     remember: false,
+    generated: null,
+    orders: [],
+    open: null,
+    undo: {},
+    removed: [],
+    leftovers: [],
+    notOrdered: [],
   };
+}
+
+/** Altro periodo: si riparte dalla lista intera, ma i fornitori scelti restano. */
+export function withPeriod(d: Draft, period: Period, today: string): Draft {
+  if (samePeriod(d, period)) return d;
+  return { ...freshDraft(today, period), choices: d.choices, remember: d.remember };
 }
 
 // ---------------------------------------------------------------- bozza in localStorage
@@ -85,40 +121,49 @@ export const draftKey = (sid: number) => `brigata.ordine-guidato.${sid}`;
 
 const numArray = (v: unknown): number[] | null =>
   Array.isArray(v) && v.every((x) => Number.isInteger(x)) ? (v as number[]) : null;
+const objects = <T>(v: unknown): T[] =>
+  Array.isArray(v) ? (v.filter((x) => x !== null && typeof x === "object") as T[]) : [];
+const record = (v: unknown): Record<string, unknown> | null =>
+  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+
+/** Passi della prima versione del percorso: il riepilogo non aveva ancora creato nulla, si riparte dai fornitori. */
+const V1_STEPS: Record<string, number> = { periodo: 1, lista: 2, fornitori: 3, riepilogo: 3 };
 
 /** Bozza salvata per la struttura; `null` se manca o non è valida (mai un errore). */
 export function loadDraft(sid: number): Draft | null {
   try {
     const raw = localStorage.getItem(draftKey(sid));
     if (!raw) return null;
-    const d = JSON.parse(raw) as Partial<Draft>;
-    const excluded = numArray(d.excluded);
-    const outside = numArray(d.outside);
-    const steps: StepId[] = ["periodo", "lista", "fornitori", "riepilogo"];
-    if (
-      d.v !== 1 ||
-      !excluded ||
-      !outside ||
-      !d.step ||
-      !steps.includes(d.step) ||
-      !isISODate(d.from) ||
-      !isISODate(d.to) ||
-      typeof d.choices !== "object" ||
-      d.choices === null
-    )
-      return null;
+    const d = record(JSON.parse(raw));
+    const excluded = numArray(d?.excluded);
+    const outside = numArray(d?.outside);
+    const chosen = record(d?.choices);
+    if (!d || !excluded || !outside || !chosen) return null;
+    const { from, to } = d as Partial<Period>;
+    if (!isISODate(from) || !isISODate(to)) return null;
+    const step = d.v === 1 ? V1_STEPS[String(d.step)] : d.v === 2 ? Number(d.step) : NaN;
+    if (!Number.isInteger(step) || step < 1 || step > 4) return null;
     const choices: Record<string, number> = {};
-    for (const [k, v] of Object.entries(d.choices))
-      if (Number.isInteger(v)) choices[k] = v as number;
+    for (const [k, v] of Object.entries(chosen)) if (Number.isInteger(v)) choices[k] = v as number;
+    const undo: Record<string, string> = {};
+    for (const [k, v] of Object.entries(record(d.undo) ?? {}))
+      if (typeof v === "string") undo[k] = v;
     return {
-      v: 1,
-      step: d.step as Draft["step"],
-      from: d.from,
-      to: d.to,
+      v: 2,
+      step,
+      from,
+      to,
       excluded,
       outside,
       choices,
       remember: d.remember === true,
+      generated: typeof d.generated === "string" ? d.generated : null,
+      orders: numArray(d.orders) ?? [],
+      open: Number.isInteger(d.open) ? (d.open as number) : null,
+      undo,
+      removed: objects<HandLine>(d.removed),
+      leftovers: objects<HandLine>(d.leftovers),
+      notOrdered: objects<NotOrdered>(d.notOrdered),
     };
   } catch {
     return null;
@@ -129,7 +174,7 @@ export function saveDraft(sid: number, draft: Draft): void {
   try {
     localStorage.setItem(draftKey(sid), JSON.stringify(draft));
   } catch {
-    /* archivio pieno o non disponibile: il wizard funziona comunque */
+    /* archivio pieno o non disponibile: il percorso funziona comunque */
   }
 }
 
@@ -141,46 +186,92 @@ export function clearDraft(sid: number): void {
   }
 }
 
-/** Una bozza vale la pena di essere ripresa solo se contiene qualcosa oltre al periodo. */
-export function hasProgress(d: Draft): boolean {
-  return (
-    d.step !== "periodo" || d.excluded.length + d.outside.length + Object.keys(d.choices).length > 0
-  );
+/**
+ * Vale la pena chiedere «Riprendi»? Solo se c'è del lavoro (non il solo periodo) e se serve ancora: di un
+ * periodo già finito senza ordini fatti non resta nulla da riprendere.
+ */
+export function worthResuming(d: Draft | null, today: string): d is Draft {
+  if (!d) return false;
+  if (d.orders.length > 0) return true;
+  const touched = d.excluded.length + d.outside.length + Object.keys(d.choices).length > 0;
+  return d.to >= today && (d.step >= 3 || touched);
 }
 
 // ---------------------------------------------------------------- scelte di prodotto
 
-/** Il prodotto che il server userebbe senza scelte: il preferito, oppure l'unico prodotto attivo. */
-export function serverDefault(item: ShoppingItem): ShoppingCandidate | null {
+export const usable = (item: ShoppingItem) => item.candidates.filter((c) => c.unit_compatible);
+
+/** Il prodotto proposto senza nessuna scelta: il preferito, altrimenti l'unico che si può ordinare. */
+export function preselected(item: ShoppingItem): ShoppingCandidate | null {
   const pref = item.candidates.find((c) => c.preferred);
-  if (pref) return pref;
-  return item.candidates.length === 1 ? item.candidates[0] : null;
+  if (pref) return pref.unit_compatible ? pref : null;
+  const ok = usable(item);
+  return ok.length === 1 ? ok[0] : null;
 }
 
-/** Candidato in uso per la voce: scelta esplicita, altrimenti preferito, altrimenti l'unico possibile. */
+/**
+ * Prodotto in uso per la voce: la scelta dello chef, altrimenti quello proposto. Se il prodotto scelto (o il
+ * preferito) non si può più ordinare la voce torna da scegliere: mai un altro fornitore in silenzio.
+ */
 export function selectedCandidate(
   item: ShoppingItem,
   choices: Record<string, number>,
 ): ShoppingCandidate | null {
-  const usable = item.candidates.filter((c) => c.unit_compatible);
-  const picked = usable.find((c) => c.product_id === choices[String(item.ingredient_id)]);
-  if (picked) return picked;
-  const pref = usable.find((c) => c.preferred);
-  if (pref) return pref;
-  return usable.length === 1 ? usable[0] : null;
+  const wanted = choices[String(item.ingredient_id)];
+  if (wanted !== undefined) return usable(item).find((c) => c.product_id === wanted) ?? null;
+  return preselected(item);
+}
+
+/** Perché la voce è da scegliere, in poche parole. */
+export function whyUnresolved(item: ShoppingItem, choices: Record<string, number>): string {
+  const wanted = choices[String(item.ingredient_id)];
+  if (wanted === CHOOSE_AGAIN) return "Più confezioni dallo stesso fornitore: scegli quale.";
+  if (wanted !== undefined) return "Il prodotto scelto prima non si può più ordinare.";
+  if (item.candidates.some((c) => c.preferred))
+    return "Il prodotto preferito ha un'unità non convertibile.";
+  return "Nessun fornitore preferito.";
 }
 
 export const isSkipped = (d: Draft, ingredientId: number) =>
   d.excluded.includes(ingredientId) || d.outside.includes(ingredientId);
 
-/** Voci da ordinare in questo giro (né escluse né comprate fuori). */
+/** Voci da ordinare in questo giro (né tolte né comprate altrove). */
 export function activeItems(items: ShoppingItem[], d: Draft): ShoppingItem[] {
   return items.filter((i) => !isSkipped(d, i.ingredient_id));
 }
 
-/** Voci per cui non c'è un fornitore in uso: vanno risolte prima di andare avanti. */
+/** Voci per cui non c'è un fornitore in uso: vanno risolte prima di fare gli ordini. */
 export function unresolvedItems(items: ShoppingItem[], d: Draft): ShoppingItem[] {
   return activeItems(items, d).filter((i) => selectedCandidate(i, d.choices) === null);
+}
+
+/** Lo chef ha cambiato almeno un fornitore rispetto a quello proposto. */
+export function changedDefaults(items: ShoppingItem[], d: Draft): boolean {
+  return activeItems(items, d).some((i) => {
+    const sel = selectedCandidate(i, d.choices);
+    return sel !== null && sel.product_id !== preselected(i)?.product_id;
+  });
+}
+
+export interface SupplierBlocks {
+  /** Nessun prodotto proposto: decide lo chef. */
+  choose: ShoppingItem[];
+  /** Più prodotti possibili, uno proposto. */
+  several: ShoppingItem[];
+  /** Un solo prodotto possibile: niente da decidere. */
+  single: ShoppingItem[];
+}
+
+/** I tre blocchi del passo 3. Non dipendono dalle scelte: toccando un'opzione nessuna riga si sposta. */
+export function supplierBlocks(items: ShoppingItem[], d: Draft): SupplierBlocks {
+  const out: SupplierBlocks = { choose: [], several: [], single: [] };
+  for (const item of items) {
+    if (d.excluded.includes(item.ingredient_id)) continue;
+    if (preselected(item) === null) out.choose.push(item);
+    else if (usable(item).length > 1) out.several.push(item);
+    else out.single.push(item);
+  }
+  return out;
 }
 
 /** Gruppi per categoria, già nell'ordine del server (categoria, nome). */
@@ -194,52 +285,77 @@ export function groupByCategory<T extends { category: string }>(items: T[]): [st
   return out;
 }
 
-/** Fornitori che hanno un prodotto utilizzabile per **tutte** le voci attive della categoria. */
-export function categorySuppliers(
+/** Fornitori che hanno un prodotto ordinabile per **tutte** queste voci (e non sono già in uso per tutte). */
+export function commonSuppliers(
   items: ShoppingItem[],
   d: Draft,
 ): { supplier_id: number; supplier_name: string }[] {
-  const active = items.filter((i) => !isSkipped(d, i.ingredient_id));
-  if (active.length === 0) return [];
-  const sets = active.map(
-    (i) =>
-      new Map(
-        i.candidates.filter((c) => c.unit_compatible).map((c) => [c.supplier_id, c.supplier_name]),
-      ),
-  );
+  const active = activeItems(items, d);
+  if (active.length < 2) return [];
+  const sets = active.map((i) => new Map(usable(i).map((c) => [c.supplier_id, c.supplier_name])));
   const [first, ...rest] = sets;
-  return [...first.entries()]
+  const common = [...first.entries()]
     .filter(([id]) => rest.every((m) => m.has(id)))
     .map(([supplier_id, supplier_name]) => ({ supplier_id, supplier_name }))
     .sort((a, b) => a.supplier_name.localeCompare(b.supplier_name, "it"));
+  const others = common.filter((s) =>
+    active.some((i) => selectedCandidate(i, d.choices)?.supplier_id !== s.supplier_id),
+  );
+  return others.length > 0 ? common : [];
 }
 
-/** Scelta di gruppo: per ogni voce attiva della categoria il prodotto (preferito, se c'è) di quel fornitore. */
-export function chooseCategory(
+/**
+ * «Tutti da …»: per ogni voce il prodotto di quel fornitore. Una scelta già fatta tra i suoi prodotti resta;
+ * se ne ha più d'uno e nessuno è il preferito, la voce torna da scegliere (mai il primo in ordine alfabetico).
+ */
+export function chooseSupplier(
   items: ShoppingItem[],
   d: Draft,
   supplierId: number,
 ): Record<string, number> {
   const choices = { ...d.choices };
-  for (const item of items) {
-    if (isSkipped(d, item.ingredient_id)) continue;
-    const mine = item.candidates.filter((c) => c.unit_compatible && c.supplier_id === supplierId);
-    const best = mine.find((c) => c.preferred) ?? mine[0];
-    if (best) choices[String(item.ingredient_id)] = best.product_id;
+  for (const item of activeItems(items, d)) {
+    const mine = usable(item).filter((c) => c.supplier_id === supplierId);
+    if (mine.length === 0) continue;
+    const current = selectedCandidate(item, d.choices);
+    const keep = mine.find((c) => c.product_id === current?.product_id);
+    const best = keep ?? mine.find((c) => c.preferred) ?? (mine.length === 1 ? mine[0] : null);
+    choices[String(item.ingredient_id)] = best ? best.product_id : CHOOSE_AGAIN;
   }
   return choices;
 }
 
-/** Corpo di `preview/` e `generate-orders/`: scelte solo dove servono, esclusioni = «già ce l'ho» + «compro fuori». */
+const PER_UNIT: Record<string, string> = { kg: "al kg", l: "al litro", pz: "al pezzo" };
+
+/**
+ * Prodotto con il prezzo per unità più basso: solo un'etichetta, non cambia nessuna scelta. Serve almeno un
+ * altro prezzo noto con la stessa unità e la stessa resa; a pari merito nessuna etichetta.
+ */
+export function lowestPrice(item: ShoppingItem): { product_id: number; label: string } | null {
+  const all = usable(item);
+  const known = all.filter((c) => c.comparable_price !== null && c.comparable_unit !== null);
+  if (known.length < 2) return null;
+  const same = (key: "comparable_unit" | "yield_percent") =>
+    known.every((c) => String(c[key]) === String(known[0][key]));
+  if (!same("comparable_unit") || !same("yield_percent")) return null;
+  const sorted = [...known].sort((a, b) => Number(a.comparable_price) - Number(b.comparable_price));
+  if (Number(sorted[0].comparable_price) === Number(sorted[1].comparable_price)) return null;
+  const unit = PER_UNIT[known[0].comparable_unit ?? ""] ?? "";
+  return {
+    product_id: sorted[0].product_id,
+    label: known.length < all.length ? "Più basso tra i prezzi noti" : `Più basso ${unit}`.trim(),
+  };
+}
+
+/**
+ * Corpo di `generate-orders/`. Ogni voce attiva porta il prodotto mostrato sullo schermo, anche quando è quello
+ * proposto: così il server sa che è una decisione e sostituisce la riga di un altro fornitore invece di aggiungerne una.
+ */
 export function buildPayload(items: ShoppingItem[], d: Draft): GenerateOrdersBody {
-  const choices: { ingredient: number; product: number }[] = [];
-  for (const item of activeItems(items, d)) {
+  const choices = activeItems(items, d).flatMap((item) => {
     const sel = selectedCandidate(item, d.choices);
-    if (!sel) continue;
-    const explicit = d.choices[String(item.ingredient_id)] === sel.product_id;
-    if (explicit || serverDefault(item)?.product_id !== sel.product_id)
-      choices.push({ ingredient: item.ingredient_id, product: sel.product_id });
-  }
+    return sel ? [{ ingredient: item.ingredient_id, product: sel.product_id }] : [];
+  });
   const known = new Set(items.map((i) => i.ingredient_id));
   const exclude = [...d.excluded, ...d.outside].filter((id) => known.has(id));
   return {
@@ -251,9 +367,131 @@ export function buildPayload(items: ShoppingItem[], d: Draft): GenerateOrdersBod
   };
 }
 
+/** Le decisioni dello chef: se cambiano dopo aver fatto le bozze, al passo 4 le bozze si rifanno. */
+export function decisionKey(d: Draft): string {
+  const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b).join(",");
+  const choices = Object.entries(d.choices)
+    .map(([k, v]) => `${k}:${v}`)
+    .sort()
+    .join(",");
+  return [d.from, d.to, sorted(d.excluded), sorted(d.outside), choices, d.remember].join("|");
+}
+
+/** Cosa non finirà in nessun ordine e perché: si ripete alla fine, non solo in fondo alla lista. */
+export function notOrderedItems(list: ShoppingList, d: Draft): NotOrdered[] {
+  return [
+    ...list.not_orderable.map((n) => ({
+      name: n.ingredient_name,
+      reason: n.code === "no_product" ? "nessun fornitore" : "unità non convertibile",
+    })),
+    ...list.items
+      .filter((i) => d.outside.includes(i.ingredient_id))
+      .map((i) => ({ name: i.ingredient_name, reason: "lo compri altrove" })),
+    ...list.items
+      .filter((i) => d.excluded.includes(i.ingredient_id))
+      .map((i) => ({ name: i.ingredient_name, reason: "non serve" })),
+  ];
+}
+
+// ---------------------------------------------------------------- ordini del giro, per fornitore
+
+export type RoundState = "controllare" | "inviare" | "inviato" | "vuoto";
+
+export interface SupplierRound {
+  supplier: number;
+  name: string;
+  /** Tutte le sue consegne, dalla prima. */
+  orders: Order[];
+  /** Quelle ancora da mandare: bozze con qualcosa dentro e ordini confermati. */
+  pending: Order[];
+  state: RoundState;
+  /** Righe da ordinare (quantità maggiore di zero). */
+  lines: number;
+  /** Somma dei costi noti; `complete = false` se manca qualche prezzo. */
+  total: number | null;
+  complete: boolean;
+}
+
+export const isEmptyDraft = (o: Order) =>
+  o.status === "bozza" && !o.lines.some((l) => Number(l.packs) > 0);
+
+/** Un gruppo per fornitore con tutte le sue consegne: un solo messaggio, un solo PDF, un solo «inviato». */
+export function supplierRounds(orders: Order[]): SupplierRound[] {
+  const map = new Map<number, Order[]>();
+  for (const o of orders)
+    if (o.status !== "annullato") map.set(o.supplier, [...(map.get(o.supplier) ?? []), o]);
+  const due = (o: Order) => o.send_date ?? o.delivery_date;
+  return [...map.values()]
+    .map((mine): SupplierRound => {
+      const sorted = [...mine].sort(
+        (a, b) => a.delivery_date.localeCompare(b.delivery_date) || a.id - b.id,
+      );
+      const full = sorted.filter((o) => !isEmptyDraft(o));
+      const pending = full.filter((o) => o.status === "bozza" || o.status === "confermato");
+      const known = full.filter((o) => o.estimated_total !== null);
+      return {
+        supplier: sorted[0].supplier,
+        name: sorted[0].supplier_name,
+        orders: sorted,
+        pending,
+        state:
+          full.length === 0
+            ? "vuoto"
+            : pending.length === 0
+              ? "inviato"
+              : pending.some((o) => o.status === "bozza")
+                ? "controllare"
+                : "inviare",
+        lines: full.reduce((n, o) => n + o.lines.filter((l) => Number(l.packs) > 0).length, 0),
+        total: known.length > 0 ? known.reduce((n, o) => n + Number(o.estimated_total), 0) : null,
+        complete: known.length === full.length && full.every((o) => o.total_complete),
+      };
+    })
+    .sort(
+      (a, b) =>
+        // l'ordine dipende solo dalle date: segnare «inviato» non sposta i fornitori sullo schermo
+        [...a.orders.map(due)].sort()[0].localeCompare([...b.orders.map(due)].sort()[0]) ||
+        a.name.localeCompare(b.name, "it"),
+    );
+}
+
+/** «2 di 5 inviati» (i fornitori senza più nulla da ordinare non contano). */
+export function sentCount(groups: SupplierRound[]): { sent: number; total: number } {
+  const real = groups.filter((g) => g.state !== "vuoto");
+  return { sent: real.filter((g) => g.state === "inviato").length, total: real.length };
+}
+
+/** Il prossimo fornitore da inviare dopo `after` (poi si ricomincia dal primo). */
+export function nextPending(groups: SupplierRound[], after?: number): SupplierRound | null {
+  const i = groups.findIndex((g) => g.supplier === after);
+  const order = [...groups.slice(i + 1), ...groups.slice(0, i + 1)];
+  return order.find((g) => g.pending.length > 0 && g.supplier !== after) ?? null;
+}
+
+/**
+ * Gli ordini riletti dal server sono quelli sullo schermo? `shown` = quantità di ogni riga mostrata. Una riga in più,
+ * in meno o diversa vuol dire che qualcun altro ha cambiato l'ordine: non si conferma ciò che non si è visto.
+ * Una riga a zero può mancare: la conferma le toglie, e una conferma riuscita può aver perso la risposta.
+ */
+export function matchesScreen(fresh: Order[], asked: Order[], shown: Map<number, string>): boolean {
+  if (fresh.length !== asked.length) return false;
+  return asked.every((was) => {
+    const now = fresh.find((o) => o.id === was.id);
+    if (!now || (now.status !== "bozza" && now.status !== "confermato")) return false;
+    if (was.status !== "bozza") return true;
+    const there = new Set(now.lines.map((l) => l.id));
+    return (
+      now.lines.every((l) => {
+        const q = shown.get(l.id);
+        return q !== undefined && Number(q) === Number(l.packs);
+      }) && was.lines.every((l) => there.has(l.id) || Number(shown.get(l.id) ?? l.packs) === 0)
+    );
+  });
+}
+
 // ---------------------------------------------------------------- testo
 
-/** «0,5 kg» diventa «500 g»: sotto l'unità grande si mostra la piccola. */
+/** «0,5 kg» diventa «500 g»; sopra i 10 basta un decimale. Solo per leggere: i conti li fa il server. */
 export function humanQuantity(
   value: string | null | undefined,
   unit: string | null | undefined,
@@ -268,79 +506,21 @@ export function humanQuantity(
     n *= 1000;
     u = "ml";
   }
-  return `${formatNumber(Math.round(n * 1000) / 1000)} ${u}`.trim();
+  const max = n >= 100 ? 0 : n >= 10 ? 1 : 2;
+  return `${formatNumber(n, { max })} ${u}`.trim();
 }
 
-/** Riga grigia della voce: scorta, arrivi, piatti che la richiedono. */
+/** Riga grigia della voce: scorta (solo se contata), arrivi, piatti che la richiedono. */
 export function itemDetail(item: ShoppingItem): string {
   const parts: string[] = [];
-  if (item.stock.known && item.stock.quantity !== null)
-    parts.push(`scorta ${humanQuantity(item.stock.quantity, item.unit)}`);
-  else parts.push("scorta non contata");
+  if (item.stock.known && item.stock.quantity !== null && Number(item.stock.quantity) > 0)
+    parts.push(`scorta ${humanQuantity(item.stock.quantity, item.unit)} già tolta`);
   if (item.arrivals && Number(item.arrivals) > 0)
     parts.push(`in arrivo ${humanQuantity(item.arrivals, item.unit)}`);
-  const dishes = item.dishes.map((d) => {
-    const days = d.dates.slice(0, 2).map(formatDateShort).join(", ");
-    return `${d.recipe_name} (${days}${d.dates.length > 2 ? "…" : ""})`;
-  });
+  const dishes = item.dishes.map((d) => d.recipe_name);
   if (dishes.length > 0)
     parts.push(
       dishes.slice(0, 2).join(", ") + (dishes.length > 2 ? ` e altri ${dishes.length - 2}` : ""),
     );
   return parts.join(" · ");
-}
-
-// ---------------------------------------------------------------- riepilogo per fornitore
-
-export interface SummaryLine {
-  item: PlanItem;
-  slot: PlanSlot;
-}
-export interface SummaryGroup {
-  key: string;
-  supplier_id: number;
-  supplier_name: string;
-  delivery_date: string;
-  send_date: string;
-  deadline_passed: boolean;
-  lines: SummaryLine[];
-  /** Somma dei costi noti; `complete = false` se qualche prezzo manca (totale parziale). */
-  cost: number | null;
-  complete: boolean;
-}
-
-/** Una voce per (fornitore, consegna), come le bozze che il server creerà. */
-export function summaryGroups(plan: PlanResult): SummaryGroup[] {
-  const map = new Map<string, SummaryGroup>();
-  for (const item of plan.items) {
-    if (!item.orderable || !item.product) continue;
-    for (const slot of item.slots) {
-      if (!slot.packs || Number(slot.packs) <= 0) continue;
-      const key = `${item.product.supplier_id}|${slot.delivery_date}`;
-      const g = map.get(key) ?? {
-        key,
-        supplier_id: item.product.supplier_id,
-        supplier_name: item.product.supplier_name,
-        delivery_date: slot.delivery_date,
-        send_date: slot.send_date,
-        deadline_passed: false,
-        lines: [],
-        cost: null,
-        complete: true,
-      };
-      g.lines.push({ item, slot });
-      g.deadline_passed = g.deadline_passed || slot.deadline_passed;
-      if (slot.estimated_cost === null) g.complete = false;
-      else g.cost = (g.cost ?? 0) + Number(slot.estimated_cost);
-      map.set(key, g);
-    }
-  }
-  const groups = [...map.values()];
-  for (const g of groups)
-    g.lines.sort((a, b) => a.item.ingredient_name.localeCompare(b.item.ingredient_name, "it"));
-  return groups.sort(
-    (a, b) =>
-      a.delivery_date.localeCompare(b.delivery_date) ||
-      a.supplier_name.localeCompare(b.supplier_name, "it"),
-  );
 }

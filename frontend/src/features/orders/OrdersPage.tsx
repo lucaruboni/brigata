@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   Link,
   Outlet,
@@ -7,7 +7,7 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
-import type { Order, OrderStatus } from "../../api/types";
+import type { HandLine, Order, OrderStatus } from "../../api/types";
 import {
   ChevronRight,
   ClipboardList,
@@ -37,7 +37,8 @@ import { ORDER_STATUS_LABEL } from "../../lib/labels";
 import { SwipeRow } from "../../components/Swipe";
 import { plural } from "../../lib/plural";
 import { ManualOrderDialog } from "./ManualOrderDialog";
-import { BatchPdfButton, OrderPrimaryAction } from "./OrderSend";
+import { BatchPdfButton, SendButton } from "./OrderSend";
+import { useSendSheet } from "./useSendSheet";
 
 export const STATUS_TONE: Record<OrderStatus, "neutral" | "ok" | "warn" | "err" | "info"> = {
   bozza: "neutral",
@@ -89,6 +90,7 @@ export function OrdersPage() {
   const to = sp.get("al") ?? "";
   const groupBy: GroupBy = sp.get("raggruppa") === "fornitore" ? "fornitore" : "consegna";
   const [creating, setCreating] = useState(false);
+  const sheet = useSendSheet(sid);
   const [filtersOpen, setFiltersOpen] = useState(!!(supplier || from || to));
   const filtersId = useId();
   const orders = useOrders(sid, {
@@ -135,6 +137,8 @@ export function OrdersPage() {
     );
   }, [orders.data, groupBy]);
 
+  // quantità scritte a mano che i menu non chiedono più (da «Genera bozze d'ordine»)
+  const leftovers = (useLocation().state as { leftovers?: HandLine[] } | null)?.leftovers ?? [];
   const created = sp.get("nuovi");
   const updated = sp.get("aggiornati");
   // «/ordini/:id»: l'ordine aperto sta accanto all'elenco (schermo largo) o lo sostituisce (telefono)
@@ -171,6 +175,18 @@ export function OrdersPage() {
           <Banner tone="ok" role="status">
             Bozze generate: {created} nuove, {updated ?? 0} aggiornate. Controllale, poi confermale
             una per una: nulla viene inviato ai fornitori.
+          </Banner>
+        )}
+        {created !== null && leftovers.length > 0 && (
+          <Banner tone="warn">
+            Quantità scritte a mano che i menu non chiedono più, controlla se servono:{" "}
+            {leftovers
+              .map(
+                (l) =>
+                  `${l.description} (${l.supplier_name}, ${formatDateShort(l.delivery_date)}, ordine n. ${l.order})`,
+              )
+              .join("; ")}
+            .
           </Banner>
         )}
         <div className="ord-bar">
@@ -295,6 +311,7 @@ export function OrdersPage() {
                         o={o}
                         lead={groupBy}
                         current={o.id === openId}
+                        onSend={() => sheet.open([o])}
                       />
                     ))}
                   </ul>
@@ -303,6 +320,7 @@ export function OrdersPage() {
             })}
           </div>
         )}
+        {sheet.sheet}
         {creating && <ManualOrderDialog sid={sid} onClose={() => setCreating(false)} />}
       </div>
       {openId !== null && (
@@ -335,22 +353,24 @@ function OrderRow({
   o,
   lead,
   current,
+  onSend,
 }: {
   sid: number;
   o: Order;
   lead: GroupBy;
   current: boolean;
+  onSend: () => void;
 }) {
+  const { canWrite } = useStructure();
   const navigate = useNavigate();
-  const ref = useRef<HTMLLIElement>(null);
   // i filtri dell'elenco restano mentre si apre un ordine (l'elenco sta accanto all'ordine)
   const params = new URLSearchParams(useLocation().search);
   params.delete("nuovi");
   params.delete("aggiornati");
   const href = `/s/${sid}/ordini/${o.id}${params.size > 0 ? `?${params}` : ""}`;
-  const sendable = o.status !== "annullato";
+  const sendable = o.status !== "annullato" && (canWrite || o.status !== "bozza");
   return (
-    <li className={`cx-row ord-row${current ? " is-current" : ""}`} ref={ref}>
+    <li className={`cx-row ord-row${current ? " is-current" : ""}`}>
       <SwipeRow
         right={
           sendable
@@ -358,11 +378,7 @@ function OrderRow({
                 label: o.status === "bozza" ? "Conferma e invia" : "Invia al fornitore",
                 icon: <Send size={22} aria-hidden="true" />,
                 tone: "positive",
-                // stessa azione del pulsante visibile: se serve conferma, il pulsante la chiede
-                onTrigger: () =>
-                  ref.current
-                    ?.querySelector<HTMLButtonElement>(".ord-actions .btn-primary")
-                    ?.click(),
+                onTrigger: onSend,
               }
             : undefined
         }
@@ -397,7 +413,7 @@ function OrderRow({
             <ChevronRight className="ord-chev" size={18} aria-hidden="true" />
           </Link>
           <div className="ord-actions">
-            <OrderPrimaryAction sid={sid} order={o} size="md" />
+            <SendButton order={o} onSend={onSend} size="md" />
             {o.status !== "annullato" && (
               <Link
                 className="btn btn-ghost btn-sm ord-pdf"

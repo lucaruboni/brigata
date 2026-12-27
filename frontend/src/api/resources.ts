@@ -318,7 +318,14 @@ export const plan = {
 export const orders = {
   list: (
     sid: number,
-    p?: { status?: string; supplier?: number; date_from?: string; date_to?: string },
+    p?: {
+      status?: string;
+      supplier?: number;
+      date_from?: string;
+      date_to?: string;
+      /** Id separati da virgola (max 300): gli ordini che non esistono più mancano dalla risposta. */
+      ids?: string;
+    },
   ) => api.get<T.Order[]>(S(sid, "orders/"), p),
   get: (sid: number, id: number) => api.get<T.Order>(S(sid, `orders/${id}/`)),
   context: (sid: number, id: number) => api.get<T.OrderContext>(S(sid, `orders/${id}/context/`)),

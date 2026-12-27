@@ -170,6 +170,8 @@ class OrderViewSet(BaseViewSet):
             qs = qs.filter(delivery_date__gte=parse_iso_date(params["date_from"], "date_from"))
         if params.get("date_to"):
             qs = qs.filter(delivery_date__lte=parse_iso_date(params["date_to"], "date_to"))
+        if self.action == "list" and params.get("ids"):
+            qs = qs.filter(pk__in=_ids_param(self.request, MAX_LIST_IDS))
         return qs
 
     def get_serializer_class(self) -> Any:
@@ -383,12 +385,13 @@ class OrderViewSet(BaseViewSet):
 
 
 MAX_PDF_ORDERS = 50
+MAX_LIST_IDS = 300  # ordini di un giro (percorso «Prepara gli ordini»): fornitori × consegne
 
 
-def _ids_param(request: Request) -> list[int]:
+def _ids_param(request: Request, limit: int = MAX_PDF_ORDERS) -> list[int]:
     ids = [part.strip() for part in request.query_params.get("ids", "").split(",") if part.strip()]
-    if not ids or len(ids) > MAX_PDF_ORDERS or not all(is_id(i) for i in ids):
-        raise ValidationError({"ids": [f"Indica da 1 a {MAX_PDF_ORDERS} id numerici separati da virgola."]})
+    if not ids or len(ids) > limit or not all(is_id(i) for i in ids):
+        raise ValidationError({"ids": [f"Indica da 1 a {limit} id numerici separati da virgola."]})
     return [int(i) for i in ids]
 
 

@@ -1,5 +1,6 @@
 import { Carrot, ChevronLeft } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ingredients as api } from "../../api/resources";
 import type { Ingredient } from "../../api/types";
@@ -36,7 +37,9 @@ export function IngredientsPage() {
   const [q, setQ] = useState("");
   const dq = useDebounced(q.trim(), 250);
   const list = useIngredients(sid, dq);
-  const [sel, setSel] = useState<number | "new" | null>(null);
+  // `?id=`: apre quell'ingrediente (dagli avvisi di «Cosa comprare»)
+  const [params] = useSearchParams();
+  const [sel, setSel] = useState<number | "new" | null>(() => Number(params.get("id")) || null);
   const current = list.data?.find((i) => i.id === sel);
 
   return (

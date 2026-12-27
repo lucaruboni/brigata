@@ -14,13 +14,15 @@ import { formatDateShort } from "../../lib/dates";
 import { browserDownload, fetchPdf } from "../../lib/orderPdf";
 import { plural } from "../../lib/plural";
 import { StatusBadge } from "./OrdersPage";
-import { ConfirmAndSendButton, SendPdfButton } from "./OrderSend";
+import { SendButton } from "./OrderSend";
 import { PdfPreview } from "./PdfPreview";
+import { useSendSheet } from "./useSendSheet";
 
 export function OrderPdfPage() {
   const { sid } = useStructure();
   const id = Number(useParams().id);
   const toast = useToast();
+  const sheet = useSendSheet(sid);
   const q = useQuery({ queryKey: keys.order(sid, id), queryFn: () => api.get(sid, id) });
   const o = q.data;
   // il PDF dipende da stato e contenuto: cambia chiave quando l'ordine cambia (es. dopo la conferma)
@@ -72,11 +74,10 @@ export function OrderPdfPage() {
 
       {!cancelled && (
         <div className="pdf-actions">
-          {draft ? (
-            <ConfirmAndSendButton sid={sid} order={o} />
-          ) : (
-            <SendPdfButton sid={sid} order={o} file={file} block />
-          )}
+          <SendButton
+            order={o}
+            onSend={() => sheet.open([o], { onChanged: () => void q.refetch() })}
+          />
           <Button
             size="lg"
             icon={Download}
@@ -91,6 +92,7 @@ export function OrderPdfPage() {
           </Button>
         </div>
       )}
+      {sheet.sheet}
     </div>
   );
 }

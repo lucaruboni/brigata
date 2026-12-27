@@ -713,8 +713,13 @@ export interface ShoppingCandidate {
   order_quantity: Dec | null;
   quantity_unit: string;
   excess: Dec | null;
+  /** Resa del prodotto (o dell'ingrediente): quantità e costo del candidato la usano. */
+  yield_percent: Dec;
   /** `null` = non calcolabile (mai 0). */
   estimated_cost: Dec | null;
+  /** Prezzo per kg, l o pezzo utilizzabile: serve solo a confrontare confezioni diverse. */
+  comparable_price: Dec | null;
+  comparable_unit: string | null;
   next_delivery?: { date: string; send_date: string };
   warnings: { code: string; message: string }[];
 }
@@ -743,17 +748,38 @@ export interface ShoppingList {
   date_from: string;
   date_to: string;
   generated_at: string;
-  coverage: { services: number; without_covers: number; without_dishes: number };
+  coverage: {
+    services: number;
+    without_covers: number;
+    without_dishes: number;
+    /** Piatti nel periodo che non portano nessun ingrediente nel calcolo. */
+    recipes_without_ingredients: { recipe_id: number; recipe_name: string }[];
+  };
   covered_count: number;
   items: ShoppingItem[];
   not_orderable: ShoppingNotOrderable[];
   warnings: (string | PlanWarning)[];
 }
 
+/** Quantità scritta a mano che la generazione ha tolto o lasciato senza un fabbisogno. */
+export interface HandLine {
+  order: number;
+  supplier: number;
+  supplier_name: string;
+  delivery_date: string;
+  ingredient: number | null;
+  description: string;
+  packs: Dec;
+  purchase_unit_label: string;
+}
 export interface GenerateOrdersResult {
   orders: Order[];
   created: number;
   updated: number;
+  /** Tolte perché si è scelto un altro prodotto o escluso l'ingrediente. */
+  removed: HandLine[];
+  /** Rimaste in una bozza, ma i menu non le chiedono più. */
+  leftovers: HandLine[];
 }
 export interface AuditEvent {
   id: number;

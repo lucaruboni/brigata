@@ -708,6 +708,17 @@ def test_supplier_message_only_for_one_supplier_of_this_structure(world, setup):
         assert get(bad).status_code == 400, bad
 
 
+def test_list_by_ids_stays_inside_the_structure(world, setup):
+    first = f.make_order(world.a, setup.supplier, date(2027, 1, 14))
+    second = f.make_order(world.a, setup.supplier, date(2027, 1, 16))
+    f.make_order(world.a, setup.supplier, date(2027, 1, 18))
+    foreign = f.make_order(world.b, f.make_supplier(world.b, "Estraneo"), date(2027, 1, 14))
+    r = world.c_op.get(url(world, ""), {"ids": f"{first.pk},{second.pk},{foreign.pk},999999"})
+    assert r.status_code == 200 and {o["id"] for o in r.data} == {first.pk, second.pk}
+    for bad in ("abc", "1;2", ",".join(["1"] * 301)):
+        assert world.c_op.get(url(world, ""), {"ids": bad}).status_code == 400, bad
+
+
 def test_print_html(world, setup):
     order = f.make_order(world.a, setup.supplier, date(2027, 1, 14))
     f.make_order_line(order, setup.p_panna, "2")

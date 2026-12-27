@@ -24,37 +24,43 @@ export function isDefinitiveFailure(e: unknown): boolean {
  * - La chiave è generata UNA volta per intento (alla prima pressione) e riusata nei retry
  *   dopo errori di rete / 5xx (esito incerto).
  * - Si rigenera dopo un successo o dopo un errore definitivo (4xx).
+ * - `run(intent)`: se il contenuto dell'intento è cambiato dall'ultimo tentativo la chiave è nuova.
+ *   Con la chiave vecchia il server ripeterebbe la prima risposta, ignorando le scelte nuove.
  * - Mentre è in corso (`busy`) altre pressioni vengono ignorate (anti doppio clic).
  */
 export function useIdempotentAction<T>(action: (idempotencyKey: string) => Promise<T>) {
   const keyRef = useRef<string | null>(null);
+  const intentRef = useRef<string | undefined>(undefined);
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const actionRef = useRef(action);
   actionRef.current = action;
 
-  const run = useCallback(async (): Promise<
-    { ok: true; data: T } | { ok: false; error: unknown }
-  > => {
-    if (busyRef.current) return { ok: false, error: new Error("già in corso") };
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    if (!keyRef.current) keyRef.current = uuid();
-    try {
-      const data = await actionRef.current(keyRef.current);
-      keyRef.current = null;
-      return { ok: true, data };
-    } catch (e) {
-      if (isDefinitiveFailure(e)) keyRef.current = null;
-      setError(e);
-      return { ok: false, error: e };
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  }, []);
+  const run = useCallback(
+    async (intent?: string): Promise<{ ok: true; data: T } | { ok: false; error: unknown }> => {
+      if (busyRef.current) return { ok: false, error: new Error("già in corso") };
+      busyRef.current = true;
+      setBusy(true);
+      setError(null);
+      if (intentRef.current !== intent) keyRef.current = null;
+      intentRef.current = intent;
+      if (!keyRef.current) keyRef.current = uuid();
+      try {
+        const data = await actionRef.current(keyRef.current);
+        keyRef.current = null;
+        return { ok: true, data };
+      } catch (e) {
+        if (isDefinitiveFailure(e)) keyRef.current = null;
+        setError(e);
+        return { ok: false, error: e };
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    },
+    [],
+  );
 
   /** Chiave attualmente associata all'intento (solo per test/diagnostica). */
   const currentKey = useCallback(() => keyRef.current, []);

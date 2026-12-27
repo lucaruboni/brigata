@@ -51,6 +51,8 @@ export function useQtySaver({
   const textRef = useRef(text);
   const saveRef = useRef(save);
   const settledRef = useRef(onSettled);
+  // chi aspetta che la coda sia vuota (`settle`): risolti con la quantità salvata o con l'errore
+  const waiters = useRef<{ resolve: (saved: string) => void; reject: (e: unknown) => void }[]>([]);
   useEffect(() => {
     saveRef.current = save;
     settledRef.current = onSettled;
@@ -61,13 +63,26 @@ export function useQtySaver({
     setText(t);
   }, []);
 
+  const release = useCallback((error?: unknown) => {
+    const list = waiters.current;
+    waiters.current = [];
+    for (const w of list) {
+      if (error === undefined) w.resolve(confirmed.current ?? "0");
+      else w.reject(error);
+    }
+  }, []);
+
   const flush = useCallback(async () => {
     if (inflight.current) return; // riparte da sola a fine richiesta
     const value = target.current;
-    if (value === null) return;
+    if (value === null) {
+      release();
+      return;
+    }
     if (same(value, confirmed.current)) {
       target.current = null;
       setSaving(false);
+      release();
       return;
     }
     inflight.current = true;
@@ -83,14 +98,16 @@ export function useQtySaver({
         return;
       }
       setSaving(false);
+      release();
       settledRef.current();
     } else {
       target.current = null;
       setSaving(false);
       setError(r.error);
+      release(r.error ?? new Error("Quantità non salvata."));
       settledRef.current();
     }
-  }, []);
+  }, [release]);
 
   const schedule = useCallback(
     (value: string, delay: number) => {
@@ -123,12 +140,39 @@ export function useQtySaver({
     schedule(parsed, 0);
   };
 
+  /** Imposta la quantità e la salva subito (es. «Togli» = 0, «Rimetti» = quella di prima). */
+  const set = (value: string) => {
+    put(decimalToInput(value));
+    setError(null);
+    schedule(value, 0);
+  };
+
+  /**
+   * Salva subito ciò che è in attesa (anche il numero scritto e non ancora confermato) e aspetta l'esito:
+   * restituisce la quantità che il server ha, oppure fallisce. Serve prima di confermare un ordine.
+   */
+  const settle = useCallback((): Promise<string> => {
+    const typed = parseDecimal(textRef.current);
+    if (typed === null || typed.startsWith("-"))
+      return Promise.reject(new Error("Scrivi una quantità valida."));
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (target.current !== null || !same(typed, confirmed.current)) target.current = typed;
+    return new Promise((resolve, reject) => {
+      waiters.current.push({ resolve, reject });
+      void flush();
+    });
+  }, [flush]);
+
   // dati nuovi dal server: si accettano solo se non c'è nulla di non salvato
   useEffect(() => {
+    const before = confirmed.current;
     confirmed.current = serverValue;
     const idle = target.current === null && !inflight.current;
     const parsed = parseDecimal(textRef.current);
-    const typedDirty = parsed !== null && !same(parsed, serverValue);
+    const typedDirty = parsed !== null && !same(parsed, before) && !same(parsed, serverValue);
     if (idle && !typedDirty) put(decimalToInput(serverValue ?? ""));
   }, [serverValue, put]);
 
@@ -147,7 +191,7 @@ export function useQtySaver({
   const parsed = parseDecimal(text);
   const invalid = text.trim() !== "" && (parsed === null || parsed.startsWith("-"));
   const dirty = saving || (parsed !== null && !same(parsed, confirmed.current));
-  return { text, setText: put, bump, commit, error, saving, dirty, invalid };
+  return { text, setText: put, bump, set, commit, settle, error, saving, dirty, invalid };
 }
 
 /** − [numero] +: bersagli da 44 px, il numero resta scrivibile. */

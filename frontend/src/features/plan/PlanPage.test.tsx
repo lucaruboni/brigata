@@ -283,7 +283,7 @@ describe("Pianifica (con risposte reali del backend)", () => {
   it("operatore: non può creare ordini né aggiungere piatti", async () => {
     renderPlan("operatore");
     await screen.findByRole("heading", { name: /Cena — / });
-    expect(screen.getByRole("button", { name: "Genera bozze d'ordine" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Genera bozze d'ordine" })).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Aggiungi un piatto" })).not.toBeInTheDocument();
   });
 });
