@@ -172,46 +172,71 @@ export function useDaysEditor({
   const chain = useRef<Promise<SaveOutcome>>(Promise.resolve({ ok: true }));
   const saveDirty = useCallback((): Promise<SaveOutcome> => {
     const run = async (): Promise<SaveOutcome> => {
-      const c = now();
-      const ks = dirtyKeys(c);
-      if (ks.length === 0) return { ok: true };
-      const pairs = ks.map((k) => {
-        const { day, service } = parsePairKey(k);
-        return { day_index: day, service_type: service };
-      });
-      const dishes = ks.flatMap((k) => {
-        const { day, service } = parsePairKey(k);
-        return pairDishes(c.work.edits[k], day, service);
-      });
-      const sigs = signaturesOf(c, ks);
+      if (dirtyKeys(now()).length === 0) return { ok: true };
       setSaving((n) => n + 1);
       let failure: string | null = null;
+      let conflictMessage: string | null = null;
       try {
-        for (const chunk of bulkChunks(dishes, pairs)) {
-          const chunkKeys = chunk.replace.map((p) => `${p.day_index}:${p.service_type}`);
-          const done = (r: SaveResult<unknown>) => {
-            if (!r.ok) return;
-            commit(
-              markSaved(
-                workRef.current,
-                Object.fromEntries(chunkKeys.map((k) => [k, sigs[k]] as const)),
-              ),
-            );
-            void qc.invalidateQueries({ queryKey: keys.cycles(sid) });
-          };
-          const r = await save(() => api.bulkDishes(sid, cycle.id, chunk), done);
-          if (!r.ok) {
-            failure = errorMessage(r.error);
-            break;
+        // prima di scrivere si rilegge il ciclo: se un altro dispositivo ha cambiato un giorno che qui è
+        // modificato, quel giorno non si sovrascrive (si chiede quale versione tenere)
+        let c = now();
+        try {
+          const list = await qc.fetchQuery({
+            queryKey: keys.cycles(sid),
+            queryFn: () => api.list(sid),
+            staleTime: 0,
+          });
+          const fresh = list.find((x) => x.id === cycle.id);
+          if (fresh) c = { ...now(), server: serverSlots(fresh), settled: true };
+        } catch {
+          // senza rete la lettura non riesce: ci pensa il salvataggio qui sotto, con il suo messaggio
+        }
+        const ks = dirtyKeys(c);
+        const clash = conflictKeys(c);
+        if (clash.length > 0) {
+          const days = [...new Set(clash.map((k) => parsePairKey(k).day))].sort((a, b) => a - b);
+          conflictMessage =
+            days.length === 1
+              ? `Il giorno ${days[0]} è stato cambiato anche da un altro dispositivo: scegli quale versione tenere.`
+              : `I giorni ${days.join(", ")} sono stati cambiati anche da un altro dispositivo: scegli quale versione tenere.`;
+        }
+        if (ks.length > 0) {
+          const pairs = ks.map((k) => {
+            const { day, service } = parsePairKey(k);
+            return { day_index: day, service_type: service };
+          });
+          const dishes = ks.flatMap((k) => {
+            const { day, service } = parsePairKey(k);
+            return pairDishes(c.work.edits[k], day, service);
+          });
+          const sigs = signaturesOf(c, ks);
+          for (const chunk of bulkChunks(dishes, pairs)) {
+            const chunkKeys = chunk.replace.map((p) => `${p.day_index}:${p.service_type}`);
+            const done = (r: SaveResult<unknown>) => {
+              if (!r.ok) return;
+              commit(
+                markSaved(
+                  workRef.current,
+                  Object.fromEntries(chunkKeys.map((k) => [k, sigs[k]] as const)),
+                ),
+              );
+              void qc.invalidateQueries({ queryKey: keys.cycles(sid) });
+            };
+            const r = await save(() => api.bulkDishes(sid, cycle.id, chunk), done);
+            if (!r.ok) {
+              failure = errorMessage(r.error);
+              break;
+            }
+            done(r);
           }
-          done(r);
         }
         if (!failure) await qc.invalidateQueries({ queryKey: keys.cycles(sid) });
       } finally {
         setSaving((n) => n - 1);
       }
       setLastError(failure);
-      return failure ? { ok: false, message: failure } : { ok: true };
+      if (failure) return { ok: false, message: failure };
+      return conflictMessage ? { ok: false, message: conflictMessage } : { ok: true };
     };
     const p = chain.current.then(run);
     chain.current = p.catch(() => ({ ok: false }));

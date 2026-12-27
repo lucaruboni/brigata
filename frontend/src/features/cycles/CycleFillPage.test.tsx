@@ -118,6 +118,25 @@ describe("Compila velocemente (pagina dei giorni)", () => {
     expect(server.posts(/bulk\/$/)).toHaveLength(0);
   });
 
+  it("due dispositivi: prima di salvare si rilegge il ciclo, così un giorno cambiato altrove non si sovrascrive", async () => {
+    open();
+    await screen.findByText(/Giorno 1 · lunedì/);
+    await typeInto(/Primo 1 · Pranzo giorno 1/, "Pasta");
+    await userEvent.keyboard("{Enter}");
+    // l'altro dispositivo scrive il pranzo del giorno 1: qui nessun aggiornamento è ancora arrivato
+    server.cycles[0].dishes.push(dish(9, 1, "pranzo", "primo", R.zuppa));
+    await userEvent.tab(); // lascia il campo: la barra in basso torna
+    await userEvent.click(await screen.findByRole("button", { name: /Salva e vai al giorno 2/ }));
+    expect(
+      await screen.findByText("Il giorno 1 è stato cambiato anche da un altro dispositivo."),
+    ).toBeInTheDocument();
+    // il giorno dell'altro dispositivo non è stato cancellato
+    expect(server.posts(/bulk\/$/)).toHaveLength(0);
+    expect(server.cycles[0].dishes.some((d) => d.recipe_name === "Zuppa di prova")).toBe(true);
+    // la mia versione resta qui, sul telefono
+    expect(localStorage.getItem(cycleLocalKey(1, 5))).toContain("Pasta di prova");
+  });
+
   it("menu-9: quello che si scrive resta su questo telefono, avvisa se si chiude e si ritrova dopo una ricarica", async () => {
     const view = open();
     await typeInto(/Primo 1 · Pranzo giorno 1/, "Pasta");

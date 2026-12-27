@@ -449,6 +449,14 @@ export function CycleDaysFlow({
   );
 
   const conflictDays = ed.conflicts.map((k) => Number(k.split(":")[0]));
+  // l'avviso sta in cima alla pagina: se si sta guardando più in basso, lo si porta sotto gli occhi
+  const conflictHere = view === "days" && conflictDays.length > 0;
+  useEffect(() => {
+    if (conflictHere)
+      root.current
+        ?.querySelector(".wzc-conflict")
+        ?.scrollIntoView?.({ block: "center", behavior: "auto" });
+  }, [conflictHere]);
   const status = dayStatus(ctx, day, services);
   const grand = totals(ctx, length, services);
   const hasDishes = dayHasDishes(ctx, day, services);
