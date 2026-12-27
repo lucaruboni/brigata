@@ -241,6 +241,12 @@ export function ServiceWizardPage() {
     putGhosts((all) => all.filter((x) => x.removedId !== g.removedId));
     setAnnounce(`${g.name} rimesso.`);
     await refresh();
+    // la riga barrata sparisce: il fuoco passa al «Togli» del piatto rimesso, non si perde in cima alla pagina
+    setTimeout(() => {
+      Array.from(document.querySelectorAll<HTMLElement>(".sv-togli"))
+        .find((b) => b.getAttribute("aria-label") === `Togli ${g.name}`)
+        ?.focus({ preventScroll: true });
+    }, 0);
   };
 
   // ---- fogli ----

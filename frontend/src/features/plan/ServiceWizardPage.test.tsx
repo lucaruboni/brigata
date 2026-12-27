@@ -557,7 +557,8 @@ describe("Pianifica il servizio (percorso in due passi)", () => {
       min_portions: null,
       sort: 3,
     });
-    expect(await screen.findByRole("button", { name: "Togli Zuppa di prova" })).toBeInTheDocument();
+    const togli = await screen.findByRole("button", { name: "Togli Zuppa di prova" });
+    await waitFor(() => expect(togli).toHaveFocus()); // il fuoco non si perde quando sparisce «Rimetti»
   });
 
   it("«Rimetti» che non riesce lo dice, tiene la riga barrata e offre «Riprova»", async () => {
