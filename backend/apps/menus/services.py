@@ -84,6 +84,18 @@ def _build_service_content(service: Service, dishes: list[CycleDish], courses: l
     )
 
 
+def _fill_service(
+    service: Service, cycle: MenuCycle, day_index: int, dishes: list[CycleDish], courses: list[CycleCourse]
+) -> None:
+    """Riempie un servizio esistente con i piatti del giorno del ciclo (le portate solo se il ciclo ne ha)."""
+    if courses:
+        service.courses.all().delete()
+    Service.objects.filter(pk=service.pk).update(
+        cycle=cycle, cycle_day=day_index, is_exception=False, row_version=F("row_version") + 1
+    )
+    _build_service_content(service, dishes, courses)
+
+
 def apply_cycle(
     cycle: MenuCycle,
     date_from: date,
@@ -122,6 +134,12 @@ def apply_cycle(
                     continue
                 courses = courses_by_slot.get((day_index, service_type), [])
                 current = existing.get((day, service_type))
+                if current is not None and not current.dishes.exists():
+                    # Servizio senza nessun piatto (creato a mano, o svuotato): lo si riempie qualunque sia
+                    # `overwrite`, conservando coperti, note, modalità e margine.
+                    _fill_service(current, cycle, day_index, dishes, courses)
+                    result.replaced += 1
+                    continue
                 if current is None:
                     covers = (structure.usual_covers or {}).get(service_type)
                     service = Service.objects.create(
@@ -140,12 +158,9 @@ def apply_cycle(
                 if reason:
                     result.skipped.append({"date": day.isoformat(), "service_type": service_type, "reason": reason})
                     continue
-                current.dishes.all().delete()
                 current.courses.all().delete()
-                Service.objects.filter(pk=current.pk).update(
-                    cycle=cycle, cycle_day=day_index, is_exception=False, row_version=F("row_version") + 1
-                )
-                _build_service_content(current, dishes, courses)
+                current.dishes.all().delete()
+                _fill_service(current, cycle, day_index, dishes, courses)
                 result.replaced += 1
     return result
 
@@ -163,20 +178,35 @@ def _skip_reason(structure: Structure, service: Service, overwrite: str) -> str:
 
 
 def copy_service(
-    source: Service, to_date: date, service_type: str | None = None, *, structure: Structure | None = None
+    source: Service,
+    to_date: date,
+    service_type: str | None = None,
+    *,
+    structure: Structure | None = None,
+    into: Service | None = None,
 ) -> Service:
-    """Copia piatti, portate e modalità in una nuova data. Non copia confermati né coperti."""
+    """Copia piatti, portate e modalità in una nuova data. Non copia confermati né coperti.
+
+    Con `into` (servizio già esistente e senza piatti) lo si riempie: coperti, note, modalità e margine
+    restano quelli del servizio di destinazione.
+    """
     structure = structure or source.structure
     target_type = service_type or source.service_type
-    service = Service.objects.create(
-        structure=structure,
-        date=to_date,
-        service_type=target_type,
-        covers=(structure.usual_covers or {}).get(target_type),
-        planning_mode=source.planning_mode,
-        margin_percent=source.margin_percent,
-        notes=source.notes,
-    )
+    if into is not None:
+        service = into
+        if source.courses.exists():
+            service.courses.all().delete()
+        touch_service(service)
+    else:
+        service = Service.objects.create(
+            structure=structure,
+            date=to_date,
+            service_type=target_type,
+            covers=(structure.usual_covers or {}).get(target_type),
+            planning_mode=source.planning_mode,
+            margin_percent=source.margin_percent,
+            notes=source.notes,
+        )
     ServiceDish.objects.bulk_create(
         [
             ServiceDish(

@@ -208,7 +208,8 @@ def test_apply_uses_usual_covers_planning_mode_and_course_participation(world):
 
 def test_apply_skip_keeps_existing_services(world):
     cycle, _ = make_cycle_with_menu(world)
-    existing = f.make_service(world.a, date(2026, 12, 29), "cena", covers=99)
+    own = f.make_recipe(world.a, "Piatto a mano", [], category="secondo")
+    existing = f.make_service(world.a, date(2026, 12, 29), "cena", recipe=own, covers=99)
     r = world.c_chef.post(
         url(world, f"{cycle.pk}/apply/"),
         {"date_from": "2026-12-28", "date_to": "2026-12-30", "overwrite": "skip"},
@@ -219,7 +220,30 @@ def test_apply_skip_keeps_existing_services(world):
         {"date": "2026-12-29", "service_type": "cena", "reason": "Servizio già presente: non sovrascritto."}
     ]
     existing.refresh_from_db()
-    assert existing.covers == 99 and existing.dishes.count() == 0
+    assert existing.covers == 99 and [d.recipe_id for d in existing.dishes.all()] == [own.pk]
+
+
+def test_apply_fills_existing_service_without_dishes_and_keeps_covers_notes_mode(world):
+    cycle, _ = make_cycle_with_menu(world)
+    empty = f.make_service(world.a, date(2026, 12, 29), "cena", covers=99, notes="Gruppo", planning_mode="solo_buffet")
+    for overwrite in ("skip", "replace_unmodified"):
+        r = world.c_chef.post(
+            url(world, f"{cycle.pk}/apply/"),
+            {"date_from": "2026-12-29", "date_to": "2026-12-29", "overwrite": overwrite},
+            format="json",
+        )
+        assert r.status_code == 200
+        if overwrite == "skip":
+            assert (r.data["created"], r.data["replaced"], r.data["skipped"]) == (0, 1, [])
+            empty.refresh_from_db()
+            assert (empty.covers, empty.notes, empty.planning_mode) == (99, "Gruppo", "solo_buffet")
+            assert empty.cycle_id == cycle.pk and empty.dishes.count() > 0
+            n = empty.dishes.count()
+        else:
+            # ora ha dei piatti ed è sotto il ciclo: «replace_unmodified» lo rigenera, non lo raddoppia
+            assert (r.data["created"], r.data["replaced"]) == (0, 1)
+            assert empty.dishes.count() == n
+    assert Service.objects.filter(date=date(2026, 12, 29), service_type="cena").count() == 1
 
 
 def test_apply_replace_unmodified_respects_exceptions_manual_and_orders(world):

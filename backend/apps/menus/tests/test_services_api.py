@@ -211,10 +211,36 @@ def test_update_dish_version_and_recipe_rules(world):
     dish = service.dishes.get()
     base = url(world, f"{service.pk}/dishes/{dish.pk}/")
     assert dish.recipe_version == v1
-    assert world.c_chef.patch(base, {"recipe": other.pk}, format="json").status_code == 400
     assert world.c_chef.patch(base, {"recipe_version": other.current_version.pk}, format="json").status_code == 400
     ok = world.c_chef.patch(base, {"recipe_version": recipe.current_version.pk}, format="json")
     assert ok.status_code == 200 and ok.data["recipe_version_number"] == 2
+
+
+def test_change_dish_recipe_in_one_call_keeps_place_share_serving_and_portions(world, world_b):
+    old = f.make_recipe(world.a, "Pasta al ragù", [], category="primo")
+    new = f.make_recipe(world.a, "Risotto", [], category="primo")
+    service = f.make_service(world.a, DAY, "cena", recipe=old)
+    dish = service.dishes.get()
+    ServiceDish.objects.filter(pk=dish.pk).update(
+        serving="alternativa", share_percent="40", confirmed_portions=12, min_portions=5, sort=7
+    )
+    version_before = Service.objects.get(pk=service.pk).row_version
+    base = url(world, f"{service.pk}/dishes/{dish.pk}/")
+    r = world.c_chef.patch(base, {"recipe": new.pk}, format="json")
+    assert r.status_code == 200, r.data
+    assert r.data["recipe"] == new.pk and r.data["recipe_name"] == "Risotto"
+    assert r.data["recipe_version_number"] == new.current_version.number
+    assert (r.data["sort"], r.data["serving"], r.data["course"]) == (7, "alternativa", "primo")
+    assert (r.data["share_percent"], r.data["confirmed_portions"], r.data["min_portions"]) == ("40.00", 12, 5)
+    assert service.dishes.count() == 1
+    assert Service.objects.get(pk=service.pk).row_version == version_before + 1
+    # ricetta nuova disattivata, di un'altra struttura, o il ruolo operatore: rifiutati e il piatto resta com'è
+    old.active = False
+    old.save()
+    assert world.c_chef.patch(base, {"recipe": old.pk}, format="json").status_code == 400
+    assert world.c_chef.patch(base, {"recipe": world_b.recipe.pk}, format="json").status_code == 400
+    assert world.c_op.patch(base, {"recipe": old.pk}, format="json").status_code == 403
+    assert service.dishes.get().recipe_id == new.pk
 
 
 # --- ruoli ------------------------------------------------------------------------
@@ -299,6 +325,46 @@ def test_duplicate_service_copies_dishes_not_confirmed(world):
         world.c_op.post(url(world, f"{service.pk}/duplicate/"), {"to_date": "2027-01-20"}, format="json").status_code
         == 403
     )
+
+
+def test_duplicate_fills_existing_service_without_dishes_keeping_covers_notes_and_mode(world):
+    source, recipe = generated_service(world)
+    ServiceDish.objects.filter(service=source).update(share_percent="30", sort=3)
+    empty = f.make_service(world.a, date(2027, 1, 13), "cena", covers=85)
+    Service.objects.filter(pk=empty.pk).update(notes="Gruppo alle 20", planning_mode="solo_buffet")
+    r = world.c_chef.post(
+        url(world, f"{source.pk}/duplicate/"), {"to_date": "2027-01-13", "service_type": "cena"}, format="json"
+    )
+    assert r.status_code == 200, r.data
+    assert r.data["id"] == empty.pk
+    assert (r.data["covers"], r.data["notes"], r.data["planning_mode"]) == (85, "Gruppo alle 20", "solo_buffet")
+    assert [(d["recipe"], d["share_percent"], d["sort"]) for d in r.data["dishes"]] == [(recipe.pk, "30.00", 3)]
+    assert Service.objects.filter(date=date(2027, 1, 13), service_type="cena").count() == 1
+    # ora ha un piatto: resta protetto
+    again = world.c_chef.post(
+        url(world, f"{source.pk}/duplicate/"), {"to_date": "2027-01-13", "service_type": "cena"}, format="json"
+    )
+    assert again.status_code == 400
+    assert Service.objects.get(pk=empty.pk).dishes.count() == 1
+
+
+def test_duplicate_day_fills_empty_services_and_protects_the_others(world):
+    recipe = f.make_recipe(world.a, "Piatto", [])
+    f.make_service(world.a, DAY, "pranzo", recipe=recipe)
+    f.make_service(world.a, DAY, "cena", recipe=recipe)
+    empty = f.make_service(world.a, date(2027, 1, 20), "cena", covers=44)
+    full = f.make_service(world.a, date(2027, 1, 21), "cena", recipe=recipe)
+    ok = world.c_chef.post(
+        url(world, "duplicate-day/"), {"from_date": str(DAY), "to_date": "2027-01-20"}, format="json"
+    )
+    assert ok.status_code == 201, ok.data
+    assert Service.objects.filter(date=date(2027, 1, 20)).count() == 2
+    assert Service.objects.get(pk=empty.pk).covers == 44 and Service.objects.get(pk=empty.pk).dishes.count() == 1
+    clash = world.c_chef.post(
+        url(world, "duplicate-day/"), {"from_date": str(DAY), "to_date": "2027-01-21"}, format="json"
+    )
+    assert clash.status_code == 400
+    assert Service.objects.get(pk=full.pk).dishes.count() == 1
 
 
 def test_duplicate_day(world):

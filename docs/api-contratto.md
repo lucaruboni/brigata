@@ -321,7 +321,11 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
 - `POST cycles/{id}/apply/` `{date_from, date_to, service_types?: [...], overwrite: "skip"|"replace_unmodified"}`:
   crea `Service` + `ServiceDish` (versione corrente della ricetta) + `ServiceCourse` per ogni data.
   `skip`: non tocca servizi già esistenti; `replace_unmodified`: rigenera solo quelli con `is_exception=false`
-  e senza ordini confermati collegati. Risposta `{created, replaced, skipped: [{date, service_type, reason}]}`.
+  e senza ordini confermati collegati. Un servizio già esistente **senza nessun piatto** (creato a mano, «Parto da
+  zero») si riempie in ogni caso, con qualunque `overwrite`: coperti, note, modalità e margine restano quelli del
+  servizio, il servizio passa al ciclo (`cycle`, `cycle_day`, `is_exception=false`) e conta in `replaced`; le portate
+  si sostituiscono solo se il ciclo ne ha per quel giorno. Un servizio con almeno un piatto resta protetto come
+  prima. Risposta `{created, replaced, skipped: [{date, service_type, reason}]}`.
   Modificare il ciclo dopo non altera i servizi già creati.
 
 ## Servizi su date — `/api/s/{sid}/services/`
@@ -341,12 +345,19 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
   hanno effetto sul calcolo (ogni piatto è a buffet) e `share_percent` è la quota. Nessuna validazione incrociata:
   cambiare modalità non modifica i piatti.
 - `PATCH/DELETE services/{id}/dishes/{dish_id}/` ✱ per `confirmed_portions`/`share_percent`, `leftover_portions` (anche l'operatore).
+  **Cambiare piatto** è una sola chiamata: `PATCH … {recipe: <id>}` sostituisce la ricetta con una ricetta *attiva* della
+  stessa struttura, con la sua versione corrente (o `recipe_version` di quella ricetta); posizione (`sort`), portata,
+  `share_percent`, `serving`, `min_portions`, `station`, `notes` e porzioni confermate restano (riguardano quanti lo
+  prendono, non quale piatto è). Ricetta disattivata, senza versione o di un'altra struttura → 400; l'operatore → 403.
   `leftover_portions` (porzioni avanzate, ≥ 0) si accetta solo con l'opzione `buffet_learn_leftovers` attiva, su servizi con
   data ≤ oggi (fuso della struttura) e su piatti a buffet (o servizio `solo_buffet`); altrimenti 400. `min_portions`,
   `station` e `grams_per_head` si salvano sempre ma contano nel calcolo solo se l'opzione della struttura è attiva.
 - `PUT services/{id}/courses/` `[{course, participation_percent, grams_per_head?}]` (`grams_per_head` cambia solo se presente; `null` lo azzera).
-- `POST services/{id}/duplicate/` `{to_date, service_type?}` → copia piatti/portate/modalità (non i confermati). 409-like 400 se esiste già.
-- `POST services/duplicate-day/` `{from_date, to_date}` → duplica tutti i servizi del giorno.
+- `POST services/{id}/duplicate/` `{to_date, service_type?}` → copia piatti/portate/modalità (non i confermati). 400 se nella
+  destinazione esiste già un servizio **con almeno un piatto**. Se esiste ma **non ha nessun piatto** lo si riempie
+  (risposta `200` invece di `201`) conservando i suoi coperti, note, modalità e margine.
+- `POST services/duplicate-day/` `{from_date, to_date}` → duplica tutti i servizi del giorno (stessa regola: 400 solo
+  se un servizio di destinazione ha già dei piatti; quelli vuoti si riempiono).
 - `GET services/{id}/portions/` → risultato del motore porzioni per il servizio (vedi sotto).
 
 ## Disponibilità — `/api/s/{sid}/stock-counts/` ✱
@@ -416,12 +427,24 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   weight_g|null, explanation}]}], total_weight_g|null, weight_complete, warnings}]}`. `station` = banco del piatto o,
   se vuoto, la portata. `GET plan/buffet-sheet/pdf/?date=…` → la stessa scheda in PDF (*inline*).
 - `GET plan/menu-del-giorno/?dal=AAAA-MM-GG&al=AAAA-MM-GG[&servizi=pranzo,cena]` → menu da stampare per gli ospiti:
-  `{title, alternatives_title, buffet_title, footer, date_from, date_to, days: [{date, date_long, services: [{service_type,
-  label, buffet: [{name, marks}], courses: [{course, label, dishes: [{name, marks}]}], alternatives: [{name, marks}]}]}]}`.
+  `{title, alternatives_title, buffet_title, footer, date_from, date_to, unsupported_chars: [str], days: [{date, date_long,
+  layout: {split: "day"|"service", font_pt}, services: [{service_type, label, buffet: [{name, marks}], courses: [{course,
+  label, dishes: [{name, marks}]}], alternatives: [{name, marks}]}]}]}`.
   Giorni con almeno un piatto; servizi in ordine cronologico; `courses` in ordine antipasto, primo, secondo, contorno, dessert
-  (i piatti `serving=buffet` stanno solo in `buffet`; i non buffet di portata `altro` in `alternatives`). Nessun prezzo,
-  quantità, ospite o indicazione su allergeni/diete. Massimo 31 giorni (altrimenti 400); non membri 404.
-  Con `&formato=pdf` → PDF A4, un giorno per pagina (*inline*, ambito di throttling `heavy`).
+  (i piatti `serving=buffet` stanno solo in `buffet`, ordinati per portata nello stesso ordine e poi per `sort`; i non
+  buffet di portata `altro` in `alternatives`). Nessun prezzo, quantità, ospite o indicazione su allergeni/diete.
+  Massimo 31 giorni (altrimenti 400); non membri 404.
+  **Impaginazione, una sola regola per il PDF e per l'anteprima/stampa del browser** (`layout` di ogni giorno, calcolato
+  dal server con le stesse misure del PDF): tutto il giorno su **una** pagina A4 (`split: "day"`) se entra con corpo
+  non inferiore a 11 pt, scendendo da 14 pt a mezzo punto per volta; altrimenti **una pagina per servizio**
+  (`split: "service"`, stesso corpo per i servizi del giorno). Titolo, data e testo in fondo (`footer`, a capo entro la
+  pagina, corpo da 10 a 7 pt) si ripetono su ogni pagina; un servizio che non entra nemmeno a 11 pt continua sulla
+  pagina dopo senza lasciare un piatto da solo. Margini 15 mm.
+  `unsupported_chars`: caratteri dei testi che il PDF non può stampare come scritti (emoji, lettere fuori dal font
+  incluso: ż, ő). Il PDF usa Times; per un paragrafo con caratteri oltre Latin-1 passa a Bitstream Vera (incluso in
+  ReportLab); ★ ✓ e simili restano stampabili; il resto si avvicina alla lettera di base o si omette. La pagina di
+  stampa avvisa. Il browser li stampa comunque.
+  Con `&formato=pdf` → PDF A4 (*inline*, ambito di throttling `heavy`).
 - `POST plan/generate-orders/` `{date_from, date_to, supplier?}` + `Idempotency-Key` →
   crea/aggiorna **bozze** per (fornitore, data consegna). Non tocca mai ordini non in bozza.
   Nelle bozze esistenti: righe calcolate aggiornate, righe con `manual_override` mantengono la quantità
