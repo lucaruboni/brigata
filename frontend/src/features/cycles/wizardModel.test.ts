@@ -1,102 +1,43 @@
 import { describe, expect, it } from "vitest";
 import {
-  addSlot,
-  buildDishes,
-  withEqualShares,
+  buildFixedDishes,
   buildParticipation,
-  changedPairs,
-  clearDay,
+  clearCycleLocal,
   clearDraft,
-  copyFromPrevious,
-  dayStatus,
   draftHasWork,
   kindFor,
   lengthOf,
+  loadCycleLocal,
   loadDraft,
   newState,
-  removeSlot,
   replaceAll,
+  saveCycleLocal,
   saveDraft,
-  setSlotRecipe,
-  slotsFor,
-  slotsFromScheme,
-  stateFromCycle,
+  validateBasics,
+  validatePercent,
   weekdayOfDay,
   type WizardState,
 } from "./wizardModel";
-import type { MenuCycle } from "../../api/types";
 
 function base(): WizardState {
   const s = newState(["pranzo", "cena"], "2027-01-04");
   return { ...s, name: "Ciclo di prova", lengthChoice: 7 };
 }
+const memory = () => {
+  const store = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  } as unknown as Storage;
+  return { store, storage };
+};
 
-describe("schema -> caselle", () => {
-  it("genera le caselle secondo i conteggi dello schema", () => {
-    const slots = slotsFromScheme(base().scheme);
-    const count = (c: string) => slots.filter((s) => s.course === c).length;
-    expect(count("antipasto")).toBe(2);
-    expect(count("primo")).toBe(3);
-    expect(count("secondo")).toBe(3);
-    expect(count("contorno")).toBe(1);
-    expect(count("dessert")).toBe(0);
-    expect(slots).toHaveLength(9);
-    expect(new Set(slots.map((s) => s.key)).size).toBe(9);
-    expect(slots.every((s) => s.recipeId === null)).toBe(true);
-  });
-
-  it("segue lo schema modificato e rispetta il tipo di servizio", () => {
-    const s = base();
-    s.scheme = s.scheme.map((r) =>
-      r.course === "dessert" ? { ...r, count: 1, serving: "tutti" } : { ...r, count: 0 },
-    );
-    expect(slotsFromScheme(s.scheme)).toMatchObject([{ course: "dessert", serving: "tutti" }]);
-  });
-
-  it("aggiungere o togliere una casella tocca solo quel giorno e servizio", () => {
-    let s = base();
-    s = addSlot(s, 3, "cena", "primo");
-    expect(slotsFor(s, 3, "cena").filter((x) => x.course === "primo")).toHaveLength(4);
-    expect(slotsFor(s, 3, "pranzo").filter((x) => x.course === "primo")).toHaveLength(3);
-    expect(slotsFor(s, 4, "cena").filter((x) => x.course === "primo")).toHaveLength(3);
-    const first = slotsFor(s, 3, "cena")[0];
-    s = removeSlot(s, 3, "cena", first.key);
-    expect(slotsFor(s, 3, "cena")).toHaveLength(9);
-  });
-});
-
-describe("compilazione", () => {
-  it("lo stato di un giorno conta le caselle vuote", () => {
-    let s = base();
-    expect(dayStatus(s, 1)).toEqual({ filled: 0, total: 18, empty: 18 });
-    const key = slotsFor(s, 1, "pranzo")[0].key;
-    s = setSlotRecipe(s, 1, "pranzo", key, { id: 5, name: "Piatto A" });
-    expect(dayStatus(s, 1)).toEqual({ filled: 1, total: 18, empty: 17 });
-  });
-
-  it("copia dal giorno precedente con chiavi nuove e svuota torna allo schema", () => {
-    let s = base();
-    const key = slotsFor(s, 1, "cena")[0].key;
-    s = setSlotRecipe(s, 1, "cena", key, { id: 5, name: "Piatto A" });
-    s = addSlot(s, 1, "cena", "dessert");
-    s = copyFromPrevious(s, 2);
-    const copied = slotsFor(s, 2, "cena");
-    expect(copied).toHaveLength(10);
-    expect(copied[0]).toMatchObject({ recipeId: 5, recipeName: "Piatto A" });
-    expect(copied[0].key).not.toBe(key);
-    // modificare la copia non tocca l'originale
-    s = setSlotRecipe(s, 2, "cena", copied[0].key, null);
-    expect(slotsFor(s, 1, "cena")[0].recipeId).toBe(5);
-    s = clearDay(s, 2);
-    expect(slotsFor(s, 2, "cena")).toHaveLength(9);
-    expect(copyFromPrevious(s, 1)).toBe(s);
-  });
-});
-
-describe("payload del bulk", () => {
-  it("unisce i piatti scelti e i fissi, con portata, servizio e ordine", () => {
-    let s = base();
-    s.fixed = [
+describe("piatti fissi e partecipazione", () => {
+  const withFixed = (): WizardState => ({
+    ...base(),
+    lengthChoice: 2,
+    fixed: [
       {
         key: "f1",
         recipeId: 90,
@@ -113,31 +54,20 @@ describe("payload del bulk", () => {
         serving: "tutti",
         services: ["cena"],
       },
-    ];
-    const [a, b] = slotsFor(s, 2, "cena");
-    s = setSlotRecipe(s, 2, "cena", a.key, { id: 10, name: "A" });
-    s = setSlotRecipe(s, 2, "cena", b.key, { id: 11, name: "B" });
-    const dishes = buildDishes(s);
-    const day2cena = dishes.filter((d) => d.day_index === 2 && d.service_type === "cena");
-    expect(day2cena).toEqual([
       {
-        day_index: 2,
-        service_type: "cena",
-        course: "antipasto",
-        recipe: 10,
-        serving: "alternativa",
-        share_percent: "50",
-        sort: 0,
+        key: "f3",
+        recipeId: null,
+        recipeName: "Nuovo",
+        course: "altro",
+        serving: "tutti",
+        services: ["cena"],
       },
-      {
-        day_index: 2,
-        service_type: "cena",
-        course: "antipasto",
-        recipe: 11,
-        serving: "alternativa",
-        share_percent: "50",
-        sort: 1,
-      },
+    ],
+  });
+
+  it("espande i piatti fissi in ogni giorno dei servizi indicati, con ordine da 100 (solo quelli con ricetta)", () => {
+    const dishes = buildFixedDishes(withFixed());
+    expect(dishes.filter((d) => d.day_index === 2 && d.service_type === "cena")).toEqual([
       {
         day_index: 2,
         service_type: "cena",
@@ -155,55 +85,50 @@ describe("payload del bulk", () => {
         sort: 101,
       },
     ]);
-    // 7 giorni: pranzo ha solo il fisso 90, cena i fissi 90 e 91, più i 2 scelti del giorno 2
-    expect(dishes).toHaveLength(7 + 14 + 2);
-    expect(dishes.every((d) => d.day_index >= 1 && d.day_index <= 7)).toBe(true);
-    expect(replaceAll(s)).toHaveLength(14);
-  });
-
-  it("dà quote uguali alle alternative senza percentuale, ma non tocca un gruppo già impostato", () => {
-    const d = (course: "primo" | "secondo", recipe: number, share?: string) => ({
-      day_index: 1,
-      service_type: "cena" as const,
-      course,
-      recipe,
-      serving: "alternativa" as const,
-      ...(share ? { share_percent: share } : {}),
-    });
-    const out = withEqualShares([
-      d("primo", 1),
-      d("primo", 2),
-      d("primo", 3),
-      d("secondo", 4, "70"),
-      d("secondo", 5),
-    ]);
-    expect(out.map((x) => x.share_percent)).toEqual(["34", "33", "33", "70", undefined]);
-  });
-
-  it("le caselle vuote non producono piatti", () => {
-    expect(buildDishes(base())).toEqual([]);
+    expect(dishes).toHaveLength(2 + 4);
+    expect(replaceAll(withFixed())).toHaveLength(4);
   });
 
   it("la partecipazione si genera solo dove c'è un piatto fisso della portata", () => {
-    const s = base();
-    s.lengthChoice = 2;
-    s.fixed = [
-      {
-        key: "f",
-        recipeId: 1,
-        recipeName: "Alt",
-        course: "altro",
-        serving: "alternativa",
-        services: ["cena"],
-      },
-    ];
-    s.participation = { altro: "10", dessert: "50" };
+    const s = withFixed();
+    s.participation = { contorno: "10", primo: "50" };
     expect(buildParticipation(s)).toEqual([
-      { day_index: 1, service_type: "cena", course: "altro", participation_percent: "10" },
-      { day_index: 2, service_type: "cena", course: "altro", participation_percent: "10" },
+      { day_index: 1, service_type: "pranzo", course: "contorno", participation_percent: "10" },
+      { day_index: 1, service_type: "cena", course: "contorno", participation_percent: "10" },
+      { day_index: 2, service_type: "pranzo", course: "contorno", participation_percent: "10" },
+      { day_index: 2, service_type: "cena", course: "contorno", participation_percent: "10" },
     ]);
-    s.participation = { altro: "100" };
+    s.participation = { contorno: "100" };
     expect(buildParticipation(s)).toEqual([]);
+  });
+});
+
+describe("controlli del passo 1 (menu-12 e C19)", () => {
+  it("dice che cosa manca, un errore per campo, nell'ordine in cui compaiono", () => {
+    const s = { ...base(), name: " ", services: [] as WizardState["services"], start: "" };
+    expect(validateBasics(s).map((e) => e.field)).toEqual(["name", "start", "services"]);
+    expect(validateBasics({ ...base(), lengthChoice: "custom", customLength: "0" })[0]).toEqual({
+      field: "length",
+      message: "Scegli una durata tra 1 e 90 giorni.",
+    });
+    expect(validateBasics(base())).toEqual([]);
+  });
+
+  it("la percentuale ammette al massimo 2 decimali come il server (menu-12)", () => {
+    expect(["", "50", "33,33", "100", "0"].map(validatePercent)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(["33.333", "33,333", "101", "-1", "abc"].map(validatePercent)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -216,66 +141,21 @@ describe("durata e giorni", () => {
       "personalizzato",
       "15",
     ]);
-    const s = base();
-    expect(lengthOf({ ...s, lengthChoice: "custom", customLength: "21" })).toBe(21);
+    expect(lengthOf({ ...base(), lengthChoice: "custom", customLength: "21" })).toBe(21);
   });
-
   it("indica il giorno della settimana", () => {
-    expect(weekdayOfDay("2027-01-04", 1)).toBe("Lunedì");
-    expect(weekdayOfDay("2027-01-04", 7)).toBe("Domenica");
-    expect(weekdayOfDay("2027-01-04", 8)).toBe("Lunedì");
-  });
-});
-
-describe("ciclo esistente", () => {
-  const cycle = {
-    id: 3,
-    name: "Esistente",
-    kind: "settimanale",
-    length_days: 7,
-    start_date: "2027-01-04",
-    notes: "",
-    active: true,
-    row_version: 1,
-    courses: [],
-    dishes: [
-      {
-        id: 1,
-        day_index: 1,
-        service_type: "cena",
-        course: "primo",
-        recipe: 7,
-        recipe_name: "P",
-        serving: "alternativa",
-        share_percent: "40.00",
-        min_portions: null,
-        station: "",
-        sort: 0,
-      },
-    ],
-  } as MenuCycle;
-
-  it("carica i piatti esistenti e segnala solo i giorni cambiati", () => {
-    const before = stateFromCycle(cycle, ["pranzo", "cena"]);
-    expect(before.services).toEqual(["pranzo", "cena"]);
-    expect(slotsFor(before, 1, "cena")).toMatchObject([{ recipeId: 7, share: "40.00" }]);
-    expect(changedPairs(before, before)).toEqual([]);
-    const after = addSlot(before, 2, "cena", "primo");
-    expect(changedPairs(before, after)).toEqual([{ day_index: 2, service_type: "cena" }]);
+    expect(weekdayOfDay("2027-01-04", 1)).toBe("lunedì");
+    expect(weekdayOfDay("2027-01-04", 7)).toBe("domenica");
+    expect(weekdayOfDay("2027-01-04", 8)).toBe("lunedì");
   });
 });
 
 describe("bozza", () => {
-  it("salva, ricarica e cancella con una chiave per struttura", () => {
-    const store = new Map<string, string>();
-    const storage = {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-      removeItem: (k: string) => void store.delete(k),
-    } as unknown as Storage;
+  it("salva, ricarica e cancella con una chiave per struttura; dice se l'archivio rifiuta", () => {
+    const { store, storage } = memory();
     const s = { ...base(), name: "Bozza" };
     expect(loadDraft(1, storage)).toBeNull();
-    saveDraft(1, s, storage);
+    expect(saveDraft(1, s, storage)).toBe(true);
     expect(loadDraft(1, storage)?.state.name).toBe("Bozza");
     expect(loadDraft(2, storage)).toBeNull();
     expect(draftHasWork(s)).toBe(true);
@@ -284,5 +164,69 @@ describe("bozza", () => {
     expect(loadDraft(1, storage)).toBeNull();
     store.set("brigata:wizard-ciclo:1", "{non json");
     expect(loadDraft(1, storage)).toBeNull();
+    const full = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("QuotaExceeded");
+      },
+      removeItem: () => undefined,
+    } as unknown as Storage;
+    expect(saveDraft(1, s, full)).toBe(false); // C20: non si nasconde più
+  });
+
+  it("converte una bozza della versione 1 (5 passi) senza perdere i giorni già scritti", () => {
+    const { store, storage } = memory();
+    store.set(
+      "brigata:wizard-ciclo:1",
+      JSON.stringify({
+        v: 1,
+        savedAt: "2027-01-01T10:00:00Z",
+        state: {
+          step: 3,
+          name: "Vecchia",
+          lengthChoice: 14,
+          customLength: "10",
+          start: "2027-01-04",
+          services: ["cena"],
+          scheme: [{ course: "primo", count: 2, serving: "alternativa" }],
+          fixed: [],
+          participation: {},
+          days: {
+            "1:cena": [
+              {
+                key: "g-primo-0",
+                course: "primo",
+                serving: "alternativa",
+                recipeId: 5,
+                recipeName: "Risotto",
+              },
+            ],
+          },
+          currentDay: 1,
+          createdId: null,
+        },
+      }),
+    );
+    const d = loadDraft(1, storage);
+    expect(d?.state.name).toBe("Vecchia");
+    expect(d?.state.lengthChoice).toBe(14);
+    expect(d?.state.schemes.shared.find((r) => r.course === "primo")?.count).toBe(2);
+    expect(d?.state.legacyDays?.["1:cena"][0].recipeName).toBe("Risotto");
+    expect(draftHasWork(d!.state)).toBe(true);
+  });
+});
+
+describe("lavoro sui giorni di un ciclo, sul telefono (C1)", () => {
+  it("si salva e si ricarica per ciclo; i dati di un'altra versione si ignorano", () => {
+    const { store, storage } = memory();
+    expect(loadCycleLocal(1, 7, storage)).toBeNull();
+    const work = { edits: { "3:cena": [] }, base: { "3:cena": "[]" } };
+    expect(saveCycleLocal(1, 7, { work }, storage)).toBe(true);
+    expect(loadCycleLocal(1, 7, storage)?.work).toEqual(work);
+    expect(loadCycleLocal(1, 8, storage)).toBeNull();
+    clearCycleLocal(1, 7, storage);
+    expect(loadCycleLocal(1, 7, storage)).toBeNull();
+    store.set("brigata:compila-ciclo:1:7", JSON.stringify({ v: 99, work }));
+    expect(loadCycleLocal(1, 7, storage)).toBeNull();
   });
 });

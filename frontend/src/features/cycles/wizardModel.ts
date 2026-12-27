@@ -1,50 +1,34 @@
-import type {
-  Course,
-  CycleDish,
-  CycleDishInput,
-  CycleKind,
-  MenuCycle,
-  ServiceType,
-  Serving,
-} from "../../api/types";
+import type { Course, CycleDishInput, CycleKind, ServiceType, Serving } from "../../api/types";
 import { WEEKDAYS_LONG, addDays, weekdayIndex } from "../../lib/dates";
 import { COURSES } from "../../lib/labels";
+import {
+  FIXED_SORT_FROM,
+  cloneScheme,
+  defaultSchemes,
+  normalizeSchemes,
+  pairKey,
+  type DaysWork,
+  type Schemes,
+  type Slot,
+} from "./daysModel";
 
-/** Logica pura del wizard «Nuovo ciclo»: nessun accesso a rete o DOM (testabile a parte). */
+/**
+ * Logica pura del percorso «Nuovo ciclo guidato»: passi «Nome e durata» e «Portate» (la pagina dei giorni è
+ * in `daysModel.ts`). Nessun accesso a rete o DOM: testabile a parte.
+ */
 
-export const WIZARD_STEPS = [
-  "Nome e durata",
-  "Schema delle portate",
-  "Piatti fissi",
-  "Giorno per giorno",
-  "Riepilogo",
-] as const;
+export const WIZARD_STEPS = ["Nome e durata", "Portate", "Giorni", "Controllo"] as const;
+export const STEP_BASICS = 1;
+export const STEP_COURSES = 2;
+export const STEP_DAYS = 3;
+export const STEP_CHECK = 4;
 
 export const QUICK_LENGTHS = [7, 8, 14, 15] as const;
 
-export interface CourseScheme {
-  course: Course;
-  /** Quanti piatti a scelta ci sono di solito (0 = la portata non compare). */
-  count: number;
-  serving: Serving;
-}
-
-/** Una casella da compilare in un giorno/servizio. */
-export interface Slot {
-  key: string;
-  course: Course;
-  serving: Serving;
-  recipeId: number | null;
-  recipeName: string;
-  share?: string | null;
-  minPortions?: number | null;
-  station?: string;
-}
-
-/** Piatto fisso: uguale in tutti i giorni dei servizi indicati. */
+/** Piatto uguale in tutti i giorni dei servizi indicati. `recipeId` nullo = nome nuovo, da creare alla fine. */
 export interface FixedDish {
   key: string;
-  recipeId: number;
+  recipeId: number | null;
   recipeName: string;
   course: Course;
   serving: Serving;
@@ -52,54 +36,39 @@ export interface FixedDish {
 }
 
 export interface WizardState {
-  step: number;
   name: string;
   lengthChoice: number | "custom";
   customLength: string;
   start: string;
   services: ServiceType[];
-  scheme: CourseScheme[];
+  schemes: Schemes;
   fixed: FixedDish[];
   /** Partecipazione % per portata (stringa vuota = 100%, non si salva). */
   participation: Partial<Record<Course, string>>;
-  /** Caselle modificate a mano: chiave «giorno:servizio». Quelle assenti seguono lo schema. */
-  days: Record<string, Slot[]>;
-  /** Giorno mostrato nel passo 4. */
-  currentDay: number;
-  /** Ciclo già creato sul server (per riprovare i piatti senza ricrearlo). */
+  /** Ciclo già creato sul server (non si ricrea mai). */
   createdId: number | null;
+  /** Inizio di un tentativo di creazione senza esito noto (risposta persa): prima di riprovare si cerca il ciclo. */
+  creating: string | null;
+  /** Nome del ciclo da cui sono stati presi i numeri delle portate. */
+  schemeFrom: string | null;
+  /** Solo da bozze della versione precedente: giorni già scritti, da portare nel ciclo appena creato. */
+  legacyDays?: Record<string, Slot[]>;
 }
-
-export const DEFAULT_SCHEME: CourseScheme[] = [
-  { course: "antipasto", count: 2, serving: "alternativa" },
-  { course: "primo", count: 3, serving: "alternativa" },
-  { course: "secondo", count: 3, serving: "alternativa" },
-  { course: "contorno", count: 1, serving: "alternativa" },
-  { course: "dessert", count: 0, serving: "alternativa" },
-  { course: "altro", count: 0, serving: "alternativa" },
-];
 
 export function newState(services: ServiceType[], start: string): WizardState {
   return {
-    step: 0,
     name: "",
     lengthChoice: 7,
     customLength: "10",
     start,
     services,
-    scheme: DEFAULT_SCHEME.map((s) => ({ ...s })),
+    schemes: defaultSchemes(),
     fixed: [],
     participation: {},
-    days: {},
-    currentDay: 1,
     createdId: null,
+    creating: null,
+    schemeFrom: null,
   };
-}
-
-let counter = 0;
-export function newKey(prefix = "k"): string {
-  counter += 1;
-  return `${prefix}${Date.now().toString(36)}${counter}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export function lengthOf(s: Pick<WizardState, "lengthChoice" | "customLength">): number {
@@ -115,213 +84,58 @@ export function kindFor(length: number): CycleKind {
   return "personalizzato";
 }
 
-export const dayKey = (day: number, service: ServiceType) => `${day}:${service}`;
-
 /** Giorno della settimana (in italiano) del giorno `day` del ciclo che parte da `start`. */
 export function weekdayOfDay(start: string, day: number): string {
-  return WEEKDAYS_LONG[weekdayIndex(addDays(start, day - 1))];
+  return WEEKDAYS_LONG[weekdayIndex(addDays(start, day - 1))].toLowerCase();
 }
 
-/** Caselle generate dallo schema (una per piatto a scelta). */
-export function slotsFromScheme(scheme: CourseScheme[]): Slot[] {
-  const out: Slot[] = [];
-  for (const course of COURSES) {
-    const row = scheme.find((s) => s.course === course);
-    if (!row) continue;
-    for (let i = 0; i < Math.max(0, row.count); i++) {
-      // chiave stabile: la stessa casella generata resta riconoscibile tra un render e l'altro
-      out.push({
-        key: `g-${course}-${i}`,
-        course,
-        serving: row.serving,
-        recipeId: null,
-        recipeName: "",
-      });
-    }
-  }
-  return out;
+export interface BasicsError {
+  field: "name" | "length" | "start" | "services";
+  message: string;
 }
 
-/** Caselle di un giorno/servizio: quelle modificate a mano, altrimenti quelle dello schema. */
-export function slotsFor(state: WizardState, day: number, service: ServiceType): Slot[] {
-  return state.days[dayKey(day, service)] ?? slotsFromScheme(state.scheme);
+/** Controlli del passo 1: un errore per campo, nell'ordine in cui compaiono (vuoto = valido). */
+export function validateBasics(state: WizardState): BasicsError[] {
+  const errors: BasicsError[] = [];
+  const length = lengthOf(state);
+  if (!state.name.trim()) errors.push({ field: "name", message: "Scrivi il nome del ciclo." });
+  if (!(length >= 1 && length <= 90))
+    errors.push({ field: "length", message: "Scegli una durata tra 1 e 90 giorni." });
+  if (!state.start) errors.push({ field: "start", message: "Scegli il giorno 1 del ciclo." });
+  if (state.services.length === 0)
+    errors.push({ field: "services", message: "Scegli almeno un servizio." });
+  return errors;
 }
 
-/** Fissa le caselle di un giorno/servizio (se non erano ancora state toccate) e le trasforma. */
-export function editSlots(
-  state: WizardState,
-  day: number,
-  service: ServiceType,
-  fn: (slots: Slot[]) => Slot[],
-): WizardState {
-  const key = dayKey(day, service);
-  const current = state.days[key] ?? slotsFromScheme(state.scheme);
-  return { ...state, days: { ...state.days, [key]: fn(current) } };
+/** Percentuale valida: vuota, oppure tra 0 e 100 con al massimo 2 decimali (come accetta il server). */
+export function validatePercent(value: string): boolean {
+  const t = value.trim().replace(",", ".");
+  if (t === "") return true;
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return false;
+  const n = Number(t);
+  return n >= 0 && n <= 100;
 }
 
-export function setSlotRecipe(
-  state: WizardState,
-  day: number,
-  service: ServiceType,
-  slotKey: string,
-  recipe: { id: number; name: string } | null,
-): WizardState {
-  return editSlots(state, day, service, (slots) =>
-    slots.map((s) =>
-      s.key === slotKey
-        ? { ...s, recipeId: recipe?.id ?? null, recipeName: recipe?.name ?? "" }
-        : s,
-    ),
-  );
-}
-
-export function addSlot(
-  state: WizardState,
-  day: number,
-  service: ServiceType,
-  course: Course,
-): WizardState {
-  const serving = state.scheme.find((s) => s.course === course)?.serving ?? "alternativa";
-  return editSlots(state, day, service, (slots) => {
-    const slot: Slot = { key: newKey("s"), course, serving, recipeId: null, recipeName: "" };
-    // dopo l'ultima casella della stessa portata (o in fondo, rispettando l'ordine delle portate)
-    let at = -1;
-    slots.forEach((s, i) => {
-      if (COURSES.indexOf(s.course) <= COURSES.indexOf(course)) at = i;
-    });
-    return [...slots.slice(0, at + 1), slot, ...slots.slice(at + 1)];
-  });
-}
-
-export function removeSlot(
-  state: WizardState,
-  day: number,
-  service: ServiceType,
-  slotKey: string,
-): WizardState {
-  return editSlots(state, day, service, (slots) => slots.filter((s) => s.key !== slotKey));
-}
-
-/** Svuota i piatti scelti in un giorno/servizio tornando alle caselle dello schema. */
-export function clearDay(
-  state: WizardState,
-  day: number,
-  services: ServiceType[] = state.services,
-): WizardState {
-  const days = { ...state.days };
-  for (const sv of services) delete days[dayKey(day, sv)];
-  return { ...state, days };
-}
-
-/** Copia le caselle (e i piatti scelti) del giorno precedente, servizio per servizio. */
-export function copyFromPrevious(state: WizardState, day: number): WizardState {
-  if (day <= 1) return state;
-  const days = { ...state.days };
-  for (const sv of state.services) {
-    days[dayKey(day, sv)] = slotsFor(state, day - 1, sv).map((s) => ({ ...s, key: newKey("s") }));
-  }
-  return { ...state, days };
-}
-
-export interface DayStatus {
-  filled: number;
-  total: number;
-  empty: number;
-}
-
-/** Caselle riempite/totali di un giorno, per servizio e in totale (i piatti fissi non contano). */
-export function dayStatus(state: WizardState, day: number): DayStatus {
-  let filled = 0;
-  let total = 0;
-  for (const sv of state.services) {
-    for (const s of slotsFor(state, day, sv)) {
-      total += 1;
-      if (s.recipeId !== null) filled += 1;
-    }
-  }
-  return { filled, total, empty: total - filled };
-}
-
-export const isDayComplete = (state: WizardState, day: number) => {
-  const d = dayStatus(state, day);
-  return d.total > 0 && d.empty === 0;
-};
-
-/** Numero di piatti (fissi e scelti) di un giorno/servizio, e di caselle vuote. */
-export function cellSummary(state: WizardState, day: number, service: ServiceType) {
-  const slots = slotsFor(state, day, service);
-  const fixed = state.fixed.filter((f) => f.services.includes(service)).length;
-  const picked = slots.filter((s) => s.recipeId !== null).length;
-  return { dishes: picked + fixed, empty: slots.length - picked };
-}
-
-/** Piatti da inviare all'endpoint bulk: prima quelli a scelta (ordinati), poi i fissi. */
-export function buildDishes(state: WizardState): CycleDishInput[] {
+/** Piatti fissi di tutti i giorni (le ricette devono essere già risolte). */
+export function buildFixedDishes(state: WizardState): CycleDishInput[] {
   const length = lengthOf(state);
   const out: CycleDishInput[] = [];
-  for (let day = 1; day <= length; day++) {
+  for (let day = 1; day <= length; day++)
     for (const sv of state.services) {
-      const perCourse = new Map<Course, number>();
-      for (const s of slotsFor(state, day, sv)) {
-        if (s.recipeId === null) continue;
-        const n = perCourse.get(s.course) ?? 0;
-        perCourse.set(s.course, n + 1);
-        out.push(slotToInput(s, day, sv, n));
-      }
       state.fixed
-        .filter((f) => f.services.includes(sv))
-        .forEach((f, i) => {
+        .filter((f) => f.services.includes(sv) && f.recipeId !== null)
+        .forEach((f, i) =>
           out.push({
             day_index: day,
             service_type: sv,
             course: f.course,
-            recipe: f.recipeId,
+            recipe: f.recipeId as number,
             serving: f.serving,
-            sort: 100 + i,
-          });
-        });
+            sort: FIXED_SORT_FROM + i,
+          }),
+        );
     }
-  }
-  return withEqualShares(out);
-}
-
-/**
- * Dove in una portata ci sono più alternative e nessuna ha la percentuale, le si dà in parti uguali (interi che
- * sommano a 100, resti ai primi): il motore farebbe lo stesso (`share_default`), ma così le quote restano visibili
- * e modificabili nel ciclo. Se lo chef ne ha indicata almeno una, il gruppo resta com'è.
- */
-export function withEqualShares(dishes: CycleDishInput[]): CycleDishInput[] {
-  const groups = new Map<string, CycleDishInput[]>();
-  for (const d of dishes) {
-    if ((d.serving ?? "alternativa") !== "alternativa") continue;
-    const k = `${d.day_index}|${d.service_type}|${d.course}`;
-    groups.set(k, [...(groups.get(k) ?? []), d]);
-  }
-  for (const group of groups.values()) {
-    if (group.length < 2 || group.some((d) => d.share_percent != null && d.share_percent !== ""))
-      continue;
-    const base = Math.floor(100 / group.length);
-    const rest = 100 - base * group.length;
-    group.forEach((d, i) => {
-      d.share_percent = String(base + (i < rest ? 1 : 0));
-    });
-  }
-  return dishes;
-}
-
-function slotToInput(s: Slot, day: number, sv: ServiceType, sort: number): CycleDishInput {
-  const row: CycleDishInput = {
-    day_index: day,
-    service_type: sv,
-    course: s.course,
-    recipe: s.recipeId as number,
-    serving: s.serving,
-    sort,
-  };
-  if (s.share !== undefined) row.share_percent = s.share;
-  if (s.minPortions !== undefined) row.min_portions = s.minPortions;
-  if (s.station) row.station = s.station;
-  return row;
+  return out;
 }
 
 export function replaceAll(state: WizardState): { day_index: number; service_type: ServiceType }[] {
@@ -352,108 +166,48 @@ export function buildParticipation(state: WizardState) {
   return out;
 }
 
-/** Controlli del passo 1: messaggi d'errore (vuoto = valido). */
-export function validateBasics(state: WizardState): string[] {
-  const errors: string[] = [];
-  const length = lengthOf(state);
-  if (!state.name.trim()) errors.push("Scrivi il nome del ciclo.");
-  if (!(length >= 1 && length <= 90)) errors.push("La durata deve essere tra 1 e 90 giorni.");
-  if (!state.start) errors.push("Scegli la data di partenza.");
-  if (state.services.length === 0) errors.push("Scegli almeno un servizio.");
-  return errors;
-}
-
-export function validatePercent(value: string): boolean {
-  const t = value.trim().replace(",", ".");
-  if (t === "") return true;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 && n <= 100;
-}
-
-/** Stato del wizard per compilare in fretta un ciclo già esistente (solo passo «Giorno per giorno»). */
-export function stateFromCycle(cycle: MenuCycle, services: ServiceType[]): WizardState {
-  const state = newState(services, cycle.start_date);
-  const days: Record<string, Slot[]> = {};
-  const byKey = new Map<string, CycleDish[]>();
-  for (const d of cycle.dishes) {
-    const k = dayKey(d.day_index, d.service_type);
-    byKey.set(k, [...(byKey.get(k) ?? []), d]);
-  }
-  for (const [k, dishes] of byKey) {
-    days[k] = [...dishes]
-      .sort(
-        (a, b) =>
-          COURSES.indexOf(a.course) - COURSES.indexOf(b.course) || a.sort - b.sort || a.id - b.id,
-      )
-      .map((d) => ({
-        key: newKey("s"),
-        course: d.course,
-        serving: d.serving,
-        recipeId: d.recipe,
-        recipeName: d.recipe_name,
-        share: d.share_percent,
-        minPortions: d.min_portions,
-        station: d.station,
-      }));
-  }
-  return {
-    ...state,
-    name: cycle.name,
-    lengthChoice: "custom",
-    customLength: String(cycle.length_days),
-    days,
-    step: 3,
-    createdId: cycle.id,
-  };
-}
-
-/** Giorni/servizi la cui compilazione è cambiata rispetto allo stato iniziale (per `replace`). */
-export function changedPairs(
-  before: WizardState,
-  after: WizardState,
-): { day_index: number; service_type: ServiceType }[] {
-  const out: { day_index: number; service_type: ServiceType }[] = [];
-  const sig = (st: WizardState, day: number, sv: ServiceType) =>
-    JSON.stringify(
-      (st.days[dayKey(day, sv)] ?? []).map((s) => [
-        s.course,
-        s.serving,
-        s.recipeId,
-        s.share ?? null,
-        s.minPortions ?? null,
-        s.station ?? "",
-      ]),
-    );
-  const length = lengthOf(after);
-  for (let day = 1; day <= length; day++)
-    for (const sv of after.services)
-      if (sig(before, day, sv) !== sig(after, day, sv))
-        out.push({ day_index: day, service_type: sv });
-  return out;
-}
-
-/** Piatti di un sottoinsieme di giorni/servizi (usato dalla compilazione di un ciclo esistente). */
-export function dishesFor(
-  state: WizardState,
-  pairs: { day_index: number; service_type: ServiceType }[],
-): CycleDishInput[] {
-  const wanted = new Set(pairs.map((p) => dayKey(p.day_index, p.service_type)));
-  return buildDishes(state).filter((d) => wanted.has(dayKey(d.day_index, d.service_type)));
-}
-
 // ---------- Bozza in localStorage (una per struttura) ----------
-const DRAFT_VERSION = 1;
+const DRAFT_VERSION = 2;
 export const draftKey = (sid: number) => `brigata:wizard-ciclo:${sid}`;
 
-export function saveDraft(sid: number, state: WizardState, storage: Storage = localStorage): void {
+/** Salva la bozza; `false` se l'archivio del telefono rifiuta la scrittura (si dice allo chef). */
+export function saveDraft(
+  sid: number,
+  state: WizardState,
+  storage: Storage = localStorage,
+): boolean {
   try {
     storage.setItem(
       draftKey(sid),
       JSON.stringify({ v: DRAFT_VERSION, savedAt: new Date().toISOString(), state }),
     );
+    return true;
   } catch {
-    /* quota piena o archivio non disponibile: la bozza è solo una comodità */
+    return false;
   }
+}
+
+/** Bozza della versione 1 (5 passi, giorni dentro la bozza) portata alla forma attuale. */
+function fromV1(old: Record<string, unknown>): WizardState {
+  const base = newState(
+    (old.services as ServiceType[]) ?? ["pranzo", "cena"],
+    (old.start as string) ?? "",
+  );
+  const schemes = defaultSchemes();
+  if (Array.isArray(old.scheme)) schemes.shared = normalizeSchemes({ shared: old.scheme }).shared;
+  const days = (old.days as Record<string, Slot[]> | undefined) ?? {};
+  const fixed = ((old.fixed as FixedDish[] | undefined) ?? []).map((f) => ({ ...f }));
+  return {
+    ...base,
+    name: (old.name as string) ?? "",
+    lengthChoice: (old.lengthChoice as WizardState["lengthChoice"]) ?? 7,
+    customLength: (old.customLength as string) ?? "10",
+    schemes,
+    fixed,
+    participation: (old.participation as WizardState["participation"]) ?? {},
+    createdId: (old.createdId as number | null) ?? null,
+    legacyDays: Object.keys(days).length > 0 ? days : undefined,
+  };
 }
 
 export function loadDraft(
@@ -463,10 +217,24 @@ export function loadDraft(
   try {
     const raw = storage.getItem(draftKey(sid));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { v?: number; savedAt?: string; state?: WizardState };
-    if (parsed.v !== DRAFT_VERSION || !parsed.state || typeof parsed.state.name !== "string")
-      return null;
-    return { state: parsed.state, savedAt: parsed.savedAt ?? "" };
+    const parsed = JSON.parse(raw) as {
+      v?: number;
+      savedAt?: string;
+      state?: Record<string, unknown>;
+    };
+    if (!parsed.state || typeof parsed.state.name !== "string") return null;
+    if (parsed.v === 1) return { state: fromV1(parsed.state), savedAt: parsed.savedAt ?? "" };
+    if (parsed.v !== DRAFT_VERSION) return null;
+    const s = parsed.state as unknown as WizardState;
+    return {
+      state: {
+        ...s,
+        schemes: normalizeSchemes(s.schemes),
+        creating: s.creating ?? null,
+        schemeFrom: s.schemeFrom ?? null,
+      },
+      savedAt: parsed.savedAt ?? "",
+    };
   } catch {
     return null;
   }
@@ -485,7 +253,83 @@ export function draftHasWork(state: WizardState): boolean {
   return (
     state.name.trim() !== "" ||
     state.fixed.length > 0 ||
-    Object.keys(state.days).length > 0 ||
-    state.createdId !== null
+    state.createdId !== null ||
+    state.legacyDays !== undefined
   );
 }
+
+// ---------- Lavoro sui giorni di un ciclo (un record per ciclo) ----------
+const CYCLE_LOCAL_VERSION = 1;
+export const cycleLocalKey = (sid: number, cycleId: number) =>
+  `brigata:compila-ciclo:${sid}:${cycleId}`;
+
+export interface CycleLocal {
+  /** Numeri delle portate scelti per questo ciclo (il server non li conosce). */
+  schemes?: Schemes;
+  /** Giorni con scritture non ancora sul server o nomi nuovi, con la base da cui si è partiti. */
+  work: DaysWork;
+  savedAt?: string;
+}
+
+export function saveCycleLocal(
+  sid: number,
+  cycleId: number,
+  data: CycleLocal,
+  storage: Storage = localStorage,
+): boolean {
+  try {
+    storage.setItem(
+      cycleLocalKey(sid, cycleId),
+      JSON.stringify({ v: CYCLE_LOCAL_VERSION, ...data, savedAt: new Date().toISOString() }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadCycleLocal(
+  sid: number,
+  cycleId: number,
+  storage: Storage = localStorage,
+): CycleLocal | null {
+  try {
+    const raw = storage.getItem(cycleLocalKey(sid, cycleId));
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { v?: number } & Partial<CycleLocal>;
+    if (p.v !== CYCLE_LOCAL_VERSION) return null;
+    return {
+      schemes: p.schemes ? normalizeSchemes(p.schemes) : undefined,
+      work: { edits: p.work?.edits ?? {}, base: p.work?.base ?? {} },
+      savedAt: p.savedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearCycleLocal(
+  sid: number,
+  cycleId: number,
+  storage: Storage = localStorage,
+): void {
+  try {
+    storage.removeItem(cycleLocalKey(sid, cycleId));
+  } catch {
+    /* niente */
+  }
+}
+
+/** Giorni portati da una bozza della versione 1: la base è «il ciclo era vuoto». */
+export function workFromLegacyDays(days: Record<string, Slot[]>, emptySig: string): DaysWork {
+  const edits: DaysWork["edits"] = {};
+  const base: DaysWork["base"] = {};
+  for (const [k, slots] of Object.entries(days)) {
+    const [d, sv] = k.split(":");
+    edits[pairKey(Number(d), sv as ServiceType)] = slots;
+    base[pairKey(Number(d), sv as ServiceType)] = emptySig;
+  }
+  return { edits, base };
+}
+
+export { cloneScheme };

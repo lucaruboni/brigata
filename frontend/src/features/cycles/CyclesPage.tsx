@@ -65,7 +65,7 @@ export function CyclesPage() {
                     {c.active ? (
                       <Badge tone="ok">attivo</Badge>
                     ) : (
-                      <Badge tone="err">non attivo</Badge>
+                      <Badge tone="warn">da finire</Badge>
                     )}
                   </span>
                 </div>
@@ -73,6 +73,19 @@ export function CyclesPage() {
                   {plural(c.length_days, "giorno", "giorni")} · parte il{" "}
                   {formatDateShort(c.start_date)} · {plural(c.dishes.length, "piatto", "piatti")}
                 </p>
+                {!c.active && canWrite && (
+                  <p className="row">
+                    <span className="muted">
+                      Non è attivo e non compare tra i cicli da scegliere.
+                    </span>
+                    <Link
+                      to={`/s/${sid}/cicli/nuovo?ciclo=${c.id}&passo=3`}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Continua a compilare
+                    </Link>
+                  </p>
+                )}
               </li>
             ))}
           </ul>

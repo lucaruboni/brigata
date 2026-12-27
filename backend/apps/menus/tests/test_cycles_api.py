@@ -47,6 +47,28 @@ def test_create_cycle_derives_length_from_kind(world):
     assert daily.data["length_days"] == 1
 
 
+def test_wizard_creates_inactive_cycle_and_finishing_activates_it(world):
+    """Percorso guidato: il ciclo nasce non attivo, accetta i piatti a blocchi e «Fine» lo attiva con row_version."""
+    r = world.c_chef.post(
+        url(world),
+        {"name": "Da finire", "kind": "settimanale", "length_days": 7, "start_date": "2026-12-28", "active": False},
+        format="json",
+    )
+    assert r.status_code == 201 and r.data["active"] is False
+    cycle_id = r.data["id"]
+    # una ricetta con il solo nome (senza ingredienti) è accettata: serve ai «piatti nuovi» del percorso
+    rec = world.c_chef.post(
+        f"/api/s/{world.a.pk}/recipes/",
+        {"name": "Solo nome", "category": "primo", "reference_portions": "1", "procedure": "", "lines": []},
+        format="json",
+    )
+    assert rec.status_code == 201
+    done = world.c_chef.patch(url(world, f"{cycle_id}/"), {"active": True, "row_version": r.data["row_version"]}, format="json")
+    assert done.status_code == 200 and done.data["active"] is True
+    stale = world.c_chef.patch(url(world, f"{cycle_id}/"), {"active": False, "row_version": r.data["row_version"]}, format="json")
+    assert stale.status_code == 409
+
+
 @pytest.mark.parametrize(
     ("length", "start", "target", "expected"),
     [

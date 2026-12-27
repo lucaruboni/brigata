@@ -151,7 +151,14 @@ class BulkReplaceSerializer(serializers.Serializer[Any]):
 
 
 class BulkDishesSerializer(serializers.Serializer[Any]):
-    dishes = serializers.ListField(child=serializers.DictField(), max_length=MAX_BULK_DISHES)
+    dishes = serializers.ListField(
+        child=serializers.DictField(),
+        max_length=MAX_BULK_DISHES,
+        error_messages={
+            "max_length": "Troppi piatti in una sola richiesta (massimo {max_length}): "
+            "inviali in più richieste, a giorni e servizi interi."
+        },
+    )
     replace = BulkReplaceSerializer(many=True, required=False, default=list)
 
 

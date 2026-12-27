@@ -42,6 +42,15 @@ export function CycleDetailPage() {
     } else setError(errorMessage(r.error));
   };
 
+  const activate = async () => {
+    if (!cycle) return;
+    const r = await save(() =>
+      api.update(sid, id, { active: true, row_version: cycle.row_version }),
+    );
+    if (r.ok) void qc.invalidateQueries({ queryKey: keys.cycles(sid) });
+    else setError(errorMessage(r.error));
+  };
+
   return (
     <div className="page">
       <BackLink to={`/s/${sid}/cicli`}>Menu ciclici</BackLink>
@@ -95,7 +104,7 @@ export function CycleDetailPage() {
                 {cycle.active ? (
                   <Badge tone="ok">attivo</Badge>
                 ) : (
-                  <Badge tone="err">non attivo</Badge>
+                  <Badge tone="warn">da finire</Badge>
                 )}
                 <span className="muted">
                   {plural(cycle.length_days, "giorno", "giorni")} · il giorno 1 è il{" "}
@@ -105,6 +114,22 @@ export function CycleDetailPage() {
               {cycle.notes && <p>{cycle.notes}</p>}
             </PageHeader>
             <ReadOnlyNotice />
+            {!cycle.active && canWrite && (
+              <Banner tone="warn">
+                <span>
+                  <strong>Questo ciclo non è attivo</strong>: non compare tra i cicli da scegliere.
+                </span>{" "}
+                <Button
+                  size="sm"
+                  onClick={() => navigate(`/s/${sid}/cicli/nuovo?ciclo=${cycle.id}&passo=3`)}
+                >
+                  Continua a compilare
+                </Button>{" "}
+                <Button size="sm" onClick={() => void activate()}>
+                  Attivalo adesso
+                </Button>
+              </Banner>
+            )}
             {!personal && (
               <Banner tone="info">
                 <span>
