@@ -25,7 +25,9 @@ import { isPersonal } from "../../components/Layout";
 import { keys, useIngredients, useProducts } from "../../hooks/queries";
 import { useDirtyFlag, useSave } from "../../hooks/save";
 import { useDebounced } from "../../hooks/useDebounced";
-import { decimalToInput, formatNumber, parseDecimal } from "../../lib/decimal";
+import { formatDateShort } from "../../lib/dates";
+import { decimalToInput, formatMoney, formatNumber, parseDecimal } from "../../lib/decimal";
+import { PRICE_BASIS_LABEL } from "../../lib/labels";
 import { ingredientYieldSuggestions } from "../../lib/suggest";
 
 export function IngredientsPage() {
@@ -189,6 +191,13 @@ function IngredientDetail({
                     <span>
                       {p.display_name ?? p.name} <span className="muted">· {p.supplier_name}</span>{" "}
                       {ingredient.preferred_product === p.id && <Badge tone="ok">preferito</Badge>}
+                      <br />
+                      <span className="muted">
+                        {p.price === null || p.price === ""
+                          ? "prezzo non indicato"
+                          : `${formatMoney(p.price)} ${PRICE_BASIS_LABEL[p.price_basis] ?? ""}`}
+                        {p.price_date ? ` · del ${formatDateShort(p.price_date)}` : ""}
+                      </span>
                     </span>
                     {canWrite && ingredient.preferred_product !== p.id && (
                       <Button size="sm" onClick={() => void setPreferred(p.id)}>

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Ingredient, StructureRef } from "../../api/types";
+import type { Ingredient, Product, StructureRef } from "../../api/types";
 import { StructureContext } from "../../hooks/auth";
 import { SaveProvider } from "../../hooks/save";
 import { json } from "../../test/copyFixtures";
@@ -76,5 +76,44 @@ describe("Ingredienti", () => {
     await userEvent.click(screen.getByRole("button", { name: /Farina 00/ }));
     expect(await screen.findByText("Prodotti acquistabili")).toBeInTheDocument();
     expect(paths.some((p) => p.endsWith("/products/"))).toBe(true);
+  });
+
+  it("accanto a ogni prodotto mostra prezzo e base, per confrontare i fornitori", async () => {
+    const prod = (
+      id: number,
+      supplier_name: string,
+      price: string | null,
+      price_basis: Product["price_basis"],
+    ): Product => ({
+      id,
+      ingredient: 5,
+      supplier: id,
+      name: "Farina 00 25 kg",
+      code: "",
+      purchase_unit_label: "sacco",
+      pack_size: "25",
+      pack_unit: "kg",
+      usable_pack_size: null,
+      order_multiple: "1",
+      price,
+      price_basis,
+      price_date: price ? "2026-12-19" : null,
+      yield_percent: null,
+      notes: "",
+      active: true,
+      row_version: 1,
+      supplier_name,
+    });
+    fetchMock.mockImplementation(async (url: string) => {
+      const path = new URL(url, "http://x").pathname;
+      if (path.endsWith("/ingredients/")) return json([ing]);
+      if (path.endsWith("/products/"))
+        return json([prod(1, "Mulino Uno", "0.62", "kg"), prod(2, "Mulino Due", null, "unita")]);
+      return json([]);
+    });
+    renderPage({ id: 1, name: "Hotel", is_demo: false, kind: "albergo" });
+    await userEvent.click(await screen.findByRole("button", { name: /Farina 00/ }));
+    expect(await screen.findByText(/€ 0,62 al kg · del .*19 dic/)).toBeInTheDocument();
+    expect(screen.getByText("prezzo non indicato")).toBeInTheDocument();
   });
 });
