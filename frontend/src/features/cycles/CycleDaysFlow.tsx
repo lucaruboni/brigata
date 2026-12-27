@@ -541,10 +541,20 @@ export function CycleDaysFlow({
                     <p>Il giorno {d} è stato cambiato anche da un altro dispositivo.</p>
                     {d === day ? (
                       <div className="wzc-conflict-btns">
-                        <Button onClick={() => keysOfDay.forEach((k) => ed.resolve(k, "mine"))}>
+                        <Button
+                          onClick={() => {
+                            keysOfDay.forEach((k) => ed.resolve(k, "mine"));
+                            setFinishError(null);
+                          }}
+                        >
                           Tieni la mia versione
                         </Button>
-                        <Button onClick={() => keysOfDay.forEach((k) => ed.resolve(k, "theirs"))}>
+                        <Button
+                          onClick={() => {
+                            keysOfDay.forEach((k) => ed.resolve(k, "theirs"));
+                            setFinishError(null);
+                          }}
+                        >
                           Usa l'altra
                         </Button>
                       </div>

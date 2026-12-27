@@ -135,6 +135,13 @@ describe("Compila velocemente (pagina dei giorni)", () => {
     expect(server.cycles[0].dishes.some((d) => d.recipe_name === "Zuppa di prova")).toBe(true);
     // la mia versione resta qui, sul telefono
     expect(localStorage.getItem(cycleLocalKey(1, 5))).toContain("Pasta di prova");
+    // scelta «Tieni la mia versione»: il messaggio di prima sparisce e il giorno si salva
+    await userEvent.click(screen.getByRole("button", { name: "Vai al giorno 1" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Tieni la mia versione" }));
+    expect(screen.queryByText(/Non riesco a salvare i giorni/)).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: /Salva e vai al giorno 2/ }));
+    await waitFor(() => expect(server.posts(/bulk\/$/)).toHaveLength(1));
+    expect(server.cycles[0].dishes.some((d) => d.recipe_name === "Pasta di prova")).toBe(true);
   });
 
   it("menu-9: quello che si scrive resta su questo telefono, avvisa se si chiude e si ritrova dopo una ricarica", async () => {

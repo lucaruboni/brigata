@@ -84,7 +84,8 @@ cancellare build e worktree finiti.
   `localStorage` (`brigata:compila-ciclo:<sid>:<ciclo>`; la bozza dei primi due passi in `brigata:wizard-ciclo:<sid>`).
   Regola del confronto: ogni giorno modificato qui ricorda la **base** da cui è partito; un aggiornamento in sottofondo
   non fa mai sembrare modificato un giorno non toccato e, se il server cambia sotto un giorno modificato qui, si chiede
-  quale versione tenere (mai si cancella il lavoro di un altro). I piatti «nuovi» (nomi non in ricettario) si creano
+  quale versione tenere (mai si cancella il lavoro di un altro); anche il salvataggio rilegge il ciclo prima di scrivere, perché
+  l'aggiornamento in sottofondo può essere vecchio di minuti. I piatti «nuovi» (nomi non in ricettario) si creano
   alla fine, una volta per nome, con il solo nome (il server accetta ricette senza ingredienti); i numeri delle portate
   non sono un concetto del backend (si deducono dal ciclo o restano sul telefono). Le quote in parti uguali messe dal
   percorso si ricalcolano quando cambia il numero di piatti di una portata; quelle scelte dallo chef non si toccano.
