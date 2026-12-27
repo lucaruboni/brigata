@@ -380,6 +380,9 @@
   gap: 4px 6px;
   margin-top: 6px;
 }
+.plan .pl-entry {
+  margin-top: var(--s3);
+}
 .plan .badge {
   padding: 1px 6px;
   font-size: 10.5px;

@@ -18,10 +18,12 @@
   min-height: var(--tap);
   font-size: 1.0625rem;
   font-weight: 700;
-  text-transform: capitalize;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
+}
+.sv-date-pick > span::first-letter {
+  text-transform: uppercase;
 }
 .sv-date-pick input {
   position: absolute;

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { cycles as api } from "../../api/resources";
 import type {
   BuffetOptions,
@@ -26,6 +28,7 @@ import {
   COURSE_SINGULAR,
   SERVICE_LABEL,
   SERVING_LABEL,
+  SERVING_WORD,
 } from "../../lib/labels";
 import { RecipePicker } from "../plan/ServiceDialogs";
 
@@ -41,8 +44,32 @@ interface GridProps {
   today?: string;
 }
 
-/** Griglia giorno 1..N × servizi della struttura. */
-export function CycleGrid({
+/**
+ * Giorni 1..N del ciclo: una riga per giorno con quanti piatti ha ogni servizio. Toccandola si apre il menu di
+ * quel giorno. Con un menu vero (20 piatti per servizio) tutto aperto sarebbe lungo centinaia di schermate.
+ */
+export function CycleGrid(props: GridProps) {
+  const days = Array.from({ length: props.cycle.length_days }, (_, i) => i + 1);
+  // un ciclo di un giorno solo non ha niente da scegliere: è già aperto
+  const [open, setOpen] = useState<number[]>(days.length === 1 ? [1] : []);
+  return (
+    <div className="cg" role="list" aria-label="Giorni del ciclo">
+      {days.map((day) => (
+        <CycleDay
+          key={day}
+          {...props}
+          day={day}
+          open={open.includes(day)}
+          onToggle={() =>
+            setOpen((o) => (o.includes(day) ? o.filter((d) => d !== day) : [...o, day]))
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+function CycleDay({
   sid,
   cycle,
   services,
@@ -50,46 +77,66 @@ export function CycleGrid({
   canWrite,
   buffet = NO_BUFFET_OPTIONS,
   today = todayISO(),
-}: GridProps) {
-  const days = Array.from({ length: cycle.length_days }, (_, i) => i + 1);
+  day,
+  open,
+  onToggle,
+}: GridProps & { day: number; open: boolean; onToggle: () => void }) {
+  const dates = upcomingDatesForDay(cycle, day, today, 4);
+  const count = (svc: ServiceType) =>
+    cycle.dishes.filter((d) => d.day_index === day && d.service_type === svc).length;
   return (
-    <div className="cycle-grid" role="list" aria-label="Giorni del ciclo">
-      {days.map((day) => {
-        const dates = upcomingDatesForDay(cycle, day, today, 4);
-        return (
-          <section
-            key={day}
-            className="card cycle-day"
-            role="listitem"
-            aria-label={`Giorno ${day}`}
-          >
-            <h3>
-              Giorno {day}
-              {dates.length > 0 && (
-                <span className="muted cycle-dates">
-                  {" "}
-                  → {dates.map(formatDayMonth).join(", ")}…
-                </span>
-              )}
-            </h3>
-            <div className="cycle-cells">
-              {services.map((svc) => (
-                <CycleCell
-                  key={svc}
-                  sid={sid}
-                  cycle={cycle}
-                  day={day}
-                  service={svc}
-                  recipes={recipes}
-                  canWrite={canWrite}
-                  buffet={buffet}
-                />
-              ))}
-            </div>
-          </section>
-        );
-      })}
-    </div>
+    <section className="cg-day" role="listitem" aria-label={`Giorno ${day}`}>
+      <h3>
+        <button type="button" className="cg-day-btn" aria-expanded={open} onClick={onToggle}>
+          <span className="cg-day-name">
+            Giorno {day}
+            {dates.length > 0 && (
+              <span className="cg-day-dates">
+                {dates
+                  .slice(0, open ? 4 : 2)
+                  .map(formatDayMonth)
+                  .join(", ")}
+                …
+              </span>
+            )}
+          </span>
+          <span className="cg-day-counts">
+            {services.map((svc) => (
+              <span key={svc}>
+                {SERVICE_LABEL[svc]} <strong>{count(svc) || "vuoto"}</strong>
+              </span>
+            ))}
+          </span>
+          {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+        </button>
+      </h3>
+      {open && (
+        <div className="cg-day-body">
+          {canWrite && (
+            <Link
+              className="btn btn-secondary btn-sm"
+              to={`/s/${sid}/cicli/${cycle.id}/compila?giorno=${day}`}
+            >
+              Scrivi o cambia i piatti
+            </Link>
+          )}
+          <div className="cg-cells">
+            {services.map((svc) => (
+              <CycleCell
+                key={svc}
+                sid={sid}
+                cycle={cycle}
+                day={day}
+                service={svc}
+                recipes={recipes}
+                canWrite={canWrite}
+                buffet={buffet}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -143,7 +190,7 @@ function CycleCell({
   };
 
   return (
-    <div className="cycle-cell" role="group" aria-label={label}>
+    <div className="cg-cell" role="group" aria-label={label}>
       <h4>{SERVICE_LABEL[service]}</h4>
       {groups.length === 0 && <p className="muted">Nessun piatto.</p>}
       {groups.map((g) => (
@@ -230,6 +277,7 @@ function CellCourse({
   )?.participation_percent;
   const serverText = stored ? decimalToInput(stored) : "100";
   const [part, setPart] = useState(serverText);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setPart(serverText), [serverText]);
   const parsed = parseDecimal(part);
@@ -287,12 +335,27 @@ function CellCourse({
 
   return (
     <div
-      className="course"
+      className="cg-course"
       role="group"
       aria-label={`${COURSE_LABEL[course]}, giorno ${day}, ${SERVICE_LABEL[service]}`}
     >
-      <div className="row between">
-        <strong>{COURSE_LABEL[course]}</strong>
+      <div className="cg-course-head">
+        <h5>{COURSE_LABEL[course]}</h5>
+        {canWrite ? (
+          <button
+            type="button"
+            className="link-btn"
+            aria-expanded={editing || dirty}
+            aria-label={`Partecipazione ${COURSE_LABEL[course]} ${formatNumber(Number(stored ?? 100))}%: cambia`}
+            onClick={() => setEditing((v) => !v)}
+          >
+            {formatNumber(Number(stored ?? 100))}% degli ospiti
+          </button>
+        ) : (
+          <span className="muted">{formatNumber(Number(stored ?? 100))}% degli ospiti</span>
+        )}
+      </div>
+      {(editing || dirty) && (
         <span className="row">
           <DecimalField
             label={`Partecipazione ${COURSE_LABEL[course]} (giorno ${day}, ${SERVICE_LABEL[service]})`}
@@ -308,7 +371,7 @@ function CellCourse({
             </Button>
           )}
         </span>
-      </div>
+      )}
       {showGrams && (
         <span className="row">
           <DecimalField
@@ -334,7 +397,7 @@ function CellCourse({
       {alts.length > 1 && Math.abs(sum - 100) > 0.001 && (
         <Badge tone="warn">Le percentuali sommano a {formatNumber(sum)}%, non a 100%</Badge>
       )}
-      <ul className="dishes">
+      <ul className="cg-dishes">
         {dishes.map((d) => (
           <CycleDishRow
             key={d.id}
@@ -374,6 +437,7 @@ function CycleDishRow({
   const [error, setError] = useState<string | null>(null);
   const [del, setDel] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     setServing(dish.serving);
     setShare(decimalToInput(dish.share_percent));
@@ -420,100 +484,117 @@ function CycleDishRow({
     else setError(errorMessage(r.error));
   };
 
+  const meta = [
+    SERVING_WORD[dish.serving],
+    dish.share_percent !== null ? `${formatNumber(Number(dish.share_percent))}%` : null,
+    dish.serving === "buffet" && dish.station ? dish.station : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const label = (
+    <span className="cg-dish-text">
+      <span className="cg-dish-name">{dish.recipe_name}</span>
+      <span className="cg-dish-meta">{meta}</span>
+    </span>
+  );
+  // solo da leggere: nessun campo spento, basta la riga
+  if (!canWrite) return <li className="cg-dish">{label}</li>;
+  // con modifiche da salvare i campi restano in vista
+  const showEditor = open || changed || error !== null;
+
   return (
     <li
-      className="dish"
+      className="cg-dish"
       onKeyDown={(e) => {
-        if (e.key === "Enter") {
+        if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "BUTTON") {
           e.preventDefault();
           void commit();
         }
       }}
     >
-      <div className="row between">
-        <strong className="dish-name">
-          {dish.recipe_name}
-          {dish.serving === "buffet" && (
-            <Badge tone="neutral" title="Servito a buffet: ognuno si serve da solo">
-              Buffet
-            </Badge>
-          )}
-        </strong>
-        {canWrite && (
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => setDel(true)}
-            aria-label={`Rimuovi ${dish.recipe_name}`}
-          >
-            Rimuovi
-          </Button>
-        )}
-      </div>
-      <div className="dish-edit grid-2">
-        <SelectField
-          label={`Servizio di ${dish.recipe_name}`}
-          value={serving}
-          disabled={!canWrite}
-          onChange={(e) => {
-            setServing(e.target.value as Serving);
-            setShare(""); // la percentuale cambia significato fra alternativa e quota buffet
-          }}
-          onBlur={() => void commit()}
-        >
-          <option value="tutti">{SERVING_LABEL.tutti}</option>
-          <option value="alternativa">{SERVING_LABEL.alternativa}</option>
-          <option value="buffet">{SERVING_LABEL.buffet}</option>
-        </SelectField>
-        {serving === "buffet" && (
-          <DecimalField
-            label={`Quota ospiti di ${dish.recipe_name}`}
-            unit="%"
-            hint={BUFFET_SHARE_HINT}
-            value={share}
-            disabled={!canWrite}
-            onChange={setShare}
-            onBlur={() => void commit()}
-          />
-        )}
-        {showMin && (
-          <DecimalField
-            integer
-            label={`Minimo in esposizione di ${dish.recipe_name}`}
-            value={minP}
-            disabled={!canWrite}
-            onChange={setMinP}
-            onBlur={() => void commit()}
-          />
-        )}
-        {showStation && (
-          <TextField
-            label={`Banco di ${dish.recipe_name}`}
-            value={station}
-            maxLength={40}
-            disabled={!canWrite}
-            onChange={(e) => setStation(e.target.value)}
-            onBlur={() => void commit()}
-          />
-        )}
-        {serving === "alternativa" && (
-          <DecimalField
-            label={`% stimata di ${dish.recipe_name}`}
-            unit="%"
-            value={share}
-            disabled={!canWrite}
-            onChange={setShare}
-            onBlur={() => void commit()}
-          />
-        )}
-      </div>
-      {changed && !busy && canWrite && (
-        <div className="row">
-          <Button size="sm" variant="primary" onClick={() => void commit()}>
-            Salva piatto
-          </Button>
-          <span className="muted">Modifiche non salvate</span>
-        </div>
+      <button
+        type="button"
+        className="cg-dish-btn"
+        aria-expanded={showEditor}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {label}
+        {showEditor ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+      </button>
+      {showEditor && (
+        <>
+          <div className="cg-dish-edit">
+            <SelectField
+              label={`Servizio di ${dish.recipe_name}`}
+              value={serving}
+              disabled={!canWrite}
+              onChange={(e) => {
+                setServing(e.target.value as Serving);
+                setShare(""); // la percentuale cambia significato fra alternativa e quota buffet
+              }}
+              onBlur={() => void commit()}
+            >
+              <option value="tutti">{SERVING_LABEL.tutti}</option>
+              <option value="alternativa">{SERVING_LABEL.alternativa}</option>
+              <option value="buffet">{SERVING_LABEL.buffet}</option>
+            </SelectField>
+            {serving === "buffet" && (
+              <DecimalField
+                label={`Quota ospiti di ${dish.recipe_name}`}
+                unit="%"
+                hint={BUFFET_SHARE_HINT}
+                value={share}
+                onChange={setShare}
+                onBlur={() => void commit()}
+              />
+            )}
+            {showMin && (
+              <DecimalField
+                integer
+                label={`Minimo in esposizione di ${dish.recipe_name}`}
+                value={minP}
+                onChange={setMinP}
+                onBlur={() => void commit()}
+              />
+            )}
+            {showStation && (
+              <TextField
+                label={`Banco di ${dish.recipe_name}`}
+                value={station}
+                maxLength={40}
+                onChange={(e) => setStation(e.target.value)}
+                onBlur={() => void commit()}
+              />
+            )}
+            {serving === "alternativa" && (
+              <DecimalField
+                label={`% stimata di ${dish.recipe_name}`}
+                unit="%"
+                value={share}
+                onChange={setShare}
+                onBlur={() => void commit()}
+              />
+            )}
+          </div>
+          <div className="row">
+            {changed && !busy && (
+              <>
+                <Button size="sm" variant="primary" onClick={() => void commit()}>
+                  Salva piatto
+                </Button>
+                <span className="muted">Modifiche non salvate</span>
+              </>
+            )}
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => setDel(true)}
+              aria-label={`Rimuovi ${dish.recipe_name}`}
+            >
+              Rimuovi
+            </Button>
+          </div>
+        </>
       )}
       {error && (
         <p className="field-error" role="alert">

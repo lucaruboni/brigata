@@ -770,7 +770,7 @@ describe("Pianifica il servizio (percorso in due passi)", () => {
     renderWizard();
     await userEvent.click(await screen.findByRole("button", { name: "Aumenta coperti cena" }));
     await screen.findByText(/Non salvato: 56/, undefined, { timeout: 3000 });
-    expect(screen.getByText(/Coperti non salvati: scegli cosa fare/)).toBeInTheDocument();
+    expect(await screen.findByText(/Coperti non salvati: scegli cosa fare/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Vedi il menu" })).toBeDisabled();
     fail = null;
     await userEvent.click(screen.getByRole("button", { name: "Riprova" }));

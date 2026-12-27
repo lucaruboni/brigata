@@ -22,6 +22,7 @@ import {
   keepMine,
   linkName,
   markSaved,
+  ownWay,
   padSlots,
   pairDishes,
   pairStatus,
@@ -135,6 +136,31 @@ describe("numeri delle portate dedotti dal ciclo (C6)", () => {
     const none = inferSchemes({ dishes: [], length_days: 7 }, ["pranzo", "cena"]);
     expect(none.same).toBe(true);
     expect(none.shared.find((r) => r.course === "primo")?.count).toBe(3);
+  });
+  it("un servizio a modo suo (la cena a buffet) non ha caselle da scrivere; un giorno incompleto sì", () => {
+    const course = (day: number, c: CycleDish["course"], n: number, from: number) =>
+      Array.from({ length: n }, (_, i) => dish(from + i, day, c, from + i));
+    const dishes = [
+      ...[1, 2, 3].flatMap((d) => [
+        ...course(d, "primo", 3, d * 100),
+        ...course(d, "secondo", 3, d * 100 + 10),
+      ]),
+      ...course(4, "antipasto", 6, 400), // buffet: tanti antipasti, un primo solo, nessun secondo
+      ...course(4, "primo", 1, 410),
+      ...course(5, "primo", 1, 500), // cominciato e non finito
+    ];
+    const cycle = { dishes, length_days: 5 };
+    const server = serverSlots(cycle);
+    const schemes = inferSchemes(cycle, ["cena"]);
+    const asIs = ownWay(server, schemes);
+    expect([...asIs]).toEqual(["4:cena"]);
+    const ctx: DaysCtx = { server, schemes, asIs, work: emptyWork(), settled: true };
+    expect(dayStatus(ctx, 4, ["cena"])).toMatchObject({ written: 7, total: 7, left: 0 });
+    expect(dayStatus(ctx, 5, ["cena"]).left).toBe(5);
+    expect(firstIncompleteDay(ctx, 5, ["cena"])).toBe(5);
+    // un piatto aggiunto lì resta l'unica casella in più
+    const work = editPair(ctx, 4, "cena", (x) => addBox(x, "dessert", "buffet"));
+    expect(dayStatus({ ...ctx, work }, 4, ["cena"]).left).toBe(1);
   });
   it("i piatti fissi non contano e servizi diversi danno numeri diversi", () => {
     const d = [

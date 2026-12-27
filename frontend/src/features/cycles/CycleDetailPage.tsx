@@ -15,7 +15,6 @@ import { BringToHotelButton, SaveToPersonalButton } from "../copy/CopyActions";
 import { ApplyCycleDialog } from "../plan/ServiceDialogs";
 import { CycleDialog } from "./CycleForm";
 import { CycleGrid } from "./CycleGrid";
-import { KINDS } from "./kinds";
 import { plural } from "../../lib/plural";
 
 export function CycleDetailPage() {
@@ -100,7 +99,6 @@ export function CycleDetailPage() {
               }
             >
               <div className="row">
-                <Badge>{KINDS.find((k) => k.kind === cycle.kind)?.label ?? cycle.kind}</Badge>
                 {cycle.active ? (
                   <Badge tone="ok">attivo</Badge>
                 ) : (
@@ -133,10 +131,9 @@ export function CycleDetailPage() {
             {!personal && (
               <Banner tone="info">
                 <span>
-                  <strong>Modificare il ciclo non cambia le date già generate.</strong> Per
-                  aggiornarle usa «Applica a un periodo» con «Rigenera quelli non modificati a
-                  mano»: i servizi modificati a mano (eccezioni) e quelli con ordini confermati non
-                  vengono toccati.
+                  <strong>I giorni già in Pianifica non cambiano da soli.</strong> Per aggiornarli
+                  usa «Applica a un periodo»: quelli modificati a mano o con ordini confermati
+                  restano come sono.
                 </span>
               </Banner>
             )}

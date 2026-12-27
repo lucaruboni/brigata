@@ -82,7 +82,8 @@ export function SuppliersPage() {
                             {!s.active && <Badge tone="err">non attivo</Badge>}
                           </span>
                           <span className="sup-sub">
-                            Consegna: {deliveryDays(s)} · anticipo {s.order_lead_days} gg
+                            Consegna: {deliveryDays(s)} ·{" "}
+                            {`anticipo\u00a0${s.order_lead_days}\u00a0gg`}
                           </span>
                         </span>
                         <span className="sup-n">

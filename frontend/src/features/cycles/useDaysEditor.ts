@@ -18,6 +18,7 @@ import {
   markSaved,
   pairDishes,
   linkName,
+  ownWay,
   parsePairKey,
   rebaseEqual,
   reconcileWork,
@@ -54,6 +55,7 @@ export function useDaysEditor({
   services,
   fetching,
   initialSchemes,
+  written = false,
 }: {
   sid: number;
   cycle: MenuCycle;
@@ -62,6 +64,8 @@ export function useDaysEditor({
   fetching: boolean;
   /** Numeri delle portate da usare se il telefono non ne ricorda altri per questo ciclo. */
   initialSchemes?: Schemes;
+  /** Ciclo già scritto (non quello che nasce nel percorso): i servizi fuori dai numeri soliti si tengono così. */
+  written?: boolean;
 }) {
   const qc = useQueryClient();
   const { save } = useSave();
@@ -75,9 +79,11 @@ export function useDaysEditor({
   const [storageFailed, setStorageFailed] = useState(false);
 
   const server = useMemo(() => serverSlots(cycle), [cycle]);
+  // deciso all'apertura: un piatto aggiunto adesso non fa sparire le caselle vuote di quel giorno
+  const [asIs] = useState(() => (written ? ownWay(server, schemes) : undefined));
   const ctx: DaysCtx = useMemo(
-    () => ({ server, work, schemes, settled: !fetching && saving === 0 }),
-    [server, work, schemes, fetching, saving],
+    () => ({ server, work, schemes, asIs, settled: !fetching && saving === 0 }),
+    [server, work, schemes, asIs, fetching, saving],
   );
   // la copia di lavoro «vera» sta qui: chi legge subito dopo una modifica (es. il salvataggio) la trova aggiornata
   const workRef = useRef(work);

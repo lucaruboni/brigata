@@ -347,6 +347,22 @@ export function inferSchemes(
   return { same, shared: first ? cloneScheme(first) : cloneScheme(DEFAULT_SCHEME), own };
 }
 
+/**
+ * Servizi di un ciclo già scritto che non seguono i numeri soliti: in almeno una portata hanno PIÙ piatti del
+ * consueto (es. la cena a buffet del venerdì, con sei antipasti e nessuna alternativa). Lì i numeri delle altre
+ * portate non dicono cosa manca: senza questa regola un menu completo risulterebbe «11 da scrivere».
+ */
+export function ownWay(server: Record<string, Slot[]>, schemes: Schemes): Set<string> {
+  const out = new Set<string>();
+  for (const [key, slots] of Object.entries(server)) {
+    const more = schemeFor(schemes, parsePairKey(key).service).some(
+      (r) => slots.filter((s) => s.course === r.course && !s.fixed).length > r.count,
+    );
+    if (more) out.add(key);
+  }
+  return out;
+}
+
 // ---------- Lavoro e base ----------
 
 export interface DaysWork {
@@ -361,6 +377,10 @@ export interface DaysCtx {
   server: Record<string, Slot[]>;
   work: DaysWork;
   schemes: Schemes;
+  /**
+   * Coppie già composte a modo loro (`ownWay`): non hanno caselle vuote da scrivere oltre ai loro piatti.
+   */
+  asIs?: ReadonlySet<string>;
   /**
    * I dati del server sono assestati (nessun ricaricamento né salvataggio in corso). Finché non lo sono, la
    * copia di lavoro vince sempre: un confronto con dati a metà darebbe falsi allarmi.
@@ -421,6 +441,7 @@ export function usesEdits(ctx: DaysCtx, key: string): boolean {
 export function slotsOf(ctx: DaysCtx, day: number, service: ServiceType): Slot[] {
   const key = pairKey(day, service);
   if (usesEdits(ctx, key)) return ctx.work.edits[key];
+  if (ctx.asIs?.has(key) && ctx.server[key]) return ctx.server[key];
   return padSlots(ctx.server[key] ?? [], schemeFor(ctx.schemes, service));
 }
 

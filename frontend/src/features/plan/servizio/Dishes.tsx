@@ -9,8 +9,8 @@ import type { Course } from "../../../api/types";
 import { errorMessage } from "../../../api/client";
 import { SwipeRow } from "../../../components/Swipe";
 import { Button, IconButton } from "../../../components/ui";
-import { COURSE_LABEL } from "../../../lib/labels";
-import { SERVING_WORD, sortedRows, type CourseGroup, type Ghost, type ShownDish } from "./model";
+import { COURSE_LABEL, SERVING_WORD } from "../../../lib/labels";
+import { sortedRows, type CourseGroup, type Ghost, type ShownDish } from "./model";
 
 const ADD_TO: Record<Course, string> = {
   antipasto: "agli antipasti",

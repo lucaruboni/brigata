@@ -18,6 +18,13 @@ h3 {
   padding-bottom: var(--s3);
   border-bottom: 3px solid var(--rule);
 }
+.page-header > .row.between + * {
+  margin-top: var(--s3);
+}
+/* un avviso non tocca mai ciò che viene dopo */
+.page > .banner:not(:last-child) {
+  margin-bottom: var(--s4);
+}
 
 /* numeri, quantità ed etichette tecniche in mono */
 .stat-value,
@@ -385,14 +392,9 @@ summary {
     min-width: 0;
   }
   .app-header-inner .switcher {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 53%;
     padding-right: 0;
   }
   .status-cluster {
-    flex: 1 1 0;
-    justify-content: flex-end;
     overflow: hidden;
   }
 }
@@ -403,15 +405,16 @@ summary {
     min-width: 0;
     overflow: hidden;
   }
+  /* lo stato prende lo spazio che gli serve (mai più di metà), il nome della cucina tutto il resto */
   .switcher {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: 53%;
+    max-width: none;
   }
   .status-cluster {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     justify-content: flex-end;
-    min-width: 0;
+    max-width: 47%;
     margin-left: auto;
   }
   .save-status {

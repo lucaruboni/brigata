@@ -55,6 +55,12 @@ export const SERVING_LABEL: Record<Serving, string> = {
   alternativa: "Alternativa (scelta)",
   buffet: "Buffet",
 };
+/** Come si serve un piatto, in due parole (sotto il nome, nelle righe). */
+export const SERVING_WORD: Record<Serving, string> = {
+  tutti: "per tutti",
+  alternativa: "a scelta",
+  buffet: "buffet",
+};
 export const BUFFET_OPTIONS: {
   key: "buffet_min_display" | "buffet_learn_leftovers" | "buffet_trays" | "buffet_grams_per_head";
   label: string;

@@ -720,6 +720,9 @@
     grid-template-columns: minmax(0, 1fr) var(--ord-act);
     align-items: center;
   }
+  .ord-line .ord-total {
+    padding-right: var(--s2);
+  }
   .ord-main {
     grid-template-columns: var(--ord-main);
     column-gap: var(--s3);
@@ -1567,7 +1570,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px;
   gap: var(--s2);
-  align-items: end;
+  align-items: center;
 }
 .mg-form .field-label {
   position: absolute;

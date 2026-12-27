@@ -6,10 +6,10 @@ import { Dialog } from "../../../components/Dialog";
 import { Sheet } from "../../../components/Sheet";
 import { Banner, ErrorBox, Spinner } from "../../../components/ui";
 import { formatDateShort } from "../../../lib/dates";
-import { COURSE_SINGULAR, SERVICE_LABEL } from "../../../lib/labels";
+import { COURSE_SINGULAR, SERVICE_LABEL, SERVING_WORD } from "../../../lib/labels";
 import { plural } from "../../../lib/plural";
 import { RecipeForm } from "../../shared/RecipeForm";
-import { cycleSlot, SERVING_WORD, type Origin } from "./model";
+import { cycleSlot, type Origin } from "./model";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const SERVINGS: Serving[] = ["tutti", "alternativa", "buffet"];

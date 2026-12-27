@@ -92,6 +92,16 @@ function renderGrid(canWrite = true, buffet?: typeof ALL_OPTIONS) {
   );
 }
 
+const user = userEvent.setup();
+const openDay = (n: number) =>
+  user.click(
+    within(screen.getByRole("listitem", { name: `Giorno ${n}` })).getByRole("button", {
+      name: new RegExp(`^Giorno ${n}`),
+    }),
+  );
+const openDish = (name: string) =>
+  user.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+
 describe("griglia del ciclo", () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
@@ -105,12 +115,22 @@ describe("griglia del ciclo", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("mostra giorni 1..N × servizi e le date reali a cavallo del capodanno", () => {
+  it("una riga per giorno con date e numero di piatti; il menu si apre al tocco", async () => {
     renderGrid();
     expect(screen.getAllByRole("listitem", { name: /^Giorno \d+$/ })).toHaveLength(8);
     const day1 = screen.getByRole("listitem", { name: "Giorno 1" });
     // oggi (30/12) è il giorno 3: il giorno 1 ricade il 05/01 e il 13/01
     expect(day1.textContent).toMatch(/mar 05\/01, mer 13\/01/);
+    expect(day1.textContent).toMatch(/Pranzo vuoto.*Cena 3/);
+    expect(screen.queryByText("Risotto alle zucchine")).not.toBeInTheDocument();
+    await openDay(1);
+    expect(within(day1).getByRole("link", { name: "Scrivi o cambia i piatti" })).toHaveAttribute(
+      "href",
+      `/s/1/cicli/${cycle.id}/compila?giorno=1`,
+    );
+    expect(within(day1).getByText("a scelta · 50%")).toBeInTheDocument();
+    // i campi di un piatto compaiono solo toccandolo
+    expect(screen.queryByLabelText("Servizio di Patate arrosto")).not.toBeInTheDocument();
     expect(screen.getByRole("listitem", { name: "Giorno 3" }).textContent).toMatch(
       /mer 30\/12, gio 07\/01/,
     );
@@ -119,8 +139,9 @@ describe("griglia del ciclo", () => {
     expect(within(day1).getByText("Risotto alle zucchine")).toBeInTheDocument();
   });
 
-  it("segnala percentuali che non sommano a 100", () => {
+  it("segnala percentuali che non sommano a 100", async () => {
     renderGrid();
+    await openDay(1);
     expect(screen.getByText(/sommano a 80%/)).toBeInTheDocument();
   });
 
@@ -129,8 +150,9 @@ describe("griglia del ciclo", () => {
       init?.method === "PATCH" ? json({ id: 3 }) : json([]),
     );
     renderGrid();
-    const dayCell = screen.getByRole("group", { name: "Cena del giorno 1" });
-    expect(within(dayCell).getByTitle(/Servito a buffet/)).toHaveTextContent("Buffet"); // etichetta compatta
+    await openDay(1);
+    expect(screen.getByRole("button", { name: /^Patate arrosto\s*buffet$/ })).toBeInTheDocument();
+    await openDish("Patate arrosto");
     const select = screen.getByLabelText("Servizio di Patate arrosto");
     expect(
       within(select)
@@ -146,8 +168,10 @@ describe("griglia del ciclo", () => {
     expect(JSON.parse(call[1].body)).toEqual({ serving: "buffet", share_percent: "40" });
   });
 
-  it("opzioni buffet spente: nessun minimo, banco o grammi a testa", () => {
+  it("opzioni buffet spente: nessun minimo, banco o grammi a testa", async () => {
     renderGrid();
+    await openDay(1);
+    await openDish("Patate arrosto");
     expect(screen.queryByLabelText(/Minimo in esposizione/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Banco di/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Grammi a testa/)).not.toBeInTheDocument();
@@ -156,6 +180,8 @@ describe("griglia del ciclo", () => {
   it("opzioni buffet accese: minimo e banco del piatto, grammi a testa della portata", async () => {
     fetchMock.mockImplementation(async () => json({ id: 3 }));
     renderGrid(true, ALL_OPTIONS);
+    await openDay(1);
+    await openDish("Patate arrosto");
     await userEvent.type(screen.getByLabelText("Minimo in esposizione di Patate arrosto"), "25");
     await userEvent.type(screen.getByLabelText("Banco di Patate arrosto"), "Banco freddo");
     await userEvent.click(screen.getByRole("button", { name: "Salva piatto" }));
@@ -178,13 +204,15 @@ describe("griglia del ciclo", () => {
     ]);
   });
 
-  it("il buffet non entra nella somma delle alternative", () => {
+  it("il buffet non entra nella somma delle alternative", async () => {
     renderGrid();
+    await openDay(1);
     expect(screen.getByText(/sommano a 80%/)).toBeInTheDocument();
   });
 
   it("aggiunge un piatto a una cella: POST con giorno, servizio, portata e ricetta", async () => {
     renderGrid();
+    await openDay(2);
     const cell = screen.getByRole("group", { name: "Pranzo del giorno 2" });
     await userEvent.click(within(cell).getByRole("button", { name: /Aggiungi piatto/ }));
     const add = within(cell).getByRole("group", { name: /Aggiungi un piatto/ });
@@ -213,6 +241,7 @@ describe("griglia del ciclo", () => {
       throw new TypeError("Failed to fetch");
     });
     renderGrid();
+    await openDay(4);
     const cell = screen.getByRole("group", { name: "Cena del giorno 4" });
     await userEvent.click(within(cell).getByRole("button", { name: /Aggiungi piatto/ }));
     const first = (recipesFx[0] as { name: string }).name;
@@ -230,6 +259,8 @@ describe("griglia del ciclo", () => {
       init?.method === "PUT" ? json([]) : json([]),
     );
     renderGrid();
+    await openDay(1);
+    await user.click(screen.getByRole("button", { name: "Partecipazione Primi 100%: cambia" }));
     const input = screen.getByLabelText("Partecipazione Primi (giorno 1, Cena)");
     await userEvent.clear(input);
     await userEvent.type(input, "60,5");
@@ -246,6 +277,8 @@ describe("griglia del ciclo", () => {
       init?.method === "DELETE" ? new Response(null, { status: 204 }) : json([]),
     );
     renderGrid();
+    await openDay(1);
+    await openDish("Spaghetti ai gamberi");
     await userEvent.click(screen.getByRole("button", { name: "Rimuovi Spaghetti ai gamberi" }));
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Rimuovi" }),
@@ -255,8 +288,12 @@ describe("griglia del ciclo", () => {
     expect(await screen.findByText(/Salvato alle/)).toBeInTheDocument();
   });
 
-  it("operatore: sola lettura", () => {
+  it("operatore: sola lettura, senza campi spenti", async () => {
     renderGrid(false);
+    await openDay(1);
+    expect(screen.getByText("Risotto alle zucchine")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /cambia i piatti/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Aggiungi piatto/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Rimuovi/ })).not.toBeInTheDocument();
   });

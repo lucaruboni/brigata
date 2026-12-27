@@ -122,7 +122,14 @@ export function CycleDaysFlow({
   const qc = useQueryClient();
   const { save } = useSave();
   const [params, setParams] = useSearchParams();
-  const ed = useDaysEditor({ sid, cycle, services, fetching, initialSchemes });
+  const ed = useDaysEditor({
+    sid,
+    cycle,
+    services,
+    fetching,
+    initialSchemes,
+    written: mode === "fill",
+  });
   const { ctx } = ed;
   const length = cycle.length_days;
   const wide = useWide();

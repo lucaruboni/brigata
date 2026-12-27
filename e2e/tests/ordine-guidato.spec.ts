@@ -175,12 +175,20 @@ test("prepara gli ordini: dal periodo a WhatsApp, con il meno caro, una voce tol
   // si apre da solo il prossimo; chi non ha il numero lo dice
   const altro = page.getByRole("region", { name: "Latteria Prova" });
   await expect(altro.getByText("Farina 5 kg", { exact: true })).toBeVisible();
+  await expect(altro).toBeInViewport();
   await expect(altro.getByText("Manca il numero WhatsApp")).toBeVisible();
   const after: typeof orders = await api.get(`${base}/orders/`);
   expect(Object.fromEntries(after.map((o) => [o.supplier_name, o.status]))).toEqual({
     "Caseificio Prova": "inviato",
     "Latteria Prova": "bozza",
   });
+  // «indietro» del telefono chiude il foglio e resta sul passo 4
+  await page.getByRole("button", { name: "Conferma e invia" }).click();
+  await expect(page.getByRole("dialog", { name: "Latteria Prova" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Controlla e invia" })).toBeVisible();
+  await expect(page).toHaveURL(/passo=4/);
   // senza «Ricorda queste scelte» il preferito non cambia
   const ing = await api.get(`${base}/ingredients/${panna.id}/`);
   expect(ing.preferred_product).toBe(pannaLat.id);

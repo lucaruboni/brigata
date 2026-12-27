@@ -204,12 +204,6 @@ export function sortedRows(g: CourseGroup): Row[] {
   return rows.map((r) => r.row);
 }
 
-export const SERVING_WORD: Record<Serving, string> = {
-  tutti: "per tutti",
-  alternativa: "a scelta",
-  buffet: "buffet",
-};
-
 /** Come si servono gli altri piatti della portata (o, in mancanza, del servizio): il valore del piatto nuovo. */
 export function commonServing(shown: ShownDish[], course: Course, soloBuffet: boolean): Serving {
   if (soloBuffet) return "buffet";

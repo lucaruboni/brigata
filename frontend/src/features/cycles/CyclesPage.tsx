@@ -6,7 +6,6 @@ import { useStructure } from "../../hooks/auth";
 import { useCycles } from "../../hooks/queries";
 import { formatDateShort } from "../../lib/dates";
 import { CycleDialog } from "./CycleForm";
-import { KINDS } from "./kinds";
 import { plural } from "../../lib/plural";
 
 export function CyclesPage() {
@@ -60,14 +59,11 @@ export function CyclesPage() {
                   <Link to={`/s/${sid}/cicli/${c.id}`} className="order-link">
                     {c.name}
                   </Link>
-                  <span className="row">
-                    <Badge>{KINDS.find((k) => k.kind === c.kind)?.label ?? c.kind}</Badge>
-                    {c.active ? (
-                      <Badge tone="ok">attivo</Badge>
-                    ) : (
-                      <Badge tone="warn">da finire</Badge>
-                    )}
-                  </span>
+                  {c.active ? (
+                    <Badge tone="ok">attivo</Badge>
+                  ) : (
+                    <Badge tone="warn">da finire</Badge>
+                  )}
                 </div>
                 <p className="muted">
                   {plural(c.length_days, "giorno", "giorni")} · parte il{" "}
