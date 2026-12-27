@@ -63,9 +63,13 @@ def test_wizard_creates_inactive_cycle_and_finishing_activates_it(world):
         format="json",
     )
     assert rec.status_code == 201
-    done = world.c_chef.patch(url(world, f"{cycle_id}/"), {"active": True, "row_version": r.data["row_version"]}, format="json")
+    done = world.c_chef.patch(
+        url(world, f"{cycle_id}/"), {"active": True, "row_version": r.data["row_version"]}, format="json"
+    )
     assert done.status_code == 200 and done.data["active"] is True
-    stale = world.c_chef.patch(url(world, f"{cycle_id}/"), {"active": False, "row_version": r.data["row_version"]}, format="json")
+    stale = world.c_chef.patch(
+        url(world, f"{cycle_id}/"), {"active": False, "row_version": r.data["row_version"]}, format="json"
+    )
     assert stale.status_code == 409
 
 
