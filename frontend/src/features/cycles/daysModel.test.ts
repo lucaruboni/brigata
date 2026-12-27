@@ -26,6 +26,7 @@ import {
   pairDishes,
   pairStatus,
   pasteInto,
+  rebaseEqual,
   reconcileWithScheme,
   reconcileWork,
   removeLastEmpty,
@@ -253,6 +254,45 @@ describe("aggiornamento in sottofondo (menu-1)", () => {
     );
     expect(isConflict(confirmed, "5:cena")).toBe(false);
     expect(isDirty(confirmed, "5:cena")).toBe(false);
+  });
+
+  it("un salvataggio andato a buon fine ma con la risposta persa (ricarica) non è un falso conflitto", () => {
+    let ctx = ctxOf(before);
+    const slot = slotsOf(ctx, 5, "cena").find(
+      (s) => s.recipeId === null && s.course === "primo",
+    ) as Slot;
+    ctx = {
+      ...ctx,
+      work: editPair(ctx, 5, "cena", (sl) =>
+        setSlot(sl, slot.key, { recipe: { id: 9, name: "Mio" } }),
+      ),
+    };
+    // il server ha ricevuto il salvataggio, ma la pagina non l'ha saputo: la base è ancora quella di prima
+    const serverNow = [
+      dish(1, 5, "primo", 1),
+      dish(3, 5, "primo", 9, { recipe_name: "Mio", sort: 1 }),
+    ];
+    const reloaded = ctxOf(serverNow, ctx.work);
+    expect(isConflict(reloaded, "5:cena")).toBe(false);
+    expect(isDirty(reloaded, "5:cena")).toBe(false);
+    expect(dirtyKeys(reloaded)).toEqual([]);
+    // la base si allinea, così un'altra modifica vera non sembra in conflitto con il salvataggio di prima
+    const rebased = rebaseEqual(reloaded) as DaysWork;
+    expect(rebased).not.toBeNull();
+    const again = { ...reloaded, work: rebased };
+    const more = slotsOf(again, 5, "cena").find(
+      (s) => s.recipeId === null && s.course === "primo",
+    ) as Slot;
+    const next = {
+      ...again,
+      work: editPair(again, 5, "cena", (sl) =>
+        setSlot(sl, more.key, { recipe: { id: 10, name: "Altro" } }),
+      ),
+    };
+    expect(isConflict(next, "5:cena")).toBe(false);
+    expect(dirtyKeys(next)).toEqual(["5:cena"]);
+    // mentre il server si ricarica non si tocca nulla
+    expect(rebaseEqual({ ...reloaded, settled: false })).toBeNull();
   });
 
   it("un giorno con un piatto nuovo scritto e il server cambiato segnala il conflitto (il testo non si perde)", () => {

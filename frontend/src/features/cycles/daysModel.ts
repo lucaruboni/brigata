@@ -371,10 +371,33 @@ export interface DaysCtx {
 const serverSig = (ctx: DaysCtx, key: string) => canonical(ctx.server[key] ?? []);
 const hasText = (slots: Slot[]) => slots.some(isNewName);
 
-/** Il giorno ha scritture non ancora sul server (rispetto alla base)? */
+/**
+ * Il giorno ha scritture non ancora sul server (rispetto alla base)? Se il server ha già esattamente ciò che c'è
+ * qui (un salvataggio andato a buon fine ma la cui risposta si è persa, o un altro dispositivo che ha scritto lo
+ * stesso) non c'è niente da salvare.
+ */
 export function isDirty(ctx: DaysCtx, key: string): boolean {
   const e = ctx.work.edits[key];
-  return !!e && canonical(e) !== (ctx.work.base[key] ?? serverSig(ctx, key));
+  if (!e) return false;
+  const sig = canonical(e);
+  return sig !== (ctx.work.base[key] ?? serverSig(ctx, key)) && sig !== serverSig(ctx, key);
+}
+
+/**
+ * Coppie la cui copia di lavoro è già identica al server mentre la base è rimasta quella di prima (risposta del
+ * salvataggio persa, ricarica durante il salvataggio): la base diventa quella del server, altrimenti la prossima
+ * modifica sembrerebbe in conflitto con un cambiamento che in realtà è nostro. `null` se non c'è nulla da fare.
+ */
+export function rebaseEqual(ctx: DaysCtx): DaysWork | null {
+  if (!ctx.settled) return null;
+  let base: DaysWork["base"] | null = null;
+  for (const [k, e] of Object.entries(ctx.work.edits)) {
+    const sig = serverSig(ctx, k);
+    if (canonical(e) === sig && k in ctx.work.base && ctx.work.base[k] !== sig) {
+      base = { ...(base ?? ctx.work.base), [k]: sig };
+    }
+  }
+  return base ? { ...ctx.work, base } : null;
 }
 
 /** Il server è cambiato sotto un giorno che qui ha scritture da salvare (o nomi nuovi)? */
@@ -382,6 +405,7 @@ export function isConflict(ctx: DaysCtx, key: string): boolean {
   const e = ctx.work.edits[key];
   if (!e || !ctx.settled) return false;
   if (serverSig(ctx, key) === (ctx.work.base[key] ?? serverSig(ctx, key))) return false;
+  if (canonical(e) === serverSig(ctx, key)) return false; // il server ha già ciò che c'è qui
   return isDirty(ctx, key) || hasText(e);
 }
 

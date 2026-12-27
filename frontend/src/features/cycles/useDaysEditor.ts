@@ -19,6 +19,7 @@ import {
   pairDishes,
   linkName,
   parsePairKey,
+  rebaseEqual,
   reconcileWork,
   serverSlots,
   signaturesOf,
@@ -142,6 +143,12 @@ export function useDaysEditor({
       commit(choice === "mine" ? keepMine(now(), key) : takeTheirs(workRef.current, key)),
     [commit],
   );
+
+  // il server ha già ciò che c'è qui (risposta di un salvataggio persa): la base si allinea, niente falsi conflitti
+  useEffect(() => {
+    const next = rebaseEqual({ ...ctx, work: workRef.current });
+    if (next) commit(next);
+  }, [ctx, commit]);
 
   // ----- bozza sul telefono: a ogni modifica, solo ciò che non è ancora sul server -----
   useEffect(() => {
