@@ -63,6 +63,7 @@ const supplier = (o: Partial<Supplier>): Supplier => ({
   categories: [],
   contact_name: "",
   phone: "",
+  whatsapp: "",
   email: "",
   notes: "",
   delivery_weekdays: [],
@@ -253,11 +254,11 @@ describe("Indizi sui moduli", () => {
     expect(controls.length).toBe(14);
   });
 
-  it("fornitore: tutti i controlli restano (nome, 7 giorni, 3 consegne, minimo, 3 contatti, note, salva, annulla)", () => {
+  it("fornitore: tutti i controlli restano (nome, 7 giorni, 3 consegne, minimo, 4 contatti, note, salva, annulla)", () => {
     wrap(<SupplierForm sid={1} onSaved={() => undefined} onCancel={() => undefined} />);
     const form = screen.getByRole("button", { name: "Salva fornitore" }).closest("form")!;
-    // nome 1 + giorni 7 + anticipo/orario/minimo 3 + note minimo 1 + contatti 3 + note 1 + 2 pulsanti
-    expect(form.querySelectorAll("input, select, textarea, button").length).toBe(18);
+    // nome 1 + giorni 7 + anticipo/orario/minimo 3 + note minimo 1 + contatti 4 (con WhatsApp) + note 1 + 2 pulsanti
+    expect(form.querySelectorAll("input, select, textarea, button").length).toBe(19);
   });
 
   it("fornitore: anticipo, giorni e minimo suggeriti dagli altri fornitori", async () => {

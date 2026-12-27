@@ -393,10 +393,13 @@ export function DecimalField({
   placeholder,
   integer,
   onBlur,
+  selectOnFocus,
   suggest,
 }: {
   suggest?: SuggestProps;
   onBlur?: () => void;
+  /** Toccando il campo si seleziona il numero: per cambiarlo basta scrivere quello nuovo. */
+  selectOnFocus?: boolean;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -444,6 +447,7 @@ export function DecimalField({
             placeholder={placeholder}
             onChange={(e) => onChange(e.target.value)}
             onBlur={onBlur}
+            onFocus={selectOnFocus ? (e) => e.currentTarget.select() : undefined}
             {...p}
           />
           {unit ? <span className="unit">{unit}</span> : null}

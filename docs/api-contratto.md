@@ -109,7 +109,8 @@ Audit nella destinazione: evento `copy_from` con soli conteggi; ogni ricetta cre
 `{id, name, sort}`
 
 ### `suppliers/` (CRUD)
-`{id, name, categories: [id], contact_name, phone, email, notes, delivery_weekdays: [0..6] (0=lun), order_lead_days, order_cutoff_time: "HH:MM"|null, min_order_amount|null, min_order_notes, active, row_version}`.
+`{id, name, categories: [id], contact_name, phone, whatsapp, email, notes, delivery_weekdays: [0..6] (0=lun), order_lead_days, order_cutoff_time: "HH:MM"|null, min_order_amount|null, min_order_notes, active, row_version}`.
+`whatsapp` (testo, facoltativo): numero a cui mandare gli ordini se diverso da `phone` (spesso un fisso). Formato libero.
 Eliminazione: se ha prodotti/ordini → 400 con messaggio; suggerire `active=false`.
 
 ### `ingredients/` (CRUD)
@@ -437,7 +438,8 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   calcolato con scelte ed esclusioni; **non scrive nulla**. Serve al riepilogo del wizard (fornitori, consegne, costi).
 - `GET plan/shopping-list/?date_from&date_to[&exclude=1,2]` → lista della spesa **senza fornitori** (throttle `heavy`;
   non membri 404; l'operatore può leggerla):
-  `{date_from, date_to, generated_at, coverage: {services, without_covers, without_dishes}, covered_count, warnings,
+  `{date_from, date_to, generated_at, coverage: {services, without_covers, without_dishes,
+  recipes_without_ingredients: [{recipe_id, recipe_name}]}, covered_count, warnings,
   items: [...], not_orderable: [...]}`. `items` è ordinato per `category` e nome; ogni voce:
   `{ingredient_id, ingredient_name, category, unit (kg|l|pz), to_buy, gross, stock: {known, quantity, counted_at},
   arrivals, dishes: [{recipe_name, dates}], candidates: [...]}`. `to_buy` = fabbisogno lordo − scorta nota − arrivi,
@@ -446,7 +448,8 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   pack_unit, usable_pack_size, purchase_unit_label, price, price_basis, price_date, preferred, unit_compatible, packs,
   order_quantity, quantity_unit, excess, estimated_cost (null = non calcolabile, mai 0), next_delivery?: {date,
   send_date}, warnings: [{code: price_old|price_missing|incompatible_units, message}]}`. `price_old` = prezzo di più di
-  60 giorni. `next_delivery` c'è solo se il fornitore ha giorni di consegna (prima consegna con data d'invio non scaduta,
+  60 giorni. `comparable_price` + `comparable_unit` (kg|l|pz, l'unità della voce; entrambi `null` se non calcolabili) =
+  prezzo per unità **utilizzabile**, per confrontare confezioni e basi di prezzo diverse; è solo un dato in più. `next_delivery` c'è solo se il fornitore ha giorni di consegna (prima consegna con data d'invio non scaduta,
   stessa regola del motore). Nessuna scelta automatica del più conveniente. `not_orderable`: `{ingredient_id,
   ingredient_name, category, unit|null, to_buy|null, code: no_product|incompatible_units, reason}`.
 - `GET plan/shopping-list/text/?…` → `{text}`: «Cosa comprare dal … al …», una riga per voce («- Burro: 500 g»),
@@ -473,7 +476,15 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
 - `DELETE orders/{id}/lines/{line_id}/` (bozza).
 - `POST orders/{id}/transition/` `{to: "confermato"|"inviato"|"bozza"|"annullato", sent_note?, row_version}`.
   Transizioni ammesse in `ALLOWED_TRANSITIONS`. Alla conferma salva `snapshot` (righe + dettagli di calcolo).
-  Torna in bozza solo da `confermato` (non da `inviato`).
+  Torna in bozza solo da `confermato`. Da `inviato` si torna a `confermato` («Non l'ho inviato») finché non c'è
+  nessun arrivo registrato: snapshot e `confirmed_at` restano, `sent_at` e `sent_note` si svuotano.
+- `POST orders/transition/` `{to: "confermato"|"inviato"|"bozza", orders: [{id, row_version}], sent_note?,
+  drop_zero_lines?: bool}` → `{orders: [Order], skipped: [id]}`: la stessa transizione su tutte le consegne di **un**
+  fornitore, tutte o nessuna (un `row_version` superato → 409, un passaggio non ammesso → 400). Max 50, fornitori diversi
+  → 400, id inesistente o di un'altra struttura → 404. Con `drop_zero_lines` (solo verso `confermato`) le righe a 0
+  si tolgono prima della conferma; un ordine tutto a zero resta in bozza e torna in `skipped`.
+- `GET orders/message/?ids=1,2` → `{text, supplier}`: messaggio per il fornitore (WhatsApp, email) con una sezione per
+  consegna. Come il PDF: **mai prezzi**, con i codici articolo, senza le righe a 0. Fornitori diversi → 400.
 - `POST orders/{id}/receipts/` (+ `Idempotency-Key`) ✱ `{received_at, note, lines: [{order_line, packs_received}]}` →
   stato `ricevuto_parziale` o `ricevuto` (tutto ricevuto). Solo da `inviato`/`ricevuto_parziale`.
 - `GET orders/{id}/context/` (sola lettura, tutti i ruoli, 404 ai non membri) → `{lines: [{order_line, stock, last_order, last_4_weeks, incoming}]}`,
@@ -492,7 +503,8 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   current_need_packs, difference, purchase_unit_label, status: "uguale"|"in_aumento"|"in_diminuzione"}]}`.
   Ordini manuali senza `covers_from/covers_to` → `available: false`.
 - `GET orders/{id}/export.csv` — CSV (`;`, UTF-8 con BOM).
-- `GET orders/{id}/text/` → `{text}` testo copiabile per email/WhatsApp.
+- `GET orders/{id}/text/` → `{text}` testo copiabile per email/WhatsApp (con i prezzi solo se noti per tutte le righe;
+  per il fornitore c'è `orders/message/`).
 - `GET orders/{id}/print/` → HTML stampabile (stampa/salva come PDF dal browser).
 - `GET orders/{id}/pdf/` → `application/pdf` da inviare al fornitore: intestazione con fornitore e contatti,
   struttura e data di consegna, tabella prodotto · codice · quantità (`3 × cassa`, `da 5 kg · totale 15 kg`) · note.

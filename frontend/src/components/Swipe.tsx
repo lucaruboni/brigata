@@ -56,6 +56,8 @@ export function SwipeRow({
 
   const onDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" || e.clientX < EDGE_PX) return;
+    // − / + e campi: un dito bagnato che scivola di poco deve restare un tocco
+    if ((e.target as HTMLElement).closest("[data-swipe-ignore]")) return;
     st.current = { x0: e.clientX, y0: e.clientY, dx: 0, mode: "pending", armed: false };
   };
   const onMove = (e: React.PointerEvent) => {
@@ -142,11 +144,14 @@ export function SwipeRow({
 /**
  * Swipe orizzontale su un'area (es. giorno precedente/successivo, vista accanto): scatta una sola
  * volta al rilascio oltre la soglia; ignora campi, controlli scorrevoli e il bordo sinistro.
+ * Con `overFields` il gesto può partire anche da un campo non attivo (pagine fatte quasi solo di campi):
+ * resta escluso il campo in cui si sta scrivendo.
  */
 export function useHorizontalSwipe(
   ref: React.RefObject<HTMLElement | null>,
   handlers: { onLeft?: () => void; onRight?: () => void },
   enabled: boolean,
+  { overFields = false }: { overFields?: boolean } = {},
 ) {
   const h = useRef(handlers);
   h.current = handlers;
@@ -157,7 +162,8 @@ export function useHorizontalSwipe(
     let y0 = 0;
     let live = false;
     const IGNORE =
-      "input, select, textarea, [data-swipe-ignore], .chip-filter, .swipe-row, .table-wrap";
+      (overFields ? "input:focus, textarea:focus" : "input, select, textarea") +
+      ", [data-swipe-ignore], .chip-filter, .swipe-row, .table-wrap";
     const down = (e: PointerEvent) => {
       live =
         e.pointerType !== "mouse" &&
@@ -189,5 +195,5 @@ export function useHorizontalSwipe(
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", cancel);
     };
-  }, [ref, enabled]);
+  }, [ref, enabled, overFields]);
 }

@@ -400,6 +400,18 @@ def compute_plan(plan: PlanInput) -> PlanResult:
                     )
                 )
 
+    empty = recipes_without_ingredients(plan)
+    if empty:
+        names = ", ".join(name for _id, name in empty[:3])
+        more = f" e altri {len(empty) - 3}" if len(empty) > 3 else ""
+        subject = "Una ricetta in menu non ha" if len(empty) == 1 else f"{len(empty)} ricette in menu non hanno"
+        global_warnings.append(
+            Notice(
+                "recipe_without_ingredients",
+                f"{subject} ingredienti ({names}{more}): quello che serve per questi piatti non è nel calcolo.",
+            )
+        )
+
     # Solo ingredienti con almeno un fabbisogno nel periodo.
     relevant = {iid: srcs for iid, srcs in sources_by_ing.items() if any(s.in_window for s in srcs)}
 
@@ -424,6 +436,32 @@ def compute_plan(plan: PlanInput) -> PlanResult:
 
     items.sort(key=lambda it: (it.supplier.name if it.supplier else "~", it.ingredient_name.lower()))
     return PlanResult(plan, portions, items, global_warnings)
+
+
+def recipes_without_ingredients(plan: PlanInput) -> list[tuple[int, str]]:
+    """Ricette in menu nel periodo (e preparazioni di base che usano) senza nemmeno una riga.
+
+    Non producono fabbisogni: senza dirlo, la lista della spesa sembrerebbe completa.
+    """
+    found: dict[int, str] = {}
+    visited: set[int] = set()
+
+    def visit(recipe_id: int, name: str, lines: Sequence[RecipeLineIn]) -> None:
+        if recipe_id in visited:
+            return
+        visited.add(recipe_id)
+        if not lines:
+            found[recipe_id] = name
+        for line in lines:
+            sub = plan.sub_recipes.get(line.sub_recipe_id) if line.sub_recipe_id is not None else None
+            if sub is not None:
+                visit(sub.recipe_id, sub.name, sub.lines)
+
+    for sn in plan.services:
+        if plan.date_from <= sn.date <= plan.date_to:
+            for recipe in sn.recipes.values():
+                visit(recipe.recipe_id, recipe.recipe_name, recipe.lines)
+    return sorted(found.items(), key=lambda kv: (kv[1].casefold(), kv[0]))
 
 
 def _compute_item(

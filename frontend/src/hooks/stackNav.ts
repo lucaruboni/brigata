@@ -51,7 +51,8 @@ export function useStackNavigation(sid: number | null): NavDirection {
   useEffect(() => {
     if (sid !== null && depthOf(loc.pathname) > 0)
       lastByTab.set(`${sid}:${sectionOf(loc.pathname)}`, loc.pathname + loc.search);
-    const key = loc.pathname;
+    // con l'indirizzo completo: i passi di un percorso (?passo=2) hanno ognuno il suo scorrimento
+    const key = loc.pathname + loc.search;
     const target = restore ? (scrollByPath.get(key) ?? 0) : 0;
     const go = () => window.scrollTo(0, target);
     go();

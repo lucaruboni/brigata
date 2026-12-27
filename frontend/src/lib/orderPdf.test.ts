@@ -141,11 +141,22 @@ describe("shareOrDownload", () => {
     expect(download).not.toHaveBeenCalled();
   });
 
-  it("se la condivisione fallisce per altro (gesto scaduto) ripiega sul download", async () => {
+  it("se il foglio non si apre (gesto scaduto) lo dice, senza scaricare di nascosto", async () => {
     const share = vi.fn().mockRejectedValue(new DOMException("no", "NotAllowedError"));
     const { env: e, download } = env({ share, canShare: () => true });
-    await expect(shareOrDownload(file, meta, e)).resolves.toBe("downloaded");
-    expect(download).toHaveBeenCalledWith(file);
+    await expect(shareOrDownload(file, meta, e)).resolves.toBe("blocked");
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it("su iPhone manda solo il file: testo e file insieme non arrivano entrambi", async () => {
+    const ua = vi
+      .spyOn(navigator, "userAgent", "get")
+      .mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
+    const share = vi.fn().mockResolvedValue(undefined);
+    const { env: e } = env({ share, canShare: () => true });
+    await expect(shareOrDownload(file, meta, e)).resolves.toBe("shared");
+    expect(share).toHaveBeenCalledWith({ files: [file] });
+    ua.mockRestore();
   });
 
   it("se canShare lancia un'eccezione non esplode: scarica", async () => {

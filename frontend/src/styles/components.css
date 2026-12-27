@@ -1006,7 +1006,8 @@ select {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--s3));
+  /* sopra la barra dei percorsi guidati, se c'è: un messaggio non deve coprire «Avanti» */
+  bottom: calc(var(--wizard-bar-h, 0px) + var(--tabbar-h) + var(--safe-b) + var(--s3));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1046,7 +1047,7 @@ select {
 }
 @media (min-width: 840px) {
   .toast-region {
-    bottom: var(--s6);
+    bottom: calc(var(--wizard-bar-h, 0px) + var(--s6));
   }
 }
 

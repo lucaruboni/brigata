@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from django.http import HttpResponse
@@ -103,6 +104,46 @@ def order_text(order: Order) -> str:
     if show_prices:
         out.extend(["", f"Totale indicativo: € {format_money(total)}"])
     out.extend(["", "Grazie e buon lavoro."])
+    return "\n".join(out)
+
+
+def line_quantity(line: Any) -> tuple[str, str]:
+    """('3 × cassa', 'da 5 kg'): stessa quantità nel PDF e nel messaggio.
+
+    L'etichetta dell'unità d'acquisto è scritta dall'utente: niente plurali indovinati, si usa "×".
+    """
+    label = (line.purchase_unit_label or "").strip()
+    main = f"{format_qty(line.packs)} × {label}" if label else format_qty(line.packs)
+    pack = ""
+    if line.pack_size and line.pack_unit and not (line.pack_size == 1 and line.pack_unit == "pz"):
+        pack = f"da {format_qty(line.pack_size)} {line.pack_unit}"
+    return main, pack
+
+
+def _one_line(value: str) -> str:
+    return " ".join(value.split())
+
+
+def orders_message(orders: list[Order]) -> str:
+    """Messaggio per **un** fornitore, una sezione per consegna. Mai prezzi: come il PDF, è ciò che lui legge.
+
+    Le righe a zero non si scrivono (sono quelle tolte dallo chef).
+    """
+    out = [f"Buongiorno, ordine da {_one_line(orders[0].structure.name)}."]
+    for order in orders:
+        out.extend(["", f"*Consegna {format_date(order.delivery_date)}*"])
+        for line in order.lines.all():
+            if Decimal(line.packs) <= 0:
+                continue
+            text = f"- {_one_line(line.description)}: {' '.join(part for part in line_quantity(line) if part)}"
+            if line.product and line.product.code:
+                text += f" (cod. {_one_line(line.product.code)})"
+            if line.notes:
+                text += f" — {_one_line(line.notes)}"
+            out.append(text)
+        if order.notes:
+            out.append(f"Note: {order.notes.strip()}")
+    out.extend(["", "Grazie."])
     return "\n".join(out)
 
 

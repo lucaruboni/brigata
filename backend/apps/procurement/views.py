@@ -26,6 +26,7 @@ from . import exports, pdf
 from .models import ARRIVAL_STATUSES, Order, OrderLine, OrderStatus, StockCount
 from .order_context import build_order_context
 from .serializers import (
+    BatchTransitionSerializer,
     OrderCreateSerializer,
     OrderLineCreateSerializer,
     OrderLineSerializer,
@@ -37,7 +38,7 @@ from .serializers import (
     StockCountSerializer,
     TransitionSerializer,
 )
-from .services import bump_order, register_receipt, require_draft, transition_order
+from .services import bump_order, register_receipt, require_draft, transition_order, transition_orders
 
 # Ordinamento esplicito: con l'aggregazione Django ignora Meta.ordering.
 LINES_QS = (
@@ -242,6 +243,41 @@ class OrderViewSet(BaseViewSet):
         )
         return Response(self._full(updated.pk))
 
+    @extend_schema(
+        operation_id="orders_transition_many",
+        request=BatchTransitionSerializer,
+        responses=inline_serializer(
+            "BatchTransitionResult",
+            {"orders": OrderSerializer(many=True), "skipped": serializers.ListField(child=serializers.IntegerField())},
+        ),
+    )
+    @action(detail=False, methods=["post"], url_path="transition", url_name="transition-many")
+    def transition_many(self, request: Request, sid: int) -> Response:
+        """Stessa transizione su tutte le consegne di un fornitore: o tutte o nessuna."""
+        serializer = BatchTransitionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        with transaction.atomic():
+            done, skipped = transition_orders(
+                self.structure.pk,
+                data["orders"],
+                data["to"],
+                sent_note=data["sent_note"],
+                drop_zero_lines=data["drop_zero_lines"],
+                context=self.get_serializer_context(),  # type: ignore[arg-type]
+            )
+            for previous, order in done:
+                self.audit(
+                    "transition",
+                    order,
+                    f"Ordine {order.pk}: {previous} → {order.status}",
+                    {"from": previous, "to": order.status},
+                )
+        ids = [order.pk for _previous, order in done]
+        orders = self.get_queryset().filter(pk__in=ids).order_by("delivery_date", "id")
+        out = OrderSerializer(orders, many=True, context=self.get_serializer_context()).data
+        return Response({"orders": out, "skipped": skipped})
+
     @extend_schema(request=ReceiptInputSerializer, responses=ReceiptSerializer)
     @action(detail=True, methods=["get", "post"])
     def receipts(self, request: Request, sid: int, pk: str) -> Response:
@@ -286,6 +322,24 @@ class OrderViewSet(BaseViewSet):
     def text(self, request: Request, sid: int, pk: str) -> Response:
         return Response({"text": exports.order_text(self.get_object())})
 
+    @extend_schema(
+        operation_id="orders_message",
+        parameters=[OpenApiParameter("ids", str, required=True, description="Id separati da virgola (max 50).")],
+        responses=inline_serializer(
+            "OrdersMessage", {"text": serializers.CharField(), "supplier": serializers.IntegerField()}
+        ),
+    )
+    @action(detail=False, methods=["get"])
+    def message(self, request: Request, sid: int) -> Response:
+        """Messaggio pronto per il fornitore (WhatsApp): le sue consegne, senza prezzi. Non invia nulla."""
+        ids = _ids_param(request)
+        orders = list(self.get_queryset().filter(pk__in=ids).order_by("delivery_date", "id"))
+        if len(orders) != len(set(ids)):
+            raise NotFound("Uno degli ordini non esiste più: ricarica la pagina.")
+        if len({o.supplier_id for o in orders}) > 1:
+            raise ValidationError({"ids": ["Gli ordini devono essere dello stesso fornitore."]})
+        return Response({"text": exports.orders_message(orders), "supplier": orders[0].supplier_id})
+
     @extend_schema(responses={(200, "text/html"): str})
     @action(detail=True, methods=["get"], name="Stampa", url_path="print")
     def print_view(self, request: Request, sid: int, pk: str) -> HttpResponse:
@@ -316,12 +370,8 @@ class OrderViewSet(BaseViewSet):
         """Più ordini in un PDF, una pagina per fornitore e consegna. Gli annullati sono esclusi
         a meno di chiederli esplicitamente con `status`."""
         qs = self.get_queryset()
-        raw_ids = request.query_params.get("ids", "")
-        if raw_ids:
-            ids = [part.strip() for part in raw_ids.split(",") if part.strip()]
-            if not ids or len(ids) > MAX_PDF_ORDERS or not all(is_id(i) for i in ids):
-                raise ValidationError({"ids": [f"Indica da 1 a {MAX_PDF_ORDERS} id numerici separati da virgola."]})
-            qs = qs.filter(pk__in=ids)
+        if request.query_params.get("ids", ""):
+            qs = qs.filter(pk__in=_ids_param(request))
         if not request.query_params.get("status"):
             qs = qs.exclude(status=OrderStatus.ANNULLATO)
         orders = list(qs.order_by("delivery_date", "supplier__name", "id")[: MAX_PDF_ORDERS + 1])
@@ -333,6 +383,13 @@ class OrderViewSet(BaseViewSet):
 
 
 MAX_PDF_ORDERS = 50
+
+
+def _ids_param(request: Request) -> list[int]:
+    ids = [part.strip() for part in request.query_params.get("ids", "").split(",") if part.strip()]
+    if not ids or len(ids) > MAX_PDF_ORDERS or not all(is_id(i) for i in ids):
+        raise ValidationError({"ids": [f"Indica da 1 a {MAX_PDF_ORDERS} id numerici separati da virgola."]})
+    return [int(i) for i in ids]
 
 
 def _pdf_response(orders: list[Order]) -> HttpResponse:

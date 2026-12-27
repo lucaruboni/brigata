@@ -1,19 +1,16 @@
 import { useState } from "react";
 import { FileText, Send } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { orders as api } from "../../api/resources";
 import type { Order } from "../../api/types";
 import { ApiError, errorMessage } from "../../api/client";
 import { Dialog } from "../../components/Dialog";
 import { Banner, Button, TextField, fieldError } from "../../components/ui";
-import { useToast } from "../../components/Toast";
 import { useStructure } from "../../hooks/auth";
-import { keys } from "../../hooks/queries";
 import { useSave } from "../../hooks/save";
 import { formatDateShort } from "../../lib/dates";
 import { haptic } from "../../lib/haptics";
-import { fetchPdf, shareOrDownload, type ShareOutcome } from "../../lib/orderPdf";
 import { plural } from "../../lib/plural";
+import { shareMeta, useRefreshOrders, useShare } from "./sendHooks";
 
 export type TransitionTo = "confermato" | "inviato" | "bozza" | "annullato";
 
@@ -130,71 +127,6 @@ export function TransitionDialog({
   );
 }
 
-/**
- * Aggiorna gli elenchi dopo un cambio di stato: l'ordine restituito dal server sostituisce subito
- * quello in cache (la card cambia senza attendere), poi si ricarica per sicurezza.
- */
-function useRefreshOrders(sid: number) {
-  const qc = useQueryClient();
-  return (updated?: Order) => {
-    if (updated) {
-      qc.setQueriesData<unknown>({ queryKey: keys.ordersAll(sid) }, (old: unknown) =>
-        Array.isArray(old)
-          ? old.map((o: Order) => (o.id === updated.id ? updated : o))
-          : old && typeof old === "object" && (old as Order).id === updated.id
-            ? updated
-            : old,
-      );
-    }
-    void qc.invalidateQueries({ queryKey: keys.ordersAll(sid) });
-    void qc.invalidateQueries({ queryKey: keys.planAll(sid) });
-  };
-}
-
-function shareMeta(o: Order) {
-  return {
-    title: `Ordine ${o.supplier_name}`,
-    text: `Ordine per ${o.supplier_name}, consegna ${formatDateShort(o.delivery_date)}.`,
-  };
-}
-
-/**
- * Scarica il PDF e lo condivide (foglio nativo) o lo scarica; poi, solo se l'ordine è «confermato»,
- * propone (senza imporlo) di segnarlo come inviato. Mai invio automatico.
- */
-export function useShare() {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (
-    url: string,
-    fallbackName: string,
-    meta: { title: string; text: string },
-    notFoundMessage?: string,
-    preloaded?: File,
-  ): Promise<ShareOutcome | null> => {
-    setBusy(true);
-    setError(null);
-    try {
-      // con il file già scaricato (pagina di anteprima) la condivisione parte subito,
-      // dentro il gesto dell'utente: Safari rifiuta share() dopo un'attesa di rete
-      const file = preloaded ?? (await fetchPdf(url, fallbackName, { notFoundMessage }));
-      const outcome = await shareOrDownload(file, meta);
-      if (outcome !== "cancelled") haptic("success");
-      if (outcome === "shared") toast.show("PDF condiviso");
-      else if (outcome === "downloaded")
-        toast.show("PDF scaricato: allegalo alla mail o a WhatsApp");
-      return outcome;
-    } catch (e) {
-      setError(e instanceof ApiError ? errorMessage(e) : "Non è stato possibile preparare il PDF.");
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { run, busy, error, clearError: () => setError(null) };
-}
-
 /** «Invia al fornitore»: PDF di un ordine (senza prezzi) da condividere a mano. */
 export function SendPdfButton({
   sid,
@@ -223,11 +155,15 @@ export function SendPdfButton({
     const outcome = await share.run(
       api.pdfUrl(sid, order.id),
       `ordine-${order.id}.pdf`,
-      shareMeta(order),
+      shareMeta([order]),
       undefined,
       file,
     );
-    if (outcome && outcome !== "cancelled" && order.status === "confermato" && canWrite)
+    if (
+      (outcome === "shared" || outcome === "downloaded") &&
+      order.status === "confermato" &&
+      canWrite
+    )
       setAsk(true);
   };
   return (

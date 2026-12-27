@@ -49,6 +49,7 @@ const sup = (o: Partial<Supplier>): Supplier => ({
   categories: [],
   contact_name: "",
   phone: "",
+  whatsapp: "",
   email: "",
   notes: "",
   delivery_weekdays: [],

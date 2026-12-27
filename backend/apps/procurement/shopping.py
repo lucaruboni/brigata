@@ -27,7 +27,7 @@ from apps.core.models import Structure
 from apps.core.units import DISPLAY_UNIT, Dimension, IncompatibleUnits, convert_base, dimension_of
 
 from .engine import IngredientIn, PlanInput, ProductIn, SupplierIn, compute_plan
-from .engine.requirements import ItemResult, _cost, _usable_per_pack_base, packs_for
+from .engine.requirements import ItemResult, _cost, _usable_per_pack_base, packs_for, recipes_without_ingredients
 from .exports import WEEKDAYS
 from .needs_pdf import INK, LINE, MUTED, S_CELL, S_HEAD, S_NOTE, S_QTY, S_SUB, S_SUPPLIER, S_TITLE
 from .pdf import _esc
@@ -103,6 +103,8 @@ def _candidate(
         "price_basis": product.price_basis,
         "price_date": product.price_date.isoformat() if product.price_date else None,
         "preferred": ing.preferred_product_id == product.id,
+        "comparable_price": None,
+        "comparable_unit": None,
     }
     sid = product.supplier_id
     if sid not in cache:
@@ -123,6 +125,7 @@ def _candidate(
         warnings.append({"code": "incompatible_units", "message": "Unità non convertibile: manca un'equivalenza."})
         out["warnings"] = warnings
         return out
+    out.update(_comparable_price(p_in, usable_base, cand_dim, dim, eq))
     packs = packs_for(needed, usable_base, Decimal(product.order_multiple))
     ordered = packs * usable_base
     cost, notice = _cost(p_in, packs)
@@ -145,6 +148,19 @@ def _candidate(
         warnings=warnings,
     )
     return out
+
+
+def _comparable_price(p_in: ProductIn, usable_base: Decimal, cand_dim: Dimension, dim: Dimension, eq: Any) -> Any:
+    """Prezzo per kg, litro o pezzo **utilizzabile**, nell'unità della voce: così i fornitori si confrontano.
+
+    Solo un dato in più accanto al prezzo di listino: nessuna scelta automatica del più conveniente.
+    """
+    cost, _notice = _cost(p_in, Decimal(1))
+    if cost is None or usable_base <= 0:
+        return {}
+    unit = DISPLAY_UNIT[dim]
+    content = convert_base(usable_base, cand_dim, dim, eq) / (Decimal(1) if dim is Dimension.COUNT else Decimal(1000))
+    return {"comparable_price": _money(cost / content), "comparable_unit": unit} if content > 0 else {}
 
 
 def _dishes_summary(item: ItemResult) -> list[dict[str, Any]]:
@@ -262,6 +278,9 @@ def shopping_list(
             "services": len(window),
             "without_covers": sum(1 for s in window if s.service.covers is None),
             "without_dishes": sum(1 for s in window if not s.service.dishes),
+            "recipes_without_ingredients": [
+                {"recipe_id": rid, "recipe_name": name} for rid, name in recipes_without_ingredients(plan_in)
+            ],
         },
         "items": items,
         "not_orderable": not_orderable,

@@ -228,6 +228,25 @@ class TransitionSerializer(serializers.Serializer[Any]):
     row_version = serializers.IntegerField(required=False, min_value=1)
 
 
+class BatchTransitionItemSerializer(serializers.Serializer[Any]):
+    id = serializers.IntegerField(min_value=1, max_value=2**31 - 1)
+    row_version = serializers.IntegerField(min_value=1)
+
+
+class BatchTransitionSerializer(serializers.Serializer[Any]):
+    """Una transizione per tutte le consegne di un fornitore (`orders/transition/`)."""
+
+    to = serializers.ChoiceField(choices=["confermato", "inviato", "bozza"])
+    sent_note = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    drop_zero_lines = serializers.BooleanField(required=False, default=False)
+    orders = serializers.ListField(child=BatchTransitionItemSerializer(), allow_empty=False, max_length=50)
+
+    def validate_orders(self, value: list[dict[str, int]]) -> list[dict[str, int]]:
+        if len({item["id"] for item in value}) != len(value):
+            raise serializers.ValidationError("Ordine ripetuto.")
+        return value
+
+
 class OrderOwnLineField(serializers.PrimaryKeyRelatedField):
     """Riga dell'ordine corrente: l'id di una riga di un altro ordine equivale a un id inesistente."""
 

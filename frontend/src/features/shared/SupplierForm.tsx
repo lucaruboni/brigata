@@ -22,12 +22,14 @@ import {
   minOrderSuggestions,
   weekdayComboSuggestions,
 } from "../../lib/suggest";
+import { displayNumber, whatsappNumber } from "../../lib/whatsapp";
 
 interface FormState {
   name: string;
   categories: number[];
   contact_name: string;
   phone: string;
+  whatsapp: string;
   email: string;
   delivery_weekdays: number[];
   order_lead_days: string;
@@ -43,6 +45,7 @@ const fromSupplier = (s?: Supplier): FormState => ({
   categories: s?.categories ?? [],
   contact_name: s?.contact_name ?? "",
   phone: s?.phone ?? "",
+  whatsapp: s?.whatsapp ?? "",
   email: s?.email ?? "",
   delivery_weekdays: s?.delivery_weekdays ?? [],
   order_lead_days: s ? String(s.order_lead_days) : "1",
@@ -105,6 +108,7 @@ export function SupplierForm({
       categories: f.categories,
       contact_name: f.contact_name.trim(),
       phone: f.phone.trim(),
+      whatsapp: f.whatsapp.trim(),
       email: f.email.trim(),
       delivery_weekdays: f.delivery_weekdays,
       order_lead_days: Number(f.order_lead_days) || 0,
@@ -131,6 +135,7 @@ export function SupplierForm({
     "categories",
     "contact_name",
     "phone",
+    "whatsapp",
     "email",
     "delivery_weekdays",
     "order_lead_days",
@@ -313,6 +318,23 @@ export function SupplierForm({
             disabled={readOnly}
             onChange={(e) => set("phone", e.target.value)}
             error={fieldError(error, "phone")}
+          />
+          <TextField
+            className="fx-wide"
+            label="WhatsApp per gli ordini (facoltativo)"
+            type="tel"
+            inputMode="tel"
+            value={f.whatsapp}
+            disabled={readOnly}
+            onChange={(e) => set("whatsapp", e.target.value)}
+            error={fieldError(error, "whatsapp")}
+            hint={
+              f.whatsapp.trim()
+                ? whatsappNumber(f.whatsapp)
+                  ? `Si aprirà la chat di ${displayNumber(whatsappNumber(f.whatsapp)!)}`
+                  : "Non sembra un numero: scrivilo intero, per esempio 333 1234567."
+                : "Serve solo se gli ordini vanno a un numero diverso dal telefono."
+            }
           />
           <TextField
             className="fx-wide"

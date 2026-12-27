@@ -7,7 +7,7 @@
  */
 import { ApiError } from "../api/client";
 
-export type ShareOutcome = "shared" | "downloaded" | "cancelled";
+export type ShareOutcome = "shared" | "downloaded" | "cancelled" | "blocked";
 
 /** Estrae il nome file da un header Content-Disposition (anche `filename*=UTF-8''...`). */
 export function filenameFromDisposition(header: string | null, fallback: string): string {
@@ -145,11 +145,27 @@ export function defaultShareEnv(): ShareEnv {
   return { nav: typeof navigator === "undefined" ? {} : navigator, download: browserDownload };
 }
 
+/** Questo dispositivo sa condividere il file con un'altra app (WhatsApp, posta…)? */
+export function canShareFile(file: File, nav: ShareEnv["nav"] = defaultShareEnv().nav): boolean {
+  try {
+    return typeof nav.share === "function" && !!nav.canShare?.({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
+/** iPhone e iPad: con testo e file insieme WhatsApp riceve solo uno dei due, quindi si manda solo il file. */
+const isAppleTouch = () =>
+  typeof navigator !== "undefined" &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
 /**
- * Condivide il file con il foglio di condivisione nativo, se disponibile per i file;
- * altrimenti (o se la condivisione non parte) lo scarica.
+ * Condivide il file con il foglio di condivisione nativo, se il dispositivo lo sa fare; altrimenti lo scarica.
  * - `shared`: l'utente ha scelto un'app e la condivisione è partita;
  * - `cancelled`: l'utente ha chiuso il foglio di condivisione (nessun file consegnato);
+ * - `blocked`: il foglio non si è aperto (es. Safari dopo un'attesa di rete): basta toccare di nuovo.
+ *   Non si ripiega in silenzio sullo scaricamento, che su un telefono sembrerebbe un invio riuscito;
  * - `downloaded`: file scaricato, da allegare a mano.
  */
 export async function shareOrDownload(
@@ -158,21 +174,14 @@ export async function shareOrDownload(
   env: ShareEnv = defaultShareEnv(),
 ): Promise<ShareOutcome> {
   const nav = env.nav;
-  const canShare = (() => {
+  if (canShareFile(file, nav)) {
     try {
-      return typeof nav.share === "function" && !!nav.canShare?.({ files: [file] });
-    } catch {
-      return false;
-    }
-  })();
-  if (canShare) {
-    try {
-      await nav.share!({ files: [file], title: meta.title, text: meta.text });
+      await nav.share!(isAppleTouch() ? { files: [file] } : { files: [file], ...meta });
       return "shared";
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return "cancelled";
       if (e instanceof Error && e.name === "AbortError") return "cancelled";
-      // condivisione non consentita/non riuscita (es. gesto utente scaduto): si ripiega sul download
+      return "blocked";
     }
   }
   env.download(file);

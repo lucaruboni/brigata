@@ -198,14 +198,19 @@ function SupplierDetail({
             value={supplier.min_order_amount ? formatMoney(supplier.min_order_amount) : "nessuno"}
             small
           />
-          {(supplier.contact_name || supplier.phone || supplier.email) && (
+          {(supplier.contact_name || supplier.phone || supplier.whatsapp || supplier.email) && (
             <Stat
               label="Contatto"
               value={supplier.contact_name || "—"}
               hint={
                 <>
                   {supplier.phone && <a href={`tel:${supplier.phone}`}>{supplier.phone}</a>}
-                  {supplier.phone && supplier.email ? " · " : ""}
+                  {supplier.whatsapp && (
+                    <>
+                      {supplier.phone ? " · " : ""}WhatsApp {supplier.whatsapp}
+                    </>
+                  )}
+                  {(supplier.phone || supplier.whatsapp) && supplier.email ? " · " : ""}
                   {supplier.email && <a href={`mailto:${supplier.email}`}>{supplier.email}</a>}
                 </>
               }

@@ -350,6 +350,20 @@ export const orders = {
       row_version: number;
     },
   ) => api.post<T.Order>(S(sid, `orders/${id}/transition/`), b),
+  /** Stessa transizione su tutte le consegne di un fornitore: o tutte o nessuna. */
+  transitionMany: (
+    sid: number,
+    b: {
+      to: "confermato" | "inviato" | "bozza";
+      orders: { id: number; row_version: number }[];
+      sent_note?: string;
+      /** Toglie le righe a zero prima di confermare; un ordine tutto a zero resta in bozza (`skipped`). */
+      drop_zero_lines?: boolean;
+    },
+  ) => api.post<{ orders: T.Order[]; skipped: number[] }>(S(sid, "orders/transition/"), b),
+  /** Messaggio per il fornitore (WhatsApp) con tutte le sue consegne, senza prezzi. */
+  message: (sid: number, ids: number[]) =>
+    api.get<{ text: string; supplier: number }>(S(sid, "orders/message/"), { ids: ids.join(",") }),
   receive: (
     sid: number,
     id: number,

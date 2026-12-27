@@ -87,6 +87,8 @@ export interface Supplier {
   categories: number[];
   contact_name: string;
   phone: string;
+  /** Numero a cui mandare gli ordini, se diverso dal telefono. */
+  whatsapp: string;
   email: string;
   notes: string;
   delivery_weekdays: number[];

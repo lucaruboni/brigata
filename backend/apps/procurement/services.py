@@ -107,7 +107,13 @@ def transition_order(
         if to == OrderStatus.RICEVUTO and order.status != OrderStatus.RICEVUTO_PARZIALE:
             raise ValidationError({"detail": "Per segnare la merce come ricevuta registra una ricezione."})
         now = timezone.now()
-        if to == OrderStatus.CONFERMATO:
+        if to == OrderStatus.CONFERMATO and order.status == OrderStatus.INVIATO:
+            # Si annulla solo la registrazione dell'invio: fotografia e data di conferma restano quelle di prima.
+            if order.receipts.exists():
+                raise ValidationError({"detail": "Per questo ordine è già arrivata della merce."})
+            order.sent_at = None
+            order.sent_note = ""
+        elif to == OrderStatus.CONFERMATO:
             lines = list(order.lines.all())
             if not lines:
                 raise ValidationError({"detail": "Non si può confermare un ordine senza righe."})
@@ -127,6 +133,51 @@ def transition_order(
         order.save()
         bump_order(order.pk)
     return Order.objects.get(pk=order_id)
+
+
+@transaction.atomic
+def transition_orders(
+    structure_id: int,
+    items: list[dict[str, int]],
+    to: str,
+    *,
+    sent_note: str = "",
+    drop_zero_lines: bool = False,
+    context: dict[str, Any],
+) -> tuple[list[tuple[str, Order]], list[int]]:
+    """Stessa transizione su più ordini **dello stesso fornitore** (le sue consegne): o tutti o nessuno.
+
+    Con `drop_zero_lines` (solo verso «confermato») le righe messe a zero si tolgono prima di confermare; un ordine
+    con tutte le righe a zero resta in bozza così com'è e il suo id è restituito fra i saltati.
+    Restituisce le coppie (stato precedente, ordine) e gli id saltati.
+    """
+    ids = sorted(item["id"] for item in items)
+    versions = {item["id"]: item["row_version"] for item in items}
+    # Blocco in ordine di id: due richieste sugli stessi ordini non si bloccano a vicenda.
+    orders = {
+        o.pk: o for o in Order.objects.select_for_update().filter(structure_id=structure_id, pk__in=ids).order_by("pk")
+    }
+    if len(orders) != len(ids):
+        raise ValidationError({"orders": ["Uno degli ordini non esiste più: ricarica la pagina."]})
+    if len({o.supplier_id for o in orders.values()}) > 1:
+        raise ValidationError({"orders": ["Gli ordini devono essere dello stesso fornitore."]})
+    if any(orders[pk].row_version != versions[pk] for pk in ids):
+        raise ConflictError()
+
+    done: list[tuple[str, Order]] = []
+    skipped: list[int] = []
+    for pk in ids:
+        order = orders[pk]
+        previous = order.status
+        if drop_zero_lines and to == OrderStatus.CONFERMATO and previous == OrderStatus.BOZZA:
+            if not order.lines.filter(packs__gt=0).exists():
+                skipped.append(pk)
+                continue
+            order.lines.filter(packs__lte=0).delete()
+        done.append((previous, transition_order(pk, to, sent_note=sent_note, context=context)))
+    if not done:
+        raise ValidationError({"detail": "Non c'è niente da ordinare: tutte le quantità sono a zero."})
+    return done, skipped
 
 
 def register_receipt(

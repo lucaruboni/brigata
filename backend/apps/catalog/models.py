@@ -48,6 +48,8 @@ class Supplier(models.Model):
     categories = models.ManyToManyField(SupplierCategory, blank=True, related_name="suppliers")
     contact_name = models.CharField(max_length=200, blank=True)
     phone = models.CharField(max_length=50, blank=True)
+    # Numero a cui mandare gli ordini, se diverso dal telefono (che spesso è un fisso).
+    whatsapp = models.CharField("numero WhatsApp", max_length=50, blank=True, default="")
     email = models.EmailField(blank=True)
     notes = models.TextField(blank=True)
     # 0 = lunedì ... 6 = domenica. Lista vuota = giorni non configurati.

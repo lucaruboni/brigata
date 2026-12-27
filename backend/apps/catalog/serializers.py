@@ -46,6 +46,7 @@ class SupplierSerializer(serializers.ModelSerializer[Supplier]):
             "categories",
             "contact_name",
             "phone",
+            "whatsapp",
             "email",
             "notes",
             "delivery_weekdays",

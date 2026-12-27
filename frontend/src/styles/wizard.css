@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Guscio dei percorsi guidati (ordini, servizio, ciclo): intestazione corta,
+   contenuto a righe, barra fissa. Bianco e nero, linee nette.
+   ========================================================================== */
+.wzs {
+  max-width: 760px;
+  margin-inline: auto;
+  padding-bottom: calc(var(--wizard-bar-h, 0px) + var(--tabbar-h) + var(--safe-b) + var(--s6));
+}
+.wzs-wide {
+  max-width: 1200px;
+}
+.wzs-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--tap);
+}
+.wzs-count {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-2);
+}
+.wzs-line {
+  display: flex;
+  gap: 4px;
+}
+.wzs-line span {
+  flex: 1 1 0;
+  height: 4px;
+  background: var(--sep);
+}
+.wzs-line span.is-done {
+  background: var(--rule);
+}
+.wzs-title {
+  margin: var(--s3) 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  outline: none;
+}
+.wzs-lead {
+  margin: 2px 0 0;
+  color: var(--label-2);
+  font-size: 14.5px;
+}
+.wzs-body {
+  margin-top: var(--s4);
+}
+
+/* avvisi di una riga in cima al passo */
+.wzs-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--tap);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--sep);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.wzs-notice > span {
+  min-width: 0;
+}
+.wzs-notice > a,
+.wzs-notice > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 650;
+}
+
+/* barra fissa */
+.wzs-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-b));
+  z-index: 40;
+  padding: var(--s2) var(--s4);
+  background: var(--surface);
+  border-top: 2px solid var(--rule);
+}
+.wzs-note {
+  max-width: 760px;
+  margin: 0 auto var(--s2);
+  color: var(--label-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.wzs-btns {
+  display: flex;
+  gap: var(--s2);
+  max-width: 760px;
+  margin-inline: auto;
+}
+.wzs-btns .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: var(--s2);
+}
+.wzs-btns .btn-primary {
+  flex: 2 1 0;
+}
+
+/* tastiera aperta su schermi a tocco: le barre lasciano il posto al campo */
+body[data-wizard-typing] .wzs-bar,
+body[data-wizard-typing] .tabbar {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .wzs {
+    padding-bottom: var(--s6);
+  }
+  .wzs-bar {
+    position: sticky;
+    inset-inline: auto;
+    bottom: 0;
+    margin-top: var(--s5);
+    padding-inline: 0;
+    padding-bottom: var(--s3);
+  }
+  .wzs-note,
+  .wzs-btns {
+    margin-inline: 0;
+  }
+  .wzs-wide .wzs-note,
+  .wzs-wide .wzs-btns {
+    margin-inline: auto;
+  }
+}
+@media print {
+  .wzs {
+    max-width: none;
+    padding: 0;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

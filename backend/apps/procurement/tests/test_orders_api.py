@@ -400,6 +400,66 @@ def test_back_to_draft_only_from_confirmed(world, setup):
     assert denied.status_code == 400
 
 
+def test_sent_by_mistake_goes_back_to_confirmed_keeping_the_snapshot(world, setup):
+    order = sent_order(world, setup)
+    before = Order.objects.get(pk=order.pk)
+    r = world.c_chef.post(url(world, f"{order.pk}/transition/"), {"to": "confermato"}, format="json")
+    assert r.status_code == 200 and r.data["status"] == "confermato"
+    after = Order.objects.get(pk=order.pk)
+    assert after.snapshot == before.snapshot and after.confirmed_at == before.confirmed_at
+    assert after.sent_at is None and after.sent_note == ""
+
+
+def batch(world, orders, to, client=None, **extra):
+    body = {"to": to, "orders": [{"id": o.pk, "row_version": o.row_version} for o in orders], **extra}
+    return (client or world.c_chef).post(url(world, "transition/"), body, format="json")
+
+
+def test_batch_transition_confirms_and_marks_all_deliveries_of_a_supplier(world, setup):
+    first = f.make_order(world.a, setup.supplier, date(2027, 1, 14))
+    f.make_order_line(first, setup.p_panna, "2")
+    f.make_order_line(first, setup.p_burro, "0")
+    second = f.make_order(world.a, setup.supplier, date(2027, 1, 16))
+    f.make_order_line(second, setup.p_panna, "1")
+    empty = f.make_order(world.a, setup.supplier, date(2027, 1, 18))
+    f.make_order_line(empty, setup.p_panna, "0")
+    # senza l'opzione le righe a zero bloccano la conferma, e non resta niente a metà
+    assert batch(world, [first, second], "confermato").status_code == 400
+    assert set(Order.objects.values_list("status", flat=True)) == {"bozza"}
+    r = batch(world, [first, second, empty], "confermato", drop_zero_lines=True)
+    assert r.status_code == 200, r.data
+    assert [o["id"] for o in r.data["orders"]] == [first.pk, second.pk] and r.data["skipped"] == [empty.pk]
+    assert [ln["description"] for ln in r.data["orders"][0]["lines"]] == ["Panna fresca (1 l)"]
+    empty.refresh_from_db()
+    assert empty.status == "bozza" and empty.lines.count() == 1
+    confirmed = list(Order.objects.filter(pk__in=[first.pk, second.pk]))
+    assert all(o.status == "confermato" and o.snapshot for o in confirmed)
+    r = batch(world, confirmed, "inviato", sent_note="WhatsApp")
+    assert r.status_code == 200 and {o["sent_note"] for o in r.data["orders"]} == {"WhatsApp"}
+
+
+def test_batch_transition_is_all_or_nothing(world, setup):
+    first = f.make_order(world.a, setup.supplier, date(2027, 1, 14))
+    f.make_order_line(first, setup.p_panna, "2")
+    stale = f.make_order(world.a, setup.supplier, date(2027, 1, 16))
+    f.make_order_line(stale, setup.p_panna, "1")
+    Order.objects.filter(pk=stale.pk).update(row_version=9)
+    assert batch(world, [first, stale], "confermato").status_code == 409
+    other = f.make_order(world.a, f.make_supplier(world.a, "Altro"), date(2027, 1, 14))
+    f.make_order_line(other, None, "1", description="X", is_manual_line=True)
+    assert batch(world, [first, other], "confermato").status_code == 400
+    foreign = f.make_order(world.b, f.make_supplier(world.b, "Estraneo"), date(2027, 1, 14))
+    assert batch(world, [first, foreign], "confermato").status_code == 400
+    assert batch(world, [first, first], "confermato").status_code == 400
+    assert batch(world, [first], "annullato").status_code == 400  # annullare resta un'azione sul singolo ordine
+    assert batch(world, [first], "confermato", client=world.c_op).status_code == 403
+    assert batch(world, [first], "confermato", client=world.c_admin_b).status_code == 404
+    zero = f.make_order(world.a, setup.supplier, date(2027, 1, 20))
+    f.make_order_line(zero, setup.p_panna, "0")
+    assert batch(world, [zero], "confermato", drop_zero_lines=True).status_code == 400
+    assert set(Order.objects.values_list("status", flat=True)) == {"bozza"}
+
+
 @pytest.mark.parametrize("current", list(OrderStatus.values))
 @pytest.mark.parametrize("target", ["confermato", "inviato", "bozza", "annullato", "ricevuto"])
 def test_transition_matrix(world, setup, current, target):
@@ -607,6 +667,45 @@ def test_text_export_with_and_without_prices(world, setup):
     f.make_order_line(order, setup.p_burro, "4")  # senza prezzo: spariscono tutti i prezzi
     t = world.c_op.get(url(world, f"{order.pk}/text/")).data["text"]
     assert "€" not in t and "- 4 confezione: Burro (250 g)" in t and "- 2 confezione: Panna fresca (1 l)" in t
+
+
+def test_supplier_message_groups_deliveries_and_never_shows_prices(world, setup):
+    first = f.make_order(world.a, setup.supplier, date(2027, 1, 14), notes="Scarico al retro")
+    f.make_order_line(first, setup.p_panna, "2", notes="fresca")  # prezzo noto
+    setup.p_burro.code = "BU-250"
+    setup.p_burro.save(update_fields=["code"])
+    f.make_order_line(first, setup.p_burro, "4")
+    second = f.make_order(world.a, setup.supplier, date(2027, 1, 16))
+    f.make_order_line(second, setup.p_panna, "1")
+    f.make_order_line(second, setup.p_burro, "0")  # tolta dallo chef: non si scrive
+    r = world.c_op.get(url(world, "message/"), {"ids": f"{second.pk},{first.pk}"})
+    assert r.status_code == 200 and r.data["supplier"] == setup.supplier.pk
+    assert r.data["text"] == (
+        "Buongiorno, ordine da Hotel A.\n"
+        "\n"
+        "*Consegna giovedì 14/01/2027*\n"
+        "- Panna fresca (1 l): 2 × confezione da 1 l — fresca\n"
+        "- Burro (250 g): 4 × confezione da 250 g (cod. BU-250)\n"
+        "Note: Scarico al retro\n"
+        "\n"
+        "*Consegna sabato 16/01/2027*\n"
+        "- Panna fresca (1 l): 1 × confezione da 1 l\n"
+        "\n"
+        "Grazie."
+    )
+
+
+def test_supplier_message_only_for_one_supplier_of_this_structure(world, setup):
+    mine = f.make_order(world.a, setup.supplier, date(2027, 1, 14))
+    other_supplier = f.make_order(world.a, f.make_supplier(world.a, "Altro"), date(2027, 1, 14))
+    foreign = f.make_order(world.b, f.make_supplier(world.b, "Estraneo"), date(2027, 1, 14))
+    get = lambda ids, c=world.c_chef: c.get(url(world, "message/"), {"ids": ids})  # noqa: E731
+    # mai le quantità di un fornitore nel messaggio di un altro
+    assert get(f"{mine.pk},{other_supplier.pk}").status_code == 400
+    assert get(f"{mine.pk},{foreign.pk}").status_code == 404
+    assert get(str(mine.pk), world.c_admin_b).status_code == 404
+    for bad in ("", "abc", "1;2", ",".join(["1"] * 51)):
+        assert get(bad).status_code == 400, bad
 
 
 def test_print_html(world, setup):

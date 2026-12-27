@@ -20,7 +20,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from reportlab.platypus.flowables import Flowable
 
-from .exports import format_date
+from .exports import format_date, line_quantity
 from .models import Order, OrderStatus
 from .pricing import format_qty
 
@@ -53,17 +53,10 @@ def _esc(value: Any) -> str:
 
 
 def _quantity(line: Any) -> tuple[str, str]:
-    """('3 × cassa', 'da 5 kg · totale 15 kg') per la colonna quantità.
-
-    L'etichetta dell'unità d'acquisto è scritta dall'utente: niente plurali indovinati, si usa "×".
-    """
-    label = (line.purchase_unit_label or "").strip()
-    main = f"{format_qty(line.packs)} × {label}" if label else format_qty(line.packs)
-    detail = ""
-    if line.pack_size and line.pack_unit and not (line.pack_size == 1 and line.pack_unit == "pz"):
-        detail = f"da {format_qty(line.pack_size)} {line.pack_unit}"
-        if line.packs and line.packs != 1:
-            detail += f" · totale {format_qty(line.packs * line.pack_size)} {line.pack_unit}"
+    """('3 × cassa', 'da 5 kg · totale 15 kg') per la colonna quantità."""
+    main, detail = line_quantity(line)
+    if detail and line.packs and line.packs != 1:
+        detail += f" · totale {format_qty(line.packs * line.pack_size)} {line.pack_unit}"
     return main, detail
 
 

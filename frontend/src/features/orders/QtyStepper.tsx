@@ -162,6 +162,7 @@ export function QtyStepper({
   fieldLabel,
   groupLabel,
   placeholder,
+  integer,
 }: {
   /** Nome dell'elemento: entra nelle etichette «Aumenta …», «Diminuisci …». */
   name: string;
@@ -174,6 +175,8 @@ export function QtyStepper({
   commit: () => void;
   disabled?: boolean;
   atZero: boolean;
+  /** Solo numeri interi (es. coperti): tastiera senza virgola. */
+  integer?: boolean;
 }) {
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter") {
@@ -190,6 +193,7 @@ export function QtyStepper({
   return (
     <div
       className="qs"
+      data-swipe-ignore
       role="group"
       aria-label={groupLabel ?? `Quantità: ${name}`}
       onKeyDown={onKey}
@@ -210,6 +214,8 @@ export function QtyStepper({
         onChange={setText}
         onBlur={commit}
         disabled={disabled}
+        integer={integer}
+        selectOnFocus
         className="qs-field"
       />
       <button

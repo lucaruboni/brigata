@@ -7,7 +7,7 @@ import type { ShoppingList } from "../../../api/types";
 import { Banner, Button, EmptyState } from "../../../components/ui";
 import { useToast } from "../../../components/Toast";
 import { plural } from "../../../lib/plural";
-import { useShare } from "../OrderSend";
+import { useShare } from "../sendHooks";
 import { groupByCategory, humanQuantity, itemDetail, type Draft } from "./logic";
 
 /** Passo 2: la lista di cosa comprare, senza fornitori. «Ce l'ho già» toglie la voce, il ripristino la rimette. */

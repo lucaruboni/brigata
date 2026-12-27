@@ -244,7 +244,12 @@ def test_shopping_list_items_candidates_and_costs(world, kit):
     burro = items["Burro"]
     assert burro["to_buy"] == "2.000" and burro["unit"] == "kg"
     assert burro["candidates"][0]["packs"] == "8"
-    assert r.data["coverage"] == {"services": 1, "without_covers": 1, "without_dishes": 0}
+    assert r.data["coverage"] == {
+        "services": 1,
+        "without_covers": 1,
+        "without_dishes": 0,
+        "recipes_without_ingredients": [],
+    }
 
 
 def test_shopping_list_nets_stock_and_arrivals(world, kit):
