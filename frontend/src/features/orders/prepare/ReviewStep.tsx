@@ -12,6 +12,7 @@ import { useDirtyFlag, useSave } from "../../../hooks/save";
 import { formatDateShort } from "../../../lib/dates";
 import { formatMoney, formatNumber, parseDecimal } from "../../../lib/decimal";
 import { normalizeWarning } from "../../../lib/labels";
+import { packText, packsText } from "../../../lib/packs";
 import { plural } from "../../../lib/plural";
 import { supplierNumber } from "../../../lib/whatsapp";
 import { WarningList } from "../../plan/WarningList";
@@ -212,9 +213,7 @@ function Delivery({
             ) : (
               <li key={l.id} className="pw-row pw-item">
                 <LineText line={l} />
-                <span className="pw-qty">
-                  {formatNumber(l.packs)} × {l.purchase_unit_label || "confezione"}
-                </span>
+                <span className="pw-qty">{packsText(l.packs, l)}</span>
               </li>
             ),
           )}
@@ -224,9 +223,7 @@ function Delivery({
 }
 
 function LineText({ line: l, children }: { line: OrderLine; children?: React.ReactNode }) {
-  const unit = `${l.purchase_unit_label || "confezione"}${
-    l.pack_size ? ` da ${formatNumber(l.pack_size)} ${l.pack_unit}` : ""
-  }`;
+  const unit = packText(l);
   return (
     <span className="pw-item-t">
       <span className="pw-name">{l.description || "(articolo)"}</span>

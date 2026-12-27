@@ -387,7 +387,7 @@ summary {
   .app-header-inner .switcher {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: 40%;
+    max-width: 53%;
   }
   .status-cluster {
     flex: 1 1 0;
@@ -405,7 +405,7 @@ summary {
   .switcher {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: 42%;
+    max-width: 53%;
   }
   .status-cluster {
     flex: 1 1 0;

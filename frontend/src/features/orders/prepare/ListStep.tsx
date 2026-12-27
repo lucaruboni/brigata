@@ -28,9 +28,11 @@ export function ListStep({
   onToggle: (ingredientId: number) => void;
   onChangePeriod: () => void;
 }) {
+  const noCovers =
+    list.items.length === 0 && list.covered_count === 0 && list.coverage.without_covers > 0;
   return (
     <>
-      <Notices sid={sid} list={list} />
+      {!noCovers && <Notices sid={sid} list={list} />}
       {list.items.length === 0 ? (
         list.coverage.services === 0 ? (
           <EmptyState title="Nessun servizio con piatti in questi giorni">
@@ -38,6 +40,16 @@ export function ListStep({
             <div className="pw-actions">
               <Link className="btn btn-primary" to={`/s/${sid}/pianifica?data=${draft.from}`}>
                 Vai a Pianifica
+              </Link>
+              <Button onClick={onChangePeriod}>Cambia giorni</Button>
+            </div>
+          </EmptyState>
+        ) : noCovers ? (
+          <EmptyState title="Mancano i coperti">
+            <p>Quando sai quante persone mangiano, Brigata calcola la spesa.</p>
+            <div className="pw-actions">
+              <Link className="btn btn-primary" to={`/s/${sid}/pianifica?data=${draft.from}`}>
+                Scrivi i coperti
               </Link>
               <Button onClick={onChangePeriod}>Cambia giorni</Button>
             </div>
@@ -179,10 +191,10 @@ function Notices({ sid, list }: { sid: number; list: ShoppingList }) {
             key: n.ingredient_id,
             name: n.ingredient_name,
             sub: `${humanQuantity(n.to_buy, n.unit)} · ${
-              n.code === "no_product" ? "nessun fornitore" : "unità non convertibile"
+              n.code === "no_product" ? "nessun fornitore" : "manca il peso di un pezzo"
             }`,
             to: `/s/${sid}/ingredienti?id=${n.ingredient_id}`,
-            action: n.code === "no_product" ? "Aggiungi un prodotto" : "Controlla",
+            action: n.code === "no_product" ? "Aggiungi un prodotto" : "Scrivi il peso",
           }))}
         />
       )}

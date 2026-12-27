@@ -32,7 +32,7 @@ export interface Draft extends Period {
   excluded: number[];
   /** «Non lo ordino»: si compra altrove, non in questo giro. */
   outside: number[];
-  /** Scelte esplicite ingrediente → prodotto. `CHOOSE_AGAIN` = da scegliere di nuovo. */
+  /** Scelte esplicite ingrediente → prodotto; un numero negativo è `chooseAgain(fornitore)`. */
   choices: Record<string, number>;
   remember: boolean;
   /** Scelte con cui sono state fatte le bozze (`decisionKey`); `null` = da fare. */
@@ -48,8 +48,8 @@ export interface Draft extends Period {
   notOrdered: NotOrdered[];
 }
 
-/** Nessun prodotto ha questo id: la voce resta da scegliere anche se avrebbe un predefinito. */
-export const CHOOSE_AGAIN = 0;
+/** Fornitore deciso, prodotto no: la voce resta da scegliere anche se avrebbe un predefinito. */
+export const chooseAgain = (supplierId: number) => -supplierId;
 
 // ---------------------------------------------------------------- periodo
 
@@ -201,11 +201,14 @@ export function worthResuming(d: Draft | null, today: string): d is Draft {
 
 export const usable = (item: ShoppingItem) => item.candidates.filter((c) => c.unit_compatible);
 
-/** Il prodotto proposto senza nessuna scelta: il preferito, altrimenti l'unico che si può ordinare. */
+/**
+ * Il prodotto proposto senza nessuna scelta: il preferito, altrimenti l'unico che si può ordinare. Se del
+ * preferito non si sa il peso si propone l'altro prodotto dello **stesso** fornitore, se è uno solo.
+ */
 export function preselected(item: ShoppingItem): ShoppingCandidate | null {
   const pref = item.candidates.find((c) => c.preferred);
-  if (pref) return pref.unit_compatible ? pref : null;
-  const ok = usable(item);
+  if (pref?.unit_compatible) return pref;
+  const ok = usable(item).filter((c) => !pref || c.supplier_id === pref.supplier_id);
   return ok.length === 1 ? ok[0] : null;
 }
 
@@ -225,11 +228,65 @@ export function selectedCandidate(
 /** Perché la voce è da scegliere, in poche parole. */
 export function whyUnresolved(item: ShoppingItem, choices: Record<string, number>): string {
   const wanted = choices[String(item.ingredient_id)];
-  if (wanted === CHOOSE_AGAIN) return "Più confezioni dallo stesso fornitore: scegli quale.";
+  if (wanted <= 0) {
+    const s = item.candidates.find((c) => chooseAgain(c.supplier_id) === wanted);
+    return `${s?.supplier_name ?? "Questo fornitore"} ha più prodotti: scegli quale.`;
+  }
   if (wanted !== undefined) return "Il prodotto scelto prima non si può più ordinare.";
-  if (item.candidates.some((c) => c.preferred))
-    return "Il prodotto preferito ha un'unità non convertibile.";
-  return "Nessun fornitore preferito.";
+  const pref = item.candidates.find((c) => c.preferred);
+  if (!pref) return "Nessun prodotto preferito: scegli tu.";
+  return `Il preferito, da ${pref.supplier_name}, è ${unusableReason(pref)}. Scegline un altro.`;
+}
+
+/** Perché un prodotto non si può ordinare per questa voce («venduto a pezzi, manca il peso»). */
+export const unusableReason = (c: ShoppingCandidate) =>
+  c.pack_unit === "pz"
+    ? "venduto a pezzi e manca il peso"
+    : `venduto in un'altra unità (${c.pack_unit})`;
+
+const byPrice = (a: ShoppingCandidate, b: ShoppingCandidate) =>
+  Number(b.preferred) - Number(a.preferred) ||
+  Number(a.comparable_price ?? Infinity) - Number(b.comparable_price ?? Infinity) ||
+  0;
+
+/** Fino a tanti prodotti si vedono tutti; oltre, uno per fornitore e gli altri a richiesta. */
+const SHORT_LIST = 4;
+
+/**
+ * Prodotti da mostrare per una voce: `main` subito, `more` dietro «Altri prodotti». Con dodici tipi di arance
+ * dello stesso fornitore conta prima da chi si compra. L'ordine non dipende dalla scelta: nulla si sposta.
+ */
+export function offers(
+  item: ShoppingItem,
+  choices: Record<string, number>,
+): { main: ShoppingCandidate[]; more: ShoppingCandidate[] } {
+  const ok = usable(item).sort(byPrice);
+  const off = item.candidates.filter((c) => !c.unit_compatible);
+  const wanted = choices[String(item.ingredient_id)];
+  let main: ShoppingCandidate[];
+  if (wanted < 0) main = ok.filter((c) => chooseAgain(c.supplier_id) === wanted);
+  else if (ok.length <= SHORT_LIST || new Set(ok.map((c) => c.supplier_id)).size === 1) main = ok;
+  else
+    main = ok.filter(
+      (c, n) =>
+        c.product_id === wanted || ok.findIndex((x) => x.supplier_id === c.supplier_id) === n,
+    );
+  return { main, more: [...ok.filter((c) => !main.includes(c)), ...off] };
+}
+
+/**
+ * Prodotto più conveniente di quello in uso, da proporre con un tocco: solo se costa meno al chilo **e** per la
+ * quantità da comprare (una confezione enorme può costare meno al chilo e di più alla cassa).
+ */
+export function cheaper(
+  item: ShoppingItem,
+  selected: ShoppingCandidate | null,
+): ShoppingCandidate | null {
+  const lowest = lowestPrice(item);
+  if (!lowest || !selected || lowest.product_id === selected.product_id) return null;
+  const c = usable(item).find((x) => x.product_id === lowest.product_id) ?? null;
+  const both = c && c.estimated_cost !== null && selected.estimated_cost !== null;
+  return both && Number(c.estimated_cost) >= Number(selected.estimated_cost) ? null : c;
 }
 
 export const isSkipped = (d: Draft, ingredientId: number) =>
@@ -320,7 +377,7 @@ export function chooseSupplier(
     const current = selectedCandidate(item, d.choices);
     const keep = mine.find((c) => c.product_id === current?.product_id);
     const best = keep ?? mine.find((c) => c.preferred) ?? (mine.length === 1 ? mine[0] : null);
-    choices[String(item.ingredient_id)] = best ? best.product_id : CHOOSE_AGAIN;
+    choices[String(item.ingredient_id)] = best ? best.product_id : chooseAgain(supplierId);
   }
   return choices;
 }
@@ -382,7 +439,7 @@ export function notOrderedItems(list: ShoppingList, d: Draft): NotOrdered[] {
   return [
     ...list.not_orderable.map((n) => ({
       name: n.ingredient_name,
-      reason: n.code === "no_product" ? "nessun fornitore" : "unità non convertibile",
+      reason: n.code === "no_product" ? "nessun fornitore" : "manca il peso di un pezzo",
     })),
     ...list.items
       .filter((i) => d.outside.includes(i.ingredient_id))

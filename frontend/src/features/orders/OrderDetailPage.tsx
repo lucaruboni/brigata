@@ -27,6 +27,7 @@ import { useStructure } from "../../hooks/auth";
 import { keys, useProducts } from "../../hooks/queries";
 import { useDirtyFlag, useSave } from "../../hooks/save";
 import { formatDateShort, formatDateTime } from "../../lib/dates";
+import { packText } from "../../lib/packs";
 import { decimalToInput, formatMoney, formatNumber, parseDecimal } from "../../lib/decimal";
 import { useIdempotentAction } from "../../lib/idempotency";
 import { PRICE_BASIS_LABEL } from "../../lib/labels";
@@ -528,9 +529,7 @@ function LineRow({
     }
   };
   const error = qty.error ?? removeError;
-  const unit = `${l.purchase_unit_label || "confezione"}${
-    l.pack_size ? ` da ${formatNumber(l.pack_size)} ${l.pack_unit}` : ""
-  }`;
+  const unit = packText(l);
   return (
     <tr role="row" className={zero && editable ? "is-zero" : undefined}>
       <td role="cell" data-label="Articolo" className="line-name">

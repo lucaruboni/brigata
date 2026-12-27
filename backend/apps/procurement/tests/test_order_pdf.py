@@ -3,11 +3,13 @@ import contextlib
 import re
 import zlib
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
 from apps.core.tests import factories as f
-from apps.procurement.models import OrderStatus
+from apps.procurement.exports import line_quantity
+from apps.procurement.models import OrderLine, OrderStatus
 
 pytestmark = pytest.mark.django_db
 
@@ -140,3 +142,22 @@ def test_pdf_accepts_explicit_pdf_accept_header(world):
     # Gli errori restano leggibili come JSON anche se il client chiede il PDF.
     missing = world.c_chef.get(url(world, "orders/pdf/?date_from=2030-01-01"), HTTP_ACCEPT="application/pdf")
     assert missing.status_code in (404, 406)
+
+
+@pytest.mark.parametrize(
+    ("label", "size", "unit", "expected"),
+    [
+        ("kg", "1", "kg", ("13 kg", "")),
+        ("Kg", "1.0000", "kg", ("13 kg", "")),
+        ("litro", "1", "l", ("13 l", "")),
+        ("cassa", "5", "kg", ("13 × cassa", "da 5 kg")),
+        ("bustina da 70 g", "70", "g", ("13 × bustina da 70 g", "")),
+        ("latta 2,5kg", "2.5", "kg", ("13 × latta 2,5kg", "")),
+        ("cartone 12,5 kg", "2.5", "kg", ("13 × cartone 12,5 kg", "da 2,5 kg")),
+        ("vaschetta", "1", "pz", ("13 × vaschetta", "")),
+        ("", "1", "kg", ("13", "da 1 kg")),
+    ],
+)
+def test_quantita_senza_ripetizioni(label, size, unit, expected):
+    line = OrderLine(packs=Decimal(13), purchase_unit_label=label, pack_size=Decimal(size), pack_unit=unit)
+    assert line_quantity(line) == expected

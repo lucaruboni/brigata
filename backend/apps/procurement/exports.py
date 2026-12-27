@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -107,17 +108,28 @@ def order_text(order: Order) -> str:
     return "\n".join(out)
 
 
+# etichette di ciò che si compra sfuso, a peso o a volume
+_LOOSE = {"kg": ("kg", "chilo"), "l": ("l", "lt", "litro")}
+
+
 def line_quantity(line: Any) -> tuple[str, str]:
     """('3 × cassa', 'da 5 kg'): stessa quantità nel PDF e nel messaggio.
 
-    L'etichetta dell'unità d'acquisto è scritta dall'utente: niente plurali indovinati, si usa "×".
+    L'etichetta dell'unità d'acquisto è scritta dall'utente: niente plurali indovinati, si usa "×". Ciò che si
+    compra sfuso è «13 kg» (non «13 × kg da 1 kg») e una misura già scritta nell'etichetta non si ripete.
+    Stessa regola in `frontend/src/lib/packs.ts`.
     """
     label = (line.purchase_unit_label or "").strip()
+    unit = line.pack_unit or ""
+    if line.pack_size == 1 and label.casefold() in _LOOSE.get(unit, ()):
+        return f"{format_qty(line.packs)} {unit}", ""
     main = f"{format_qty(line.packs)} × {label}" if label else format_qty(line.packs)
-    pack = ""
-    if line.pack_size and line.pack_unit and not (line.pack_size == 1 and line.pack_unit == "pz"):
-        pack = f"da {format_qty(line.pack_size)} {line.pack_unit}"
-    return main, pack
+    if not line.pack_size or not unit or (line.pack_size == 1 and unit == "pz"):
+        return main, ""
+    size = format_qty(line.pack_size)
+    if re.search(rf"(?<![\d.,]){re.escape(size)}\s*{re.escape(unit)}\b", label, re.IGNORECASE):
+        return main, ""
+    return main, f"da {size} {unit}"
 
 
 def _one_line(value: str) -> str:

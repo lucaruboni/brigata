@@ -216,12 +216,21 @@ describe("Percorso «Prepara gli ordini»", () => {
     expect(document.activeElement).toHaveAttribute("id", "pw-voce-102");
     expect(screen.queryByText("Burro")).not.toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: /Molino Prova/ }));
-    const panna = screen.getByRole("radiogroup", { name: "Da chi compro Panna" });
-    expect(within(panna).getByText("Preselezionato")).toBeInTheDocument();
-    expect(within(panna).getByText("Più basso al litro")).toBeInTheDocument();
-    expect(within(panna).getByRole("radio", { name: /Latteria Esempio/ })).toBeChecked();
-    await user.click(within(panna).getByRole("radio", { name: /Caseificio Prova/ }));
-    expect(within(panna).queryByText("Preselezionato")).not.toBeInTheDocument();
+    // decisa la farina, la riga resta aperta sotto il dito
+    expect(screen.getByRole("radio", { name: /Molino Prova/ })).toBeChecked();
+    // la panna è chiusa: dice il fornitore e il prezzo più basso, da prendere con un tocco
+    expect(screen.queryByRole("radiogroup", { name: "Da chi compro Panna" })).toBeNull();
+    const panna = screen.getByRole("button", { name: /^Panna ?Latteria Esempio/ });
+    expect(screen.getByText(/Meno caro:/)).toHaveTextContent("Panna Caseificio");
+    await user.click(screen.getByRole("button", { name: "Prendi Panna da Caseificio Prova" }));
+    expect(panna).toHaveTextContent("Caseificio Prova");
+    expect(screen.queryByText(/Meno caro:/)).not.toBeInTheDocument();
+    // aperta, mostra tutti i prodotti con le etichette
+    await user.click(panna);
+    const group = screen.getByRole("radiogroup", { name: "Da chi compro Panna" });
+    expect(within(group).getByText("Preferito")).toBeInTheDocument();
+    expect(within(group).getByText("Più basso al litro")).toBeInTheDocument();
+    expect(within(group).getByRole("radio", { name: /Caseificio Prova/ })).toBeChecked();
     await user.click(screen.getByRole("checkbox", { name: /Ricorda queste scelte/ }));
     await user.click(screen.getByRole("button", { name: "Avanti" }));
 
@@ -355,8 +364,8 @@ describe("Percorso «Prepara gli ordini»", () => {
     await user.click(await screen.findByRole("button", { name: "Avanti" }));
     await screen.findByRole("button", { name: "Riprova" });
     await user.click(screen.getByRole("button", { name: "Indietro" }));
-    const panna = await screen.findByRole("radiogroup", { name: "Da chi compro Panna" });
-    await user.click(within(panna).getByRole("radio", { name: /Latteria/ }));
+    await user.click(await screen.findByRole("button", { name: /^Panna/ }));
+    await user.click(screen.getByRole("radio", { name: /Panna Latteria/ }));
     await user.click(screen.getByRole("button", { name: "Avanti" }));
     await screen.findByRole("region", { name: "Molino Prova" });
     expect(keys).toHaveLength(4);
@@ -440,6 +449,25 @@ describe("Percorso «Prepara gli ordini»", () => {
     expect(screen.getByText("Passo 2 di 2")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Copia la lista" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Non serve/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Avanti" })).not.toBeInTheDocument();
+  });
+
+  it("senza coperti dice cosa manca, non che non c'è niente da comprare", async () => {
+    server.shopping = list({
+      items: [],
+      coverage: {
+        services: 2,
+        without_covers: 2,
+        without_dishes: 0,
+        recipes_without_ingredients: [],
+      },
+    });
+    renderWizard({ path: `/s/1/ordini/prepara?dal=${TODAY}&al=${TODAY}` });
+    expect(await screen.findByText("Mancano i coperti")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Scrivi i coperti" })).toHaveAttribute(
+      "href",
+      `/s/1/pianifica?data=${TODAY}`,
+    );
     expect(screen.queryByRole("button", { name: "Avanti" })).not.toBeInTheDocument();
   });
 

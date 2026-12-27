@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { candidate, item, list, order, orderLine } from "./fixtures";
 import {
-  CHOOSE_AGAIN,
   activeItems,
   buildPayload,
   changedDefaults,
+  cheaper,
+  chooseAgain,
   chooseSupplier,
   clearDraft,
   commonSuppliers,
@@ -19,6 +20,7 @@ import {
   matchesScreen,
   nextPending,
   notOrderedItems,
+  offers,
   periodError,
   periodLabel,
   quickRanges,
@@ -98,7 +100,15 @@ describe("scelte di prodotto", () => {
     const broken = item();
     broken.candidates[0].unit_compatible = false;
     expect(selectedCandidate(broken, {})).toBeNull();
-    expect(whyUnresolved(broken, {})).toMatch(/preferito/);
+    broken.candidates[0].pack_unit = "pz";
+    expect(whyUnresolved(broken, {})).toBe(
+      "Il preferito, da Latteria Esempio, è venduto a pezzi e manca il peso. Scegline un altro.",
+    );
+    // stesso fornitore, un solo altro prodotto a peso: non c'è niente da chiedere
+    broken.candidates.push(candidate({ product_id: 7, display_name: "Panna sfusa" }));
+    expect(selectedCandidate(broken, {})?.product_id).toBe(7);
+    broken.candidates.push(candidate({ product_id: 8 }));
+    expect(selectedCandidate(broken, {})).toBeNull();
   });
   it("esclusioni e «Non lo ordino» tolgono la voce dal lavoro del passo 3", () => {
     const d = { ...fresh(), excluded: [102], outside: [101] };
@@ -164,9 +174,51 @@ describe("«Tutti da…»", () => {
     });
     // più confezioni e nessuna scelta: mai la prima in ordine alfabetico
     const choices = chooseSupplier([burro], fresh(), 20);
-    expect(choices).toEqual({ "100": CHOOSE_AGAIN });
+    expect(choices).toEqual({ "100": chooseAgain(20) });
     expect(selectedCandidate(burro, choices)).toBeNull();
-    expect(whyUnresolved(burro, choices)).toMatch(/Più confezioni/);
+    expect(whyUnresolved(burro, choices)).toMatch(/ha più prodotti/);
+    // si vedono i suoi, gli altri restano a richiesta
+    expect(offers(burro, choices).main.map((c) => c.product_id)).toEqual([5, 6]);
+    expect(offers(burro, choices).more.map((c) => c.product_id)).toEqual([1]);
+  });
+});
+
+describe("prodotti mostrati per una voce", () => {
+  const many = () =>
+    item({
+      candidates: [
+        candidate({ product_id: 1, preferred: true, comparable_price: "9" }),
+        candidate({ product_id: 2, supplier_id: 20, comparable_price: "5" }),
+        candidate({ product_id: 3, supplier_id: 20, comparable_price: "4" }),
+        candidate({ product_id: 4, supplier_id: 20, comparable_price: null }),
+        candidate({ product_id: 5, supplier_id: 30, comparable_price: "6" }),
+        candidate({ product_id: 6, supplier_id: 30, unit_compatible: false }),
+      ],
+    });
+  const ids = (choices = {}) => {
+    const { main, more } = offers(many(), choices);
+    return [main, more].map((x) => x.map((c) => c.product_id));
+  };
+  it("uno per fornitore, il meno caro; gli altri a richiesta e la scelta fatta resta in vista", () => {
+    expect(ids()).toEqual([
+      [1, 3, 5],
+      [2, 4, 6],
+    ]);
+    expect(ids({ "100": 4 })[0]).toEqual([1, 3, 5, 4]);
+  });
+  it("pochi prodotti: tutti, sempre nello stesso ordine", () => {
+    expect(offers(item(), {}).main.map((c) => c.product_id)).toEqual([1, 2]);
+    expect(offers(item(), { "100": 2 }).main.map((c) => c.product_id)).toEqual([1, 2]);
+  });
+  it("«Meno caro» solo se conviene anche per la quantità da comprare", () => {
+    const i = item();
+    const now = selectedCandidate(i, {});
+    expect(cheaper(i, now)?.product_id).toBe(2);
+    expect(cheaper(i, i.candidates[1])).toBeNull(); // è già lui
+    i.candidates[1].estimated_cost = "40.00"; // confezione enorme: meno al litro, di più alla cassa
+    expect(cheaper(i, now)).toBeNull();
+    i.candidates[0].estimated_cost = null; // prezzo di oggi sconosciuto: si propone, dicendolo
+    expect(cheaper(i, now)?.product_id).toBe(2);
   });
 });
 

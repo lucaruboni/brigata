@@ -21,6 +21,7 @@ import { errorMessage } from "../../api/client";
 import { WEEKDAYS_SHORT } from "../../lib/dates";
 import { formatMoney, formatNumber } from "../../lib/decimal";
 import { PRICE_BASIS_LABEL } from "../../lib/labels";
+import { packText } from "../../lib/packs";
 import { plural } from "../../lib/plural";
 import { CsvImport } from "../shared/CsvImport";
 import { ProductForm } from "../shared/ProductForm";
@@ -318,7 +319,7 @@ function SupplierDetail({
                         {p.ingredient_name ?? <Badge tone="warn">non collegato</Badge>}
                       </td>
                       <td role="cell" className="sp-pack">
-                        {p.purchase_unit_label} da {formatNumber(p.pack_size)} {p.pack_unit}
+                        {packText(p)}
                         {p.usable_pack_size
                           ? ` (utilizzabile ${formatNumber(p.usable_pack_size)})`
                           : ""}

@@ -375,7 +375,7 @@ function Steps({
     else if (error) content = <ErrorBox error={new Error(error)} onRetry={() => goTo(1)} />;
     else if (!list) content = <Spinner label="Calcolo cosa comprare…" />;
     else if (step === 2) {
-      lead += ` · ${plural(list.items.length, "voce", "voci")}`;
+      if (list.items.length > 0) lead += ` · ${plural(list.items.length, "voce", "voci")}`;
       const gone = list.items.filter((i) => draft.excluded.includes(i.ingredient_id)).length;
       if (gone > 0) note = `${active} da comprare, ${gone} ${gone === 1 ? "tolta" : "tolte"}.`;
       if (readOnly) note = "Per preparare gli ordini serve un ruolo che può modificare.";
