@@ -87,3 +87,10 @@ cancellare build e worktree finiti.
   ed esclusioni «per questo giro» (`choices`, `exclude`, `remember_choices` su `generate-orders/`; anteprima senza
   scrittura in `POST plan/preview/`). Nessuna scelta automatica del «più conveniente»: decide lo chef. Le quantità delle
   bozze si ritoccano nel dettaglio ordine, dopo la creazione (non nel riepilogo del wizard).
+- «Pianifica il servizio» (`/s/:sid/pianifica/servizio`, `features/plan/ServiceWizardPage.tsx` + `servizio/`): due passi
+  (`?passo=2`): «Coperti e piatti» e «Menu da stampare». Un servizio esistente salva i coperti da solo (`useQtySaver`,
+  `row_version` dall'ultima risposta); uno da creare nasce solo andando avanti, con i coperti scritti; il percorso non
+  invia mai `planning_mode`. Un servizio senza piatti si riempie da ciclo o copia (contratto: `apply`/`duplicate`). Il
+  PDF e la stampa del menu seguono una regola sola, decisa dal server (`layout` di ogni giorno in `plan/menu/`: tutto
+  il giorno su una pagina con corpo ≥ 11 pt, altrimenti una pagina per servizio); il CSS di stampa
+  (`styles/wizard-servizio.css`) ne riprende le misure e l'E2E «stampa» conta le pagine con 21 piatti e una nota di 4 righe.

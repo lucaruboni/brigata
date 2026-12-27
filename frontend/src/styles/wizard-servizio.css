@@ -508,10 +508,19 @@
   margin: 15mm;
 }
 @media print {
+  .app-main:has(.menu-sheets),
   .menu-page,
   .sv {
     padding: 0 !important;
     max-width: none !important;
+  }
+  .sv .wzs-body {
+    margin: 0 !important;
+  }
+  /* la pagina del periodo (senza guscio) non carica wizard.css: «no-print» va nascosto anche da qui */
+  .menu-page .no-print,
+  .menu-page .pdf-actions {
+    display: none !important;
   }
   .sv-menu > :not(.menu-sheets) {
     display: none !important;

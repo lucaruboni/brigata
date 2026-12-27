@@ -212,3 +212,76 @@ test("senza ciclo: sei portate vuote, un piatto aggiunto crea il servizio con i 
   await page.getByRole("button", { name: "Vedi il menu" }).click();
   await expect(page.getByRole("article").getByText("Dolce di prova")).toBeVisible();
 });
+
+test("stampa: con 21 piatti e una nota di 4 righe un servizio sta su una pagina, due servizi su due", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const api = new Api(page);
+  const { sid } = await api.registerAndCreateStructure("Hotel Wizard Stampa");
+  const base = `/api/s/${sid}`;
+  const ing = await api.post(`${base}/ingredients/`, { name: "Ingrediente di prova" });
+  const cycle = await api.post(`${base}/cycles/`, {
+    name: "Ciclo di prova",
+    kind: "giornaliero",
+    length_days: 1,
+    start_date: isoDate(0),
+  });
+  const course: [string, number][] = [
+    ["antipasto", 3],
+    ["primo", 4],
+    ["secondo", 5],
+    ["contorno", 4],
+    ["dessert", 5],
+  ];
+  for (const [c, n] of course) {
+    for (let i = 1; i <= n; i++) {
+      const r = await api.post(`${base}/recipes/`, {
+        name: `${c} numero ${i} con un nome lungo di prova`,
+        category: c,
+        reference_portions: "1",
+        lines: [{ ingredient: ing.id, quantity: "100", unit: "g", basis: "netto", sort: 0 }],
+      });
+      for (const service_type of ["pranzo", "cena"])
+        await api.post(`${base}/cycles/${cycle.id}/dishes/`, {
+          day_index: 1,
+          service_type,
+          course: c,
+          recipe: r.id,
+          serving: "tutti",
+        });
+    }
+  }
+  const settings = await api.get(`${base}/settings/`);
+  await api.patch(`${base}/settings/`, {
+    menu_title: "Menu",
+    menu_footer:
+      "Gentile ospite, per allergie o intolleranze rivolgersi al personale di sala prima di ordinare.\nCoperto incluso\nV = vegetariano\nPrezzi in euro",
+    row_version: settings.row_version,
+  });
+  const both = isoDate(3);
+  const one = isoDate(4);
+  for (const d of [both, one])
+    await api.post(`${base}/cycles/${cycle.id}/apply/`, {
+      date_from: d,
+      date_to: d,
+      overwrite: "skip",
+    });
+  // un solo servizio: tolgo il pranzo del secondo giorno
+  const day = await dayServices(api, base, one);
+  const lunch = day.find((s: { service_type: string }) => s.service_type === "pranzo");
+  const cookie = (await page.context().cookies()).find((c) => c.name === "csrftoken");
+  const del = await page.request.delete(`${base}/services/${lunch.id}/`, {
+    headers: { "X-CSRFToken": cookie?.value ?? "" },
+  });
+  expect(del.ok()).toBeTruthy();
+
+  const pages = async (date: string) => {
+    await page.goto(`/s/${sid}/pianifica/servizio?data=${date}&servizio=cena&passo=2`);
+    await expect(page.getByRole("article")).toBeVisible();
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![a-z])/g) ?? []).length;
+  };
+  expect(await pages(one)).toBe(1);
+  expect(await pages(both)).toBe(2);
+});
