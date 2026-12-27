@@ -41,10 +41,15 @@ Puoi fermarti quando vuoi: quello che hai salvato resta, e riparti dal punto in 
 
 - **Menu ciclico**: crei un ciclo (1 giorno, settimana, 8 o 15 giorni, personalizzato) e lo applichi a un
   periodo. L'app mette per ogni data i piatti giusti, anche attraverso mesi e anni.
-- **Ciclo guidato**: da «Menu ciclici» → «Nuovo ciclo guidato» imposti durata, schema delle portate (quanti piatti a
-  scelta) e piatti fissi, poi compili giorno per giorno scrivendo i nomi (Invio passa alla casella dopo, «Copia dal
-  giorno precedente» velocizza). Le alternative di una portata senza percentuale ricevono quote uguali (es. 34/33/33),
-  da correggere nel dettaglio del ciclo. La bozza resta salvata. Su un ciclo esistente «Compila velocemente» fa lo stesso.
+- **Ciclo guidato**: da «Menu ciclici» → «Nuovo ciclo guidato», in 4 passi. 1) nome, durata, giorno 1 e servizi;
+  2) portate: quanti piatti a scelta ci sono di solito in un servizio (con «−» e «+») e, se servono, i piatti uguali
+  tutti i giorni (per esempio le insalate del buffet); 3) giorni: un giorno per volta, scrivi i nomi (Invio passa alla
+  casella dopo; «Copia da…» riempie le caselle vuote da un altro giorno; puoi anche incollare un menu già scritto, una
+  riga per piatto); 4) controllo. Il ciclo si salva a ogni cambio di giorno e diventa attivo solo con «Fine»: se ti
+  fermi a metà lo ritrovi in «Menu ciclici» come «da finire». Un nome che non è nel ricettario resta «nuovo» e alla
+  fine si crea la ricetta con il solo nome (gli ingredienti li scrivi poi, in «Ricette»: finché mancano la lista della
+  spesa non li conta). Le alternative di una portata senza percentuale ricevono quote uguali (es. 34/33/33), da
+  correggere nel dettaglio del ciclo. Su un ciclo esistente «Compila velocemente» usa la stessa pagina dei giorni.
 - **Eccezioni**: se un giorno vuoi qualcosa di diverso, modificalo: diventa un'eccezione e il ciclo resta com'è.
 - Cambiare il ciclo **dopo** non modifica i giorni già creati. Per rigenerarli devi dirlo tu.
 - **Pianifica il servizio** (percorso guidato): in un giorno vuoto tocca «Pianifica il servizio». Scegli data e coperti,

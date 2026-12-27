@@ -75,10 +75,20 @@ cancellare build e worktree finiti.
 - Buffet: i piatti `serving=buffet` (o ogni piatto in `solo_buffet`) sono sempre stimati; le opzioni extra (minimo in
   esposizione, grammi a testa, avanzi/quota proposta, banchi e teglie) sono interruttori per struttura, spenti di default;
   la quota proposta dagli avanzi è solo un suggerimento, mai applicata da sola (`calcolo-fabbisogni.md` §1-bis).
-- Cicli: il wizard «Nuovo ciclo guidato» (`features/cycles/wizardModel.ts` = logica pura, testata a parte) crea il ciclo,
-  poi i piatti con `POST cycles/{id}/dishes/bulk/` (con `replace`, così «Riprova» non duplica) e infine le partecipazioni
-  con `PUT cycles/{id}/courses/`. La bozza sta in `localStorage` (`brigata:wizard-ciclo:<sid>`); i piatti fissi si
-  espandono in ogni giorno al momento del salvataggio, non sono un concetto del backend.
+- Cicli: il percorso «Nuovo ciclo guidato» ha 4 passi (Nome e durata, Portate, Giorni, Controllo; `?passo=` con
+  `useWizardStep`, `?giorno=`). Il ciclo si **crea alla fine di «Portate» con `active: false`** (insieme ai piatti uguali
+  tutti i giorni, con `replace`) e diventa attivo con «Fine»; un ciclo a metà resta nell'elenco come «da finire»
+  (`/cicli/nuovo?ciclo=<id>&passo=3`). La pagina dei giorni (`CycleDaysFlow`, logica pura in `daysModel.ts`, ricerca in
+  `dishSearch.ts`, ricette nuove in `newRecipes.ts`) è la stessa di «Compila velocemente»: salva sul server a ogni cambio
+  di giorno (`bulk` per coppie giorno/servizio intere, a blocchi) e tiene ciò che non è ancora sul server in
+  `localStorage` (`brigata:compila-ciclo:<sid>:<ciclo>`; la bozza dei primi due passi in `brigata:wizard-ciclo:<sid>`).
+  Regola del confronto: ogni giorno modificato qui ricorda la **base** da cui è partito; un aggiornamento in sottofondo
+  non fa mai sembrare modificato un giorno non toccato e, se il server cambia sotto un giorno modificato qui, si chiede
+  quale versione tenere (mai si cancella il lavoro di un altro); anche il salvataggio rilegge il ciclo prima di scrivere, perché
+  l'aggiornamento in sottofondo può essere vecchio di minuti. I piatti «nuovi» (nomi non in ricettario) si creano
+  alla fine, una volta per nome, con il solo nome (il server accetta ricette senza ingredienti); i numeri delle portate
+  non sono un concetto del backend (si deducono dal ciclo o restano sul telefono). Le quote in parti uguali messe dal
+  percorso si ricalcolano quando cambia il numero di piatti di una portata; quelle scelte dallo chef non si toccano.
 - Menu del giorno stampato per gli ospiti: solo nomi dei piatti, `Recipe.menu_marks` scritti dallo chef e testi della
   struttura (`menu_title`, `menu_alternatives_title`, `menu_footer`). Mai prezzi, quantità, ospiti né allergeni/diete
   calcolati dall'app. Massimo 31 giorni per richiesta; PDF con ambito di throttling `heavy`.

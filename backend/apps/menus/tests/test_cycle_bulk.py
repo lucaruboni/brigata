@@ -105,6 +105,8 @@ def test_bulk_limit_2000(world):
     recipe = f.make_recipe(world.a, "Pasta fittizia", [], category="primo")
     r = world.c_chef.post(bulk_url(world, cycle), {"dishes": [row(recipe)] * 2001}, format="json")
     assert r.status_code == 400
+    # menu-8: il messaggio è in italiano e dice cosa fare (il percorso guidato invia a blocchi di giorni interi)
+    assert "Troppi piatti in una sola richiesta (massimo 2000)" in str(r.data["dishes"][0])
     r = world.c_chef.post(bulk_url(world, cycle), {"dishes": [row(recipe)] * 2000}, format="json")
     assert r.status_code == 201 and r.data["created"] == 2000
 
