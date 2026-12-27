@@ -34,6 +34,7 @@ case "${1:-web}" in
     exec gunicorn brigata.wsgi:application \
       --bind "0.0.0.0:${PORT:-8000}" \
       --workers "${GUNICORN_WORKERS:-3}" \
+      --threads "${GUNICORN_THREADS:-4}" \
       --timeout 60 \
       --access-logfile - \
       --forwarded-allow-ips="${FORWARDED_ALLOW_IPS:-127.0.0.1}"
