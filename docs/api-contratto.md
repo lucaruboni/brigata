@@ -317,6 +317,18 @@ le righe dirette), `path` (`"Crostata → Pasta frolla → Burro"` o `null`) e `
   quei giorni/servizi (rende il «riprova» idempotente). Stesse regole del CRUD singolo (ricetta della stessa struttura,
   `day_index` ≤ `length_days`, scrittura per admin/chef: 403 all'operatore, 404 ai non membri). Risposta `201`
   `{created, deleted}`; riga non valida: `400 {detail, index (da 0), errors: {campo: [messaggi]}}` e nulla viene salvato.
+  Oltre il limite: `400 {dishes: ["Troppi piatti in una sola richiesta (massimo 2000): inviali in più richieste, a giorni e
+  servizi interi."]}`. Il frontend divide da sé in blocchi di **giorni/servizi interi** (max 1500 piatti), ognuno con il
+  proprio `replace`, così un «riprova» non duplica e un ciclo di 90 giorni × 3 servizi si salva comunque.
+- **Creazione a due tempi (percorso «Nuovo ciclo guidato»)**: `POST cycles/` con `active: false` (il ciclo non compare tra
+  quelli da scegliere nel percorso del servizio), poi i giorni con `dishes/bulk/` a ogni cambio di giorno, infine
+  `PATCH cycles/{id}/` `{active: true, row_version}` con «Fine» (409 se nel frattempo è cambiato: il client rilegge e
+  riprova una volta). Un ciclo non attivo e non finito resta nell'elenco con l'indicazione «da finire» e si riapre da
+  `/s/{sid}/cicli/nuovo?ciclo={id}&passo=3`. Nessuna modifica all'API: `active` e `row_version` esistevano già.
+- Le **ricette nuove** scritte nei giorni («piatto nuovo») si creano solo alla fine con `POST recipes/` con il solo nome e
+  la portata (`lines: []`, `reference_portions: "1"`): il server le accetta senza ingredienti. Prima si rilegge il
+  ricettario e si cerca un nome uguale (senza badare a maiuscole e accenti) per non creare doppioni. Finché non hanno
+  ingredienti la lista della spesa non le conta (il client lo dice nel passo «Controllo»).
 - `GET cycles/{id}/day-for/?date=2027-01-01` → `{day_index}`.
 - `POST cycles/{id}/apply/` `{date_from, date_to, service_types?: [...], overwrite: "skip"|"replace_unmodified"}`:
   crea `Service` + `ServiceDish` (versione corrente della ricetta) + `ServiceCourse` per ogni data.
