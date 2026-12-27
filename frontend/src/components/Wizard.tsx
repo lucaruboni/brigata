@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { useHeaderTitle } from "../hooks/header";
@@ -88,6 +95,7 @@ export function WizardShell({
   lead,
   exitTo,
   exitLabel,
+  onExit,
   back,
   primary,
   note,
@@ -104,6 +112,8 @@ export function WizardShell({
   lead?: ReactNode;
   exitTo: string;
   exitLabel: string;
+  /** Chiamata al tocco su «‹ Uscita» (es. per completare un salvataggio in coda prima di lasciare la pagina). */
+  onExit?: (e: MouseEvent<HTMLAnchorElement>) => void;
   back?: WizardAction;
   primary?: WizardAction;
   /** Una riga sopra i pulsanti: conteggio o cosa manca. */
@@ -147,9 +157,9 @@ export function WizardShell({
 
   return (
     <div className={`page wzs ${wide ? "wzs-wide" : ""} ${className}`} ref={root}>
-      <header className="wzs-head no-print">
+      <div className="wzs-sticky no-print">
         <div className="wzs-top">
-          <Link to={exitTo} className="back-link">
+          <Link to={exitTo} className="back-link" onClick={onExit}>
             <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
             {exitLabel}
           </Link>
@@ -166,6 +176,8 @@ export function WizardShell({
             ))}
           </div>
         )}
+      </div>
+      <header className="wzs-head no-print">
         <h1 className="wzs-title" ref={heading} tabIndex={-1}>
           {title}
         </h1>

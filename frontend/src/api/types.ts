@@ -816,6 +816,8 @@ export interface MenuService {
 export interface MenuDay {
   date: string;
   date_long: string;
+  /** Impaginazione calcolata dal server (la stessa del PDF): tutto il giorno su una pagina o una pagina per servizio. */
+  layout?: { split: "day" | "service"; font_pt: number };
   services: MenuService[];
 }
 export interface DailyMenu {
@@ -825,5 +827,7 @@ export interface DailyMenu {
   footer: string;
   date_from: string;
   date_to: string;
+  /** Caratteri che il PDF non stampa come scritti (emoji, lettere fuori dal font): il browser li stampa comunque. */
+  unsupported_chars?: string[];
   days: MenuDay[];
 }

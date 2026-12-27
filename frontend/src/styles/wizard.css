@@ -10,6 +10,24 @@
 .wzs-wide {
   max-width: 1200px;
 }
+/* riga di uscita e passi: resta sotto l'intestazione dell'app mentre si scorre */
+.wzs-sticky {
+  position: sticky;
+  top: calc(var(--safe-t) + var(--header-h));
+  z-index: 45;
+  margin-inline: calc(var(--s4) * -1);
+  padding: 0 var(--s4) var(--s2);
+  background: var(--material-thick);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  border-bottom: 1px solid var(--sep);
+}
+@media (min-width: 840px) {
+  .wzs-sticky {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
 .wzs-top {
   display: flex;
   align-items: center;
