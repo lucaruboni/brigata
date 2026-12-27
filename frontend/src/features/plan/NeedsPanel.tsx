@@ -319,8 +319,16 @@ export function NeedsPanel({
             )}
           </div>
           <div className="pl-primary">
+            {canWrite && (
+              <Link
+                className="btn btn-primary btn-lg btn-block"
+                to={`/s/${sid}/ordini/prepara?dal=${from}&al=${to}`}
+              >
+                Prepara gli ordini (guidato)
+              </Link>
+            )}
             <Button
-              variant={inPeriod.length === 0 ? "primary" : "secondary"}
+              variant="secondary"
               size="lg"
               block
               busy={gen.busy}

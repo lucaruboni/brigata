@@ -48,11 +48,11 @@ const previewPlan = {
   ],
 };
 
-function renderWizard(canWrite = true) {
+function renderWizard(canWrite = true, path = "/s/1/ordini/prepara") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/s/1/ordini/prepara"]}>
+      <MemoryRouter initialEntries={[path]}>
         <SaveProvider>
           <ToastProvider>
             <StructureContext.Provider
@@ -197,6 +197,12 @@ describe("Wizard «Prepara gli ordini»", () => {
     expect(await screen.findByRole("heading", { name: "Per quali giorni?" })).toBeInTheDocument();
     expect(loadDraft(1)?.excluded).toEqual([]);
     expect(localStorage.getItem(draftKey(2))).toBeNull(); // per struttura
+  });
+
+  it("parte dal periodo passato da Pianifica (?dal=&al=)", async () => {
+    renderWizard(true, "/s/1/ordini/prepara?dal=2027-01-04&al=2027-01-10");
+    expect(((await screen.findByLabelText(/^Dal/)) as HTMLInputElement).value).toBe("2027-01-04");
+    expect((screen.getByLabelText(/^Al/) as HTMLInputElement).value).toBe("2027-01-10");
   });
 
   it("l'operatore vede solo periodo e lista, senza azioni di modifica", async () => {

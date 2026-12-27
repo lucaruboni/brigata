@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { plan as planApi } from "../../../api/resources";
 import { errorMessage } from "../../../api/client";
@@ -15,7 +15,7 @@ import {
 } from "../../../components/ui";
 import { useStructure } from "../../../hooks/auth";
 import { keys } from "../../../hooks/queries";
-import { formatDateShort, todayISO } from "../../../lib/dates";
+import { formatDateShort, isISODate, todayISO } from "../../../lib/dates";
 import { useIdempotentAction } from "../../../lib/idempotency";
 import { plural } from "../../../lib/plural";
 import { BatchPdfButton } from "../OrderSend";
@@ -44,8 +44,14 @@ export function PrepareOrdersPage() {
   const qc = useQueryClient();
   const today = todayISO();
   const saved = useMemo(() => loadDraft(sid), [sid]);
+  // `?dal=&al=` (da Pianifica → «Da ordinare»): periodo iniziale di una preparazione nuova
+  const [sp] = useSearchParams();
+  const qFrom = sp.get("dal");
+  const qTo = sp.get("al");
+  const urlPeriod =
+    isISODate(qFrom) && isISODate(qTo) && qFrom <= qTo ? { from: qFrom, to: qTo } : null;
   const [draft, setDraft] = useState<Draft>(() =>
-    saved && hasProgress(saved) ? saved : freshDraft(today),
+    saved && hasProgress(saved) ? saved : { ...freshDraft(today), ...(urlPeriod ?? {}) },
   );
   // bozza salvata con dei progressi: prima si chiede «Riprendi» o «Ricomincia»
   const [asking, setAsking] = useState(saved !== null && hasProgress(saved));
@@ -131,7 +137,7 @@ export function PrepareOrdersPage() {
   const restart = () => {
     clearDraft(sid);
     setDone(null);
-    setDraft(freshDraft(today));
+    setDraft({ ...freshDraft(today), ...(urlPeriod ?? {}) });
     setStep("periodo");
     setAsking(false);
   };
