@@ -47,6 +47,8 @@ export interface WizardState {
   participation: Partial<Record<Course, string>>;
   /** Ciclo già creato sul server (non si ricrea mai). */
   createdId: number | null;
+  /** Falso finché i piatti uguali tutti i giorni e la partecipazione del ciclo appena creato non sono sul server. */
+  setupDone?: boolean;
   /** Inizio di un tentativo di creazione senza esito noto (risposta persa): prima di riprovare si cerca il ciclo. */
   creating: string | null;
   /** Nome del ciclo da cui sono stati presi i numeri delle portate. */

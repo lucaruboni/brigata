@@ -570,12 +570,21 @@ function CoursesStep({
   const total = state.services.length;
   const shownServices = services.filter((s) => state.services.includes(s));
 
-  const remember = (id: number) => setState((s) => ({ ...s, createdId: id, creating: null }));
+  // dal momento in cui il ciclo esiste, il percorso lo sa: «setupDone: false» = piatti uguali e partecipazione
+  // ancora da salvare (se non riescono, «Riprova» li salva; «Continua» non li salterebbe in silenzio)
+  const remember = (id: number) =>
+    setState((s) => ({ ...s, createdId: id, creating: null, setupDone: false }));
+  /** Il ciclo appena creato entra subito nell'elenco in memoria: finché non si rilegge, il percorso non lo crede sparito. */
+  const primeCache = (c: MenuCycle) =>
+    qc.setQueryData<MenuCycle[]>(keys.cycles(sid), (old) =>
+      old && !old.some((x) => x.id === c.id) ? [...old, c] : old,
+    );
 
   /** Un ciclo con questo nome, mai riempito, creato poco fa da un tentativo senza esito noto. */
   const findOrphan = async (): Promise<number | null> => {
     const list = await api.list(sid);
     const s = stateRef.current;
+    qc.setQueryData(keys.cycles(sid), list);
     const hit = list.find(
       (c) =>
         !c.active &&
@@ -666,6 +675,7 @@ function CoursesStep({
             // «Riprova» dell'intestazione: se riesce, il percorso lo sa e non ne crea un secondo
             (res: SaveResult<MenuCycle>) => {
               if (res.ok) {
+                primeCache(res.data);
                 remember(res.data.id);
                 setFailure(null);
                 void qc.invalidateQueries({ queryKey: keys.cycles(sid) });
@@ -679,6 +689,7 @@ function CoursesStep({
             return;
           }
           id = r.data.id;
+          primeCache(r.data);
           remember(id);
         }
       }
@@ -722,17 +733,21 @@ function CoursesStep({
       setState((cur) => ({ ...cur, legacyDays: undefined }));
     }
     saveCycleLocal(sid, cid, { schemes: s.schemes, work });
+    setState((cur) => ({ ...cur, setupDone: true }));
     void qc.invalidateQueries({ queryKey: keys.cycles(sid) });
     onCreated(cid);
   };
 
-  const primary = created
-    ? { label: "Continua", onClick: () => finishSetup(cycleId as number, stateRef.current) }
-    : {
-        label: failure ? "Riprova" : "Crea il ciclo e compila",
-        onClick: () => void run(),
-        busy,
-      };
+  // ciclo creato ma piatti uguali o partecipazione non ancora salvati: si riprova, non si salta
+  const pending = created && state.setupDone === false;
+  const primary =
+    created && !pending
+      ? { label: "Continua", onClick: () => finishSetup(cycleId as number, stateRef.current) }
+      : {
+          label: failure ? "Riprova" : pending ? "Salva e continua" : "Crea il ciclo e compila",
+          onClick: () => void run(),
+          busy,
+        };
 
   const list = useMemo(() => {
     const l = state.fixed.map((f) => ({ f, removed: false }));
@@ -779,7 +794,7 @@ function CoursesStep({
               </button>
             )}
           </div>
-          {created ? (
+          {created && !pending ? (
             <p className="muted">
               Quelli già nel ciclo si vedono in ogni giorno e si cambiano dal dettaglio del ciclo.
             </p>

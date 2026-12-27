@@ -105,9 +105,10 @@ describe("Nuovo ciclo guidato (passi 1 e 2)", () => {
     const header = document.querySelector<HTMLButtonElement>(".save-status button");
     expect(header).not.toBeNull();
     await userEvent.click(header as HTMLButtonElement);
-    expect(await screen.findByRole("button", { name: "Continua" })).toBeInTheDocument();
+    // il ciclo c'è, ma i piatti uguali e la partecipazione vanno ancora salvati: non «Continua» (li salterebbe)
+    expect(await screen.findByRole("button", { name: "Salva e continua" })).toBeInTheDocument();
     expect(screen.queryByText(/Non riesco a creare il ciclo/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Continua" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salva e continua" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("passo=3"));
     expect(createdCycles()).toHaveLength(2); // uno fallito, uno riuscito
     expect(server.cycles).toHaveLength(1);
@@ -206,6 +207,33 @@ describe("Nuovo ciclo guidato (passi 1 e 2)", () => {
     // il ciclo e i piatti uguali tutti i giorni ci sono; «Riprova» non crea un altro ciclo
     expect(server.cycles).toHaveLength(1);
     expect(server.cycles[0].dishes.length).toBe(14);
+  });
+
+  it("se i piatti uguali tutti i giorni non si salvano dopo la creazione, «Riprova» li salva: nessun secondo ciclo, nessun piatto perso", async () => {
+    let fail = true;
+    server.hook = (c) =>
+      fail && /dishes\/bulk\/$/.test(c.path) ? json({ detail: "Errore di prova" }, 500) : undefined;
+    open();
+    await toCourses();
+    await userEvent.click(screen.getByRole("button", { name: "+ Aggiungi" }));
+    const sheet = await screen.findByRole("dialog");
+    await userEvent.type(within(sheet).getByLabelText("Piatto"), "insal");
+    await userEvent.click(await within(sheet).findByRole("button", { name: /Insalata di prova/ }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Aggiungi a tutti i giorni" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Crea il ciclo e compila" }));
+    expect(
+      await screen.findByText(/non riesco a salvare i piatti uguali tutti i giorni/),
+    ).toBeInTheDocument();
+    // l'elenco dei piatti resta visibile e il pulsante non è «Continua» (che li salterebbe)
+    expect(screen.getByRole("list", { name: "Piatti uguali tutti i giorni" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continua" })).not.toBeInTheDocument();
+    // la pagina non crede che il ciclo sia sparito solo perché l'elenco in memoria è vecchio
+    await new Promise((r) => setTimeout(r, 50));
+    fail = false;
+    await userEvent.click(screen.getAllByRole("button", { name: "Riprova" }).at(-1) as HTMLElement);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("passo=3"));
+    expect(server.cycles).toHaveLength(1);
+    expect(server.cycles[0].dishes).toHaveLength(14);
   });
 
   it("togliere l'ultimo piatto uguale di una portata toglie anche la sua percentuale (nessun blocco invisibile)", async () => {
