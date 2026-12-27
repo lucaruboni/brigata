@@ -318,6 +318,7 @@ describe("Percorso «Prepara gli ordini»", () => {
   });
 
   it("«Togli» mette a zero e «Rimetti» ridà la quantità di prima", async () => {
+    server.drafts[0].lines.pop();
     await goToReview();
     const field = () => screen.getByLabelText("Confezioni di Panna Caseificio");
     await user.clear(field());
@@ -325,6 +326,10 @@ describe("Percorso «Prepara gli ordini»", () => {
     await user.click(screen.getByRole("button", { name: "Togli: Panna Caseificio" }));
     expect(field()).toHaveValue("0");
     await waitFor(() => expect(server.orders[0].lines[0].packs).toBe("0.000"));
+    // era l'unica riga: il fornitore resta aperto, altrimenti «Rimetti» sparirebbe
+    expect(
+      await within(section("Caseificio Prova")).findByText("Niente da ordinare"),
+    ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Rimetti: Panna Caseificio" }));
     await waitFor(() => expect(server.orders[0].lines[0].packs).toBe("5.000"));
   });

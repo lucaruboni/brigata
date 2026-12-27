@@ -1,51 +1,65 @@
 import { expect, test } from "@playwright/test";
-import { Api, seedFilettoWorld } from "./helpers";
+import { Api, fakeWhatsApp, seedFilettoWorld } from "./helpers";
 
 /**
- * «Invia al fornitore»: il PDF dell'ordine (senza prezzi) viene scaricato dal backend reale e
- * condiviso a mano. Su desktop non c'è la condivisione di file: il PDF viene scaricato.
- * Nessun invio automatico: l'ordine resta «confermato» finché lo chef non lo segna come inviato.
+ * «Conferma e invia»: messaggio WhatsApp già scritto nella chat del fornitore e PDF dell'ordine (senza prezzi)
+ * dal backend reale. Su desktop non c'è la condivisione di file: il PDF viene scaricato.
+ * Nessun invio automatico: l'ordine resta «confermato» finché lo chef non risponde «Sì, inviato».
  */
-test("invio PDF: conferma, scarica il PDF vero e propone (senza imporre) «Inviato»", async ({ page }) => {
+test("invio: numero chiesto una volta, WhatsApp già scritto, PDF vero, «Inviato» solo dopo il sì", async ({
+  page,
+  context,
+}) => {
+  const opened = await fakeWhatsApp(context);
   const api = new Api(page);
   const { sid } = await api.registerAndCreateStructure("Hotel Invio");
   const world = await seedFilettoWorld(api, sid, { days: 5, covers: 40 });
   const gen = await api.post(`/api/s/${sid}/plan/generate-orders/`, { date_from: world.date, date_to: world.date });
   const orderId = gen.orders[0].id as number;
+  const status = async () => (await api.get(`/api/s/${sid}/orders/${orderId}/`)).status as string;
 
   await page.goto(`/s/${sid}/ordini`);
   const card = page.locator(".ord-row", { hasText: world.supplier.name });
   await expect(card).toContainText("Bozza");
-
-  // bozza: prima la conferma, poi la condivisione del PDF
   await card.getByRole("button", { name: /Conferma e invia/ }).click();
-  const dlg = page.getByRole("dialog", { name: "Confermare e inviare?" });
-  await expect(dlg).toContainText("Brigata non invia nulla da sola");
-  await dlg.getByRole("button", { name: "Conferma", exact: true }).click();
-  const ok = page.getByRole("dialog", { name: "Ordine confermato" });
+  const sheet = page.getByRole("dialog", { name: world.supplier.name });
+
+  // il numero manca: si scrive qui e resta nella scheda del fornitore
+  await sheet.getByLabel(`Numero WhatsApp di ${world.supplier.name}`).fill("333 0000001");
+  await sheet.getByRole("button", { name: "Salva il numero" }).click();
+  await expect(sheet.getByRole("link", { name: "Apri WhatsApp" })).toBeVisible();
+  await expect(sheet.getByText("Si apre la chat di +39 333 0000001")).toBeVisible();
+  const saved = (await api.get(`/api/s/${sid}/suppliers/`)).find((s: { id: number }) => s.id === world.supplier.id);
+  expect(saved.whatsapp).toBe("333 0000001");
+
+  // il PDF è quello vero
   const download = page.waitForEvent("download");
-  await ok.getByRole("button", { name: /Invia al fornitore/ }).click();
+  await sheet.getByRole("button", { name: "Scarica il PDF" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^ordine-.*\.pdf$/);
-  const path = await file.path();
   const fs = await import("node:fs");
-  const bytes = fs.readFileSync(path!);
-  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(fs.readFileSync((await file.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await sheet.getByRole("button", { name: "Non ancora" }).click();
 
-  // il PDF è stato condiviso: si propone, senza imporlo, di segnare l'ordine come inviato
-  const ask = page.getByRole("dialog", { name: "Hai inviato l'ordine?" });
-  await expect(ask).toBeVisible();
-  await ask.getByRole("button", { name: "Non ora" }).click();
-  expect((await api.get(`/api/s/${sid}/orders/${orderId}/`)).status).toBe("confermato");
+  // WhatsApp si apre nella chat giusta con l'ordine già scritto, senza prezzi
+  const popup = context.waitForEvent("page");
+  await sheet.getByRole("link", { name: "Apri WhatsApp" }).click();
+  await (await popup).close();
+  expect(opened[0].pathname).toBe("/393330000001");
+  const text = opened[0].searchParams.get("text") ?? "";
+  expect(text).toContain("ordine da Hotel Invio");
+  expect(text).toMatch(/\*Consegna [a-zì]+ \d{2}\/\d{2}\/\d{4}\*/);
+  expect(text).not.toContain("€");
+  expect(await status()).toBe("confermato"); // aprire WhatsApp non vuol dire aver inviato
 
-  // ... e solo se l'utente lo sceglie, l'ordine diventa «inviato»
-  await page.goto(`/s/${sid}/ordini/${orderId}`);
-  const download2 = page.waitForEvent("download");
-  await page.getByRole("button", { name: /Invia al fornitore/ }).first().click();
-  await download2;
-  await page.getByRole("dialog", { name: "Hai inviato l'ordine?" }).getByRole("button", { name: "Segna come inviato" }).click();
-  await page.getByRole("dialog", { name: "Registrare l'invio" }).getByRole("button", { name: "Registra invio" }).click();
-  await expect.poll(async () => (await api.get(`/api/s/${sid}/orders/${orderId}/`)).status).toBe("inviato");
+  // la domanda sopravvive a una ricarica (il telefono può scaricare la pagina mentre si è in WhatsApp)
+  await expect(sheet.getByText(/Hai inviato l'ordine/)).toBeVisible();
+  await page.reload();
+  await card.getByRole("button", { name: /Invia al fornitore/ }).click();
+  await sheet.getByRole("button", { name: "Sì, inviato" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(status).toBe("inviato");
+  await expect(card).toContainText(/Inviato/);
 });
 
 test("PDF cumulativo: «Tutti i PDF del periodo» scarica un solo PDF", async ({ page }) => {
@@ -94,12 +108,13 @@ test("anteprima PDF: pagina dedicata con il PDF disegnato, scarica e invio dopo 
 
   // dalla bozza: conferma, l'anteprima si aggiorna (niente più BOZZA) e il PDF si può inviare
   await actions.getByRole("button", { name: /Conferma e invia/ }).click();
-  await page.getByRole("dialog", { name: "Confermare e inviare?" }).getByRole("button", { name: "Conferma", exact: true }).click();
-  await page.getByRole("dialog", { name: "Ordine confermato" }).getByRole("button", { name: "Chiudi" }).last().click();
-  await expect(page.getByText("È una bozza")).toHaveCount(0);
+  const send = page.getByRole("dialog", { name: world.supplier.name });
   const sent = page.waitForEvent("download");
-  await actions.getByRole("button", { name: /Invia al fornitore/ }).click();
+  await send.getByRole("button", { name: "Scarica il PDF" }).click();
   await sent;
-  await expect(page.getByRole("dialog", { name: "Hai inviato l'ordine?" })).toBeVisible();
+  await expect(send.getByText(/Hai inviato l'ordine/)).toBeVisible();
+  await send.getByRole("button", { name: "Chiudi" }).click();
+  await expect(page.getByText("È una bozza")).toHaveCount(0);
+  await expect(actions.getByRole("button", { name: /Invia al fornitore/ })).toBeVisible();
   expect((await api.get(`/api/s/${sid}/orders/${orderId}/`)).status).toBe("confermato");
 });

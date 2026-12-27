@@ -137,3 +137,16 @@ export async function openSupplier(page: Page, name: string | RegExp) {
   if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
   return head;
 }
+
+/**
+ * WhatsApp finto: la pagina `wa.me` non esce mai dal computer. Restituisce gli indirizzi aperti, per
+ * controllare numero e testo.
+ */
+export async function fakeWhatsApp(context: BrowserContext): Promise<URL[]> {
+  const opened: URL[] = [];
+  await context.route("https://wa.me/**", async (route) => {
+    opened.push(new URL(route.request().url()));
+    await route.fulfill({ contentType: "text/html", body: "<title>WhatsApp finto</title>" });
+  });
+  return opened;
+}

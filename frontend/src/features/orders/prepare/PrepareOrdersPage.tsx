@@ -493,6 +493,10 @@ function Steps({
             openId={openId}
             shown={shown}
             onOpen={(supplier) => update({ open: supplier ?? 0 })}
+            onEdit={() => {
+              // chi viene corretto resta aperto anche se resta senza righe: «Rimetti» deve essere lì
+              if (draft.open === null) update({ open: openId });
+            }}
             onUndo={(line, packs) =>
               setDraft((d) => ({ ...d, undo: { ...d.undo, [String(line)]: packs } }))
             }

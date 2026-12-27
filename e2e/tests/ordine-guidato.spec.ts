@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { Api, isoDate } from "./helpers";
+import { Api, fakeWhatsApp, isoDate } from "./helpers";
 
 /**
- * Wizard «Prepara gli ordini»: due fornitori fittizi con lo stesso ingrediente. Si sceglie il fornitore non
- * preferito per una voce, se ne esclude un'altra, e le bozze nascono presso i fornitori giusti.
+ * Percorso «Prepara gli ordini» in quattro passi: giorni, cosa comprare, da chi, controlla e invia. Due fornitori
+ * fittizi con lo stesso ingrediente: si prende il meno caro con un tocco, si toglie una voce, si corregge una
+ * quantità con «+» e si manda il messaggio WhatsApp già scritto.
  */
-test("prepara gli ordini: fornitore non preferito per una voce, un'altra esclusa, bozze ai fornitori giusti", async ({
+test("prepara gli ordini: dal periodo a WhatsApp, con il meno caro, una voce tolta e una quantità corretta", async ({
   page,
+  context,
 }) => {
+  const opened = await fakeWhatsApp(context);
   const api = new Api(page);
   const { sid } = await api.registerAndCreateStructure("Hotel Ordine Guidato");
   const base = `/api/s/${sid}`;
@@ -22,6 +25,7 @@ test("prepara gli ordini: fornitore non preferito per una voce, un'altra esclusa
     name: "Caseificio Prova",
     delivery_weekdays: [],
     order_lead_days: 0,
+    whatsapp: "333 0000002",
   });
   const ingredient = (name: string) =>
     api.post(`${base}/ingredients/`, { name });
@@ -109,89 +113,74 @@ test("prepara gli ordini: fornitore non preferito per una voce, un'altra esclusa
     page.getByRole("heading", { name: "Per quali giorni?" }),
   ).toBeVisible();
 
-  // 1. periodo
+  // 1. giorni
+  await page.getByRole("button", { name: /Altri giorni/ }).click();
   await page.getByLabel("Dal", { exact: true }).fill(date);
   await page.getByLabel("Al", { exact: true }).fill(date);
-  await expect(page.getByText("1 servizio nel periodo")).toBeVisible();
   await page.getByRole("button", { name: "Avanti" }).click();
 
-  // 2. lista senza fornitori: si esclude il burro
-  await expect(
-    page.getByRole("heading", { name: "Cosa comprare" }),
-  ).toBeVisible();
+  // 2. cosa comprare, senza fornitori: il burro c'è già
+  await expect(page.getByRole("heading", { name: "Cosa comprare" })).toBeVisible();
   const lista = page.getByRole("region", { name: "Senza categoria" });
   await expect(lista.getByText("Panna da cucina")).toBeVisible();
   await expect(lista.getByText("Farina tipo 00")).toBeVisible();
-  await expect(lista.getByText("Burro", { exact: true })).toBeVisible();
-  await expect(page.getByText("Latteria Prova")).toHaveCount(0); // niente fornitori nella lista
-  await page
-    .getByRole("button", { name: "Ce l'ho già / non serve: Burro" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Ripristina: Burro" }),
-  ).toBeVisible();
+  await expect(page.getByText("Latteria Prova")).toHaveCount(0);
+  await page.getByRole("button", { name: "Non serve: Burro" }).click();
+  await expect(page.getByRole("button", { name: "Rimetti: Burro" })).toBeVisible();
+  await expect(page.getByText("2 da comprare, 1 tolta.")).toBeVisible();
   await page.getByRole("button", { name: "Avanti" }).click();
 
-  // 3. da chi: la panna passa dal Caseificio (non preferito)
-  await expect(
-    page.getByRole("heading", { name: "Da chi compro" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /^Panna da cucina/ }).click();
-  await page.getByRole("radio", { name: /Caseificio Prova/ }).click();
-  await expect(
-    page.getByRole("button", { name: /^Panna da cucina/ }),
-  ).toContainText("Caseificio Prova");
-  await page.getByRole("button", { name: "Avanti" }).click();
-
-  // 4. riepilogo: Caseificio per la panna, Latteria per la farina, niente burro
-  await expect(
-    page.getByRole("heading", { name: "Riepilogo per fornitore" }),
-  ).toBeVisible();
-  const caseificioBlock = page.getByRole("region", {
-    name: /^Caseificio Prova, consegna/,
-  });
-  await expect(caseificioBlock).toContainText("Panna Caseificio");
-  await expect(caseificioBlock).toContainText("8 × confezione");
-  await expect(
-    page.getByRole("region", { name: /^Latteria Prova, consegna/ }),
-  ).toContainText("Farina 5 kg");
-  await expect(page.getByText("Burro 250 g")).toHaveCount(0);
+  // 3. da chi: la panna passa al Caseificio (meno caro, non preferito) con un tocco
+  await expect(page.getByRole("heading", { name: "Da chi compro" })).toBeVisible();
+  const pannaRow = page.getByRole("button", { name: /^Panna da cucina/ });
+  await expect(pannaRow).toContainText("Latteria Prova");
+  await page.getByRole("button", { name: "Prendi Panna da cucina da Caseificio Prova" }).click();
+  await expect(pannaRow).toContainText("Caseificio Prova");
   const generated = page.waitForResponse(
-    (r) =>
-      r.url().includes("/plan/generate-orders/") &&
-      r.request().method() === "POST",
+    (r) => r.url().includes("/plan/generate-orders/") && r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Crea le bozze" }).click();
+  await page.getByRole("button", { name: "Avanti" }).click();
   expect((await generated).ok()).toBeTruthy();
 
-  // 5. fatto
-  await expect(
-    page.getByRole("heading", { name: "Bozze pronte" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/Nulla è stato inviato ai fornitori/),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /Caseificio Prova/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /Latteria Prova/ }),
-  ).toBeVisible();
-
-  // bozze presso i fornitori giusti
+  // 4. bozze vere, un fornitore per volta
+  await expect(page.getByRole("heading", { name: "Controlla e invia" })).toBeVisible();
+  await expect(page.getByText("0 di 2 inviati")).toBeVisible();
   const orders: {
+    id: number;
     supplier_name: string;
     status: string;
     lines: { description: string; packs: string }[];
   }[] = await api.get(`${base}/orders/`);
   const lines = (name: string) =>
-    orders
-      .find((o) => o.supplier_name === name)
-      ?.lines.map((l) => l.description) ?? [];
+    orders.find((o) => o.supplier_name === name)?.lines.map((l) => l.description) ?? [];
   expect(orders).toHaveLength(2);
   expect(orders.every((o) => o.status === "bozza")).toBeTruthy();
   expect(lines("Caseificio Prova")).toEqual(["Panna Caseificio"]);
   expect(lines("Latteria Prova")).toEqual(["Farina 5 kg"]);
+
+  const blocco = page.getByRole("region", { name: "Caseificio Prova" });
+  await expect(blocco.getByLabel("Confezioni di Panna Caseificio")).toHaveValue("8");
+  // «+» e subito «Conferma e invia»: la quantità sullo schermo è quella che parte
+  await blocco.getByRole("button", { name: "Aumenta Panna Caseificio" }).click();
+  await page.getByRole("button", { name: "Conferma e invia" }).click();
+  const sheet = page.getByRole("dialog", { name: "Caseificio Prova" });
+  const popup = context.waitForEvent("page");
+  await sheet.getByRole("link", { name: "Apri WhatsApp" }).click();
+  await (await popup).close();
+  expect(opened[0].pathname).toBe("/393330000002");
+  expect(opened[0].searchParams.get("text")).toContain("Panna Caseificio: 9 × confezione");
+  await sheet.getByRole("button", { name: "Sì, inviato" }).click();
+  await expect(page.getByText("1 di 2 inviati")).toBeVisible();
+
+  // si apre da solo il prossimo; chi non ha il numero lo dice
+  const altro = page.getByRole("region", { name: "Latteria Prova" });
+  await expect(altro.getByText("Farina 5 kg", { exact: true })).toBeVisible();
+  await expect(altro.getByText("Manca il numero WhatsApp")).toBeVisible();
+  const after: typeof orders = await api.get(`${base}/orders/`);
+  expect(Object.fromEntries(after.map((o) => [o.supplier_name, o.status]))).toEqual({
+    "Caseificio Prova": "inviato",
+    "Latteria Prova": "bozza",
+  });
   // senza «Ricorda queste scelte» il preferito non cambia
   const ing = await api.get(`${base}/ingredients/${panna.id}/`);
   expect(ing.preferred_product).toBe(pannaLat.id);
@@ -265,47 +254,37 @@ test("prepara gli ordini: «Ricorda queste scelte» cambia il preferito e la boz
   });
 
   await page.goto(`/s/${sid}/ordini/prepara`);
+  await page.getByRole("button", { name: /Altri giorni/ }).click();
   await page.getByLabel("Dal", { exact: true }).fill(date);
   await page.getByLabel("Al", { exact: true }).fill(date);
   await page.getByRole("button", { name: "Avanti" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Cosa comprare" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cosa comprare" })).toBeVisible();
+  await page.getByRole("button", { name: "Avanti" }).click();
+  await page.getByRole("button", { name: "Prendi Olio extravergine da Fornitore Due" }).click();
 
-  // si esce a metà e si riprende dalla bozza salvata
+  // si esce a metà e si riprende dal punto lasciato, con la scelta fatta
   await page.goto(`/s/${sid}/ordini`);
   await page.getByRole("link", { name: "Prepara gli ordini" }).first().click();
-  await expect(page.getByText(/Hai una preparazione iniziata/)).toBeVisible();
-  await page.getByRole("button", { name: "Riprendi" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Cosa comprare" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Avanti" }).click();
-
-  await page.getByRole("button", { name: /^Olio extravergine/ }).click();
-  await page.getByRole("radio", { name: /Fornitore Due/ }).click();
+  await expect(page.getByRole("heading", { name: "Hai ordini a metà" })).toBeVisible();
+  await page.getByRole("button", { name: /Riprendi/ }).click();
+  await expect(page.getByRole("heading", { name: "Da chi compro" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Olio extravergine/ })).toContainText("Fornitore Due");
   await page.getByRole("checkbox", { name: /Ricorda queste scelte/ }).check();
   await page.getByRole("button", { name: "Avanti" }).click();
-  const generated = page.waitForResponse(
-    (r) =>
-      r.url().includes("/plan/generate-orders/") &&
-      r.request().method() === "POST",
-  );
-  await page.getByRole("button", { name: "Crea le bozze" }).click();
-  expect((await generated).ok()).toBeTruthy();
-  await expect(
-    page.getByRole("heading", { name: "Bozze pronte" }),
-  ).toBeVisible();
-
+  await expect(page.getByRole("region", { name: "Fornitore Due" })).toBeVisible();
   await expect
-    .poll(
-      async () =>
-        (await api.get(`${base}/ingredients/${ing.id}/`)).preferred_product,
-    )
+    .poll(async () => (await api.get(`${base}/ingredients/${ing.id}/`)).preferred_product)
     .toBe(p2.id);
-  // la bozza è stata consumata: aprendo di nuovo il wizard si riparte dal periodo
-  await page.goto(`/s/${sid}/ordini/prepara`);
-  await expect(
-    page.getByRole("heading", { name: "Per quali giorni?" }),
-  ).toBeVisible();
+
+  // «Togli» mette a zero e «Rimetti» ridà la quantità
+  const qty = page.getByLabel("Confezioni di Olio Due");
+  await expect(qty).toHaveValue("1");
+  await page.getByRole("button", { name: "Togli: Olio Due" }).click();
+  await expect(qty).toHaveValue("0");
+  await page.getByRole("button", { name: "Rimetti: Olio Due" }).click();
+  await expect(qty).toHaveValue("1");
+
+  // uscendo le bozze restano in Ordini
+  await page.getByRole("button", { name: "Ordini", exact: true }).or(page.getByRole("link", { name: "Ordini", exact: true })).first().click();
+  await expect(page.locator(".ord-row", { hasText: "Fornitore Due" })).toBeVisible();
 });

@@ -40,6 +40,8 @@ interface StepProps {
   shown: ShownLines;
   /** Ricorda la quantità prima di «Togli», per «Rimetti». */
   onUndo: (lineId: number, packs: string) => void;
+  /** Una quantità sta per essere salvata. */
+  onEdit: () => void;
   /** Apre di nuovo l'invio per ordini già mandati. */
   onResend: (orders: Order[]) => void;
 }
@@ -176,6 +178,7 @@ function Delivery({
   draft,
   shown,
   onUndo,
+  onEdit,
 }: Omit<StepProps, "onResend"> & { order: Order; steps: Map<number, number> }) {
   const canEdit = o.status === "bozza";
   return (
@@ -209,6 +212,7 @@ function Delivery({
                 before={draft.undo[String(l.id)]}
                 shown={shown}
                 onUndo={onUndo}
+                onEdit={onEdit}
               />
             ) : (
               <li key={l.id} className="pw-row pw-item">
@@ -245,6 +249,7 @@ function EditableLine({
   before,
   shown,
   onUndo,
+  onEdit,
 }: {
   sid: number;
   order: Order;
@@ -253,6 +258,8 @@ function EditableLine({
   before: string | undefined;
   shown: ShownLines;
   onUndo: (lineId: number, packs: string) => void;
+  /** Una quantità sta per essere salvata. */
+  onEdit: () => void;
 }) {
   const { save } = useSave();
   const refresh = useRefreshOrders(sid);
@@ -261,6 +268,7 @@ function EditableLine({
     serverValue: l.packs,
     step,
     save: async (value) => {
+      onEdit();
       const r = await save(() => api.updateLine(sid, order.id, l.id, { packs: value }));
       return r.ok ? { ok: true } : { ok: false, error: r.error };
     },
