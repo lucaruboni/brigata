@@ -14,7 +14,7 @@ pytestmark = pytest.mark.django_db
 
 
 def make_image(fmt="JPEG", size=(2400, 1200), mode="RGB", exif=False):
-    colors = {"RGB": (200, 80, 40), "RGBA": (200, 80, 40, 128), "P": 3}
+    colors = {"RGB": (200, 80, 40), "RGBA": (200, 80, 40, 128), "P": 3, "I": 7}
     img = Image.new(mode, size, colors[mode])
     buf = io.BytesIO()
     kwargs = {}
@@ -120,6 +120,8 @@ def test_rejects_invalid_input(world, recipe, settings):
     assert bad.status_code == 400 and "file" in bad.data
     gif = upload(world.c_chef, recipe.pk, world.a.pk, make_image("GIF", (50, 50), "P"), "x.gif", "image/gif")
     assert gif.status_code == 400
+    tiff = upload(world.c_chef, recipe.pk, world.a.pk, make_image("TIFF", (5, 5), "I"), "x.tif", "image/tiff")
+    assert tiff.status_code == 400  # il decodificatore TIFF non viene usato (formati ammessi soltanto)
     big = upload(world.c_chef, recipe.pk, world.a.pk, b"\xff\xd8" + b"0" * (10 * 1024 * 1024 + 1))
     assert big.status_code == 400 and "10 MB" in str(big.data)
     assert world.c_chef.get(url + "?size=huge").status_code == 400

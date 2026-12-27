@@ -59,6 +59,15 @@ cache le risposte `/api/`.
   da npm è un declassamento (`vite-plugin-pwa@1.1.0`, con `^2.0.0` già in uso): non applicata; si riverifica a ogni
   aggiornamento di `workbox-build`. `npm outdated`: nessun pacchetto con versione compatibile più recente.
 
+### Eccezioni temporanee di `pip-audit`
+
+- **GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940** (Pillow 13.0.0, dal 2026-12-27): `ImageMath` con divisione o modulo
+  intero di `INT32_MIN` per `-1` manda in crash il processo; un'immagine di modo `I` con quel valore si ottiene da un
+  TIFF costruito ad arte. Non c'è ancora una versione corretta. Brigata **non usa `ImageMath`** e apre le foto con
+  `Image.open(..., formats=["JPEG", "PNG", "WEBP"])` (`apps/recipes/photos.py`): un TIFF non viene nemmeno analizzato
+  (`test_rejects_invalid_input`), poi la foto è ricodificata in JPEG. La CI ignora solo questo identificativo
+  (`--ignore-vuln` in `.github/workflows/ci.yml`); **da togliere** appena esce la versione corretta di Pillow.
+
 I test di regressione sono in `backend/apps/core/tests/test_security_regressions.py`.
 
 ## Ripetere i controlli

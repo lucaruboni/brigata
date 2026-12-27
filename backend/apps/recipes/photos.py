@@ -40,7 +40,8 @@ def process_photo(raw: bytes, max_side: int = MAX_SIDE, quality: int = JPEG_QUAL
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            opened = Image.open(io.BytesIO(raw))
+            # solo i decodificatori dei formati ammessi: un file di altro tipo (es. TIFF) non viene nemmeno analizzato
+            opened = Image.open(io.BytesIO(raw), formats=sorted(ALLOWED_FORMATS))
             image: Image.Image = opened
             if opened.format not in ALLOWED_FORMATS:
                 raise PhotoError("Formato non supportato: usa una foto JPEG, PNG o WebP.")

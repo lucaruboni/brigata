@@ -214,7 +214,9 @@ jobs:
       - name: Vulnerabilità dipendenze Python (pip-audit)
         run: |
           pip install pip-audit
-          pip-audit -r backend/requirements.txt
+          # GHSA-rr9w-vmjp-9cg9 (Pillow, ImageMath con INT32_MIN / -1): nessuna versione corretta al 2026-12-27;
+          # Brigata non usa ImageMath e apre solo JPEG/PNG/WebP. Togliere appena esce la correzione (docs/sicurezza).
+          pip-audit -r backend/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
