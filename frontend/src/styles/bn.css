@@ -417,6 +417,17 @@ summary {
     max-width: 47%;
     margin-left: auto;
   }
+  /* pagina scorsa: il titolo sta nella riga, tra l'icona della cucina e lo stato, mai sopra di loro */
+  .app-header[data-collapsed="true"] .app-header-inner .switcher {
+    flex: none;
+  }
+  .app-header[data-collapsed="true"] .header-title {
+    position: static;
+    transform: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
   .save-status {
     display: block;
     align-content: center;
