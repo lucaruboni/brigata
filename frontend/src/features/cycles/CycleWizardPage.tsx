@@ -422,7 +422,18 @@ function BasicsStep({
           : undefined
       }
     >
-      <div className="wzc-form" ref={root}>
+      <div
+        className="wzc-form"
+        ref={root}
+        onKeyDown={(e) => {
+          // Invio nel nome (anche il tasto «avanti» della tastiera del telefono): chiude la tastiera e prosegue
+          if (e.key === "Enter" && (e.target as HTMLElement).matches?.('input[data-wz="name"]')) {
+            e.preventDefault();
+            (e.target as HTMLElement).blur();
+            next();
+          }
+        }}
+      >
         {created && (
           <p className="wzc-info">
             Il ciclo è già stato creato: nome, durata e servizi non si cambiano più da qui.
@@ -436,6 +447,7 @@ function BasicsStep({
           data-wz="name"
           error={err("name")}
           autoComplete="off"
+          enterKeyHint="next"
           onChange={(e) => set("name", e.target.value)}
         />
         <fieldset className="wzc-fieldset" aria-describedby="wzc-len-hint">

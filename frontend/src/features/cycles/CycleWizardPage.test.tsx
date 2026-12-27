@@ -51,6 +51,12 @@ describe("Nuovo ciclo guidato (passi 1 e 2)", () => {
     expect(createdCycles()).toHaveLength(0);
   });
 
+  it("passo 1: Invio nel nome (o il tasto «avanti» del telefono) porta al passo dopo", async () => {
+    open();
+    await userEvent.type(await screen.findByLabelText("Nome del ciclo"), "Menu di prova{Enter}");
+    expect(await screen.findByText("Passo 2 di 4")).toBeInTheDocument();
+  });
+
   it("la bozza resta dopo una ricarica e si riapre senza domande, con «Ricomincia» che chiede conferma", async () => {
     const first = open();
     await userEvent.type(await screen.findByLabelText("Nome del ciclo"), "Menu di prova");
