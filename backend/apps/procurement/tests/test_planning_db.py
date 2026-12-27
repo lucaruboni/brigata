@@ -12,14 +12,9 @@ from django.utils import timezone
 from apps.catalog.models import Ingredient, Product, Supplier
 from apps.core.models import Structure
 from apps.menus.models import Service, ServiceDish
+from apps.procurement.drafts import generate_orders, order_diff
 from apps.procurement.models import Order, OrderLine, OrderStatus, Receipt, ReceiptLine, StockCount
-from apps.procurement.planning import (
-    build_plan_input,
-    compute_plan_for,
-    generate_orders,
-    order_diff,
-    plan_to_json,
-)
+from apps.procurement.planning import build_plan_input, compute_plan_for, plan_to_json
 from apps.recipes.models import Recipe, RecipeLine, RecipeVersion
 
 pytestmark = pytest.mark.django_db

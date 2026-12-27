@@ -21,9 +21,10 @@ from apps.core.renderers import PDF_RENDERERS
 from apps.core.tenancy import MANAGE_ROLES, StructureRolePermission, record_event
 
 from .buffet_sheet import buffet_sheet_json, buffet_sheet_pdf
+from .drafts import generate_orders
 from .menu_del_giorno import MAX_MENU_DAYS, menu_del_giorno_json, menu_del_giorno_pdf, window_days
 from .needs_pdf import needs_pdf
-from .planning import MAX_WINDOW_DAYS, attach_buffet_suggestions, compute_plan_for, generate_orders, plan_to_json
+from .planning import MAX_WINDOW_DAYS, attach_buffet_suggestions, compute_plan_for, default_products, plan_to_json
 
 
 class PlanQuerySerializer(serializers.Serializer[Any]):
@@ -213,7 +214,9 @@ class GenerateOrdersSerializer(PlanQuerySerializer):
 
 def remember_preferred(request: Request, structure: Any, choices: dict[int, int]) -> None:
     """«Ricorda queste scelte»: il prodotto scelto diventa il preferito dell'ingrediente (con registrazione)."""
-    for ingredient in Ingredient.objects.select_for_update().filter(structure=structure, id__in=choices):
+    defaults = default_products(structure, choices)
+    changed = [iid for iid, product_id in choices.items() if defaults.get(iid) != product_id]
+    for ingredient in Ingredient.objects.select_for_update().filter(structure=structure, id__in=changed):
         product = Product.objects.get(pk=choices[ingredient.id], structure=structure)
         if ingredient.preferred_product_id == product.id:
             continue
@@ -271,6 +274,8 @@ class GenerateOrdersView(_PlanBase):
                 "orders": OrderSerializer(out["orders"], many=True, context={"request": request}).data,
                 "created": out["created"],
                 "updated": out["updated"],
+                "removed": out["removed"],
+                "leftovers": out["leftovers"],
             }
             return Response(data, status=status.HTTP_200_OK)
 

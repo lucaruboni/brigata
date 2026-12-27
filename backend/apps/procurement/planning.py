@@ -6,13 +6,12 @@ in modo deterministico a partire dai dati della struttura.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections.abc import Collection
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from django.db import transaction
 from django.db.models import Prefetch, Sum
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -44,7 +43,7 @@ from .engine.buffet import LeftoverSample, suggest_share_percent, with_portion_w
 from .engine.expansion import MAX_DEPTH
 from .engine.portions import ServicePortions
 from .engine.requirements import ItemResult, Slot, Source
-from .models import ARRIVAL_STATUSES, Order, OrderLine, OrderStatus, ReceiptLine, StockCount
+from .models import ARRIVAL_STATUSES, OrderLine, ReceiptLine, StockCount
 
 # Un conteggio più vecchio di così rispetto all'inizio del periodo non è considerato affidabile.
 STOCK_MAX_AGE_DAYS = 31
@@ -113,6 +112,17 @@ def _select_product(ingredient: Ingredient, chosen_id: int | None = None) -> tup
         f"«{ingredient.name}» ha {len(active)} prodotti alternativi ma nessun preferito: "
         "scegli il prodotto preferito (nessuna sostituzione automatica)."
     )
+
+
+def default_products(structure: Structure, ingredient_ids: Collection[int]) -> dict[int, int | None]:
+    """Prodotto usato senza scelte «per questo giro» (preferito o unico); `None` = nessuno o da scegliere."""
+    ingredients = (
+        Ingredient.objects.filter(structure=structure, id__in=ingredient_ids)
+        .select_related("preferred_product__supplier")
+        .prefetch_related(Prefetch("products", queryset=Product.objects.select_related("supplier")))
+    )
+    selected = {ing.id: _select_product(ing)[0] for ing in ingredients}
+    return {iid: product.id if product else None for iid, product in selected.items()}
 
 
 def _line_in(ln: RecipeLine) -> RecipeLineIn:
@@ -202,11 +212,13 @@ def build_plan_input(
     exclude_order_id: int | None = None,
     product_choices: dict[int, int] | None = None,
     excluded_ingredients: set[int] | None = None,
+    extra_days: Collection[date] = (),
 ) -> PlanInput:
     """Costruisce l'input del motore.
 
     `product_choices` (ingrediente → prodotto) sostituisce il preferito solo per questo calcolo;
-    `excluded_ingredients` toglie del tutto gli ingredienti dal calcolo (acquistati altrove / già disponibili).
+    `excluded_ingredients` toglie del tutto gli ingredienti dal calcolo (acquistati altrove / già disponibili);
+    `extra_days` carica anche i servizi di quei giorni, senza cambiare il periodo (vedi drafts.py).
     Senza parametri il risultato è identico a prima.
     """
     choices = product_choices or {}
@@ -226,10 +238,13 @@ def build_plan_input(
         .distinct("ingredient_id")
     )
     stock = {c.ingredient_id: StockIn(c.ingredient_id, c.quantity, c.unit, c.counted_at) for c in counts}
-    load_from = min([date_from, now_local.date()] + [s.counted_at.astimezone(tz).date() for s in stock.values()])
+    load_from = min(
+        [date_from, now_local.date(), *extra_days] + [s.counted_at.astimezone(tz).date() for s in stock.values()]
+    )
+    load_to = max([date_to, *extra_days])
 
     services_qs = (
-        Service.objects.filter(structure=structure, date__gte=load_from, date__lte=date_to)
+        Service.objects.filter(structure=structure, date__gte=load_from, date__lte=load_to)
         .prefetch_related(
             "courses",
             Prefetch(
@@ -714,232 +729,3 @@ def attach_buffet_suggestions(structure: Structure, services: list[dict[str, Any
                 }
                 for x in sorted(samples, key=lambda x: x.date, reverse=True)
             ]
-
-
-# --------------------------------------------------------------------------- ordini
-
-
-def _line_detail(item: ItemResult, slot: Slot) -> dict[str, Any]:
-    dim = item.dimension
-    srcs = [s for s in item.sources if s.orderable_need and s.service_id in slot.service_ids]
-    return {
-        "ingredient_id": item.ingredient_id,
-        "ingredient_name": item.ingredient_name,
-        "unit": DISPLAY_UNIT[dim] if dim else None,
-        "yield_percent": _num(item.yield_percent),
-        "stock_known": item.stock_known,
-        "slot": _slot_json(slot, item),
-        "sources": [_source_json(s, dim, item.ingredient_name) for s in srcs],
-        "recipe_versions": sorted({f"{s.recipe_name} v{s.recipe_version}" for s in srcs}),
-    }
-
-
-@transaction.atomic
-def generate_orders(
-    structure: Structure,
-    date_from: date,
-    date_to: date,
-    supplier_id: int | None,
-    user: Any,
-    product_choices: dict[int, int] | None = None,
-    excluded_ingredients: set[int] | None = None,
-) -> dict[str, Any]:
-    """Crea/aggiorna le BOZZE per (fornitore, data di consegna). Non tocca mai ordini non in bozza.
-
-    Con `product_choices`/`excluded_ingredients` (vedi `build_plan_input`) le righe **calcolate** degli
-    ingredienti interessati, rimaste nelle bozze di un altro fornitore per consegne del periodo, vengono tolte.
-    """
-    # Serializza le generazioni concorrenti della stessa struttura (due schede o due utenti):
-    # senza blocco entrambe vedrebbero "nessuna bozza" e ne creerebbero due.
-    Structure.objects.select_for_update().filter(pk=structure.pk).values_list("pk", flat=True).first()
-    choices = product_choices or {}
-    excluded = excluded_ingredients or set()
-    result = compute_plan(
-        build_plan_input(
-            structure, date_from, date_to, supplier_id, product_choices=choices, excluded_ingredients=excluded
-        )
-    )
-    groups: dict[tuple[int, date], list[tuple[ItemResult, Slot]]] = defaultdict(list)
-    for item in result.items:
-        if not item.orderable or item.product is None:
-            continue
-        for slot in item.slots:
-            if slot.packs > 0:
-                groups[(slot.supplier_id, slot.delivery_date)].append((item, slot))
-
-    created, updated = 0, 0
-    orders: list[Order] = []
-    kept_line_ids: set[int] = set()
-    for (sup_id, delivery), entries in sorted(groups.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-        dates = [d for _item, slot in entries for d, _t in slot.services]
-        send_date = entries[0][1].send_date
-        order = (
-            Order.objects.select_for_update()
-            .filter(structure=structure, supplier_id=sup_id, delivery_date=delivery, status=OrderStatus.BOZZA)
-            .order_by("id")
-            .first()
-        )
-        if order is None:
-            order = Order.objects.create(
-                structure=structure,
-                supplier_id=sup_id,
-                delivery_date=delivery,
-                send_date=send_date,
-                generated=True,
-                covers_from=min(dates),
-                covers_to=max(dates),
-                created_by=user if getattr(user, "is_authenticated", False) else None,
-            )
-            created += 1
-        else:
-            order.send_date = send_date
-            order.covers_from = min([*dates, order.covers_from] if order.covers_from else dates)
-            order.covers_to = max([*dates, order.covers_to] if order.covers_to else dates)
-            order.generated = True
-            order.row_version += 1
-            order.save()
-            updated += 1
-
-        existing = {ln.product_id: ln for ln in order.lines.filter(is_manual_line=False)}
-        seen: set[int] = set()
-        for sort, (item, slot) in enumerate(sorted(entries, key=lambda e: e[0].ingredient_name.lower())):
-            assert item.product is not None
-            pid = item.product.product_id
-            seen.add(pid)
-            product = Product.objects.get(pk=pid, structure=structure)
-            detail = _line_detail(item, slot)
-            line = existing.get(pid)
-            if line is None:
-                line = OrderLine.objects.create(
-                    order=order,
-                    product=product,
-                    ingredient_id=item.ingredient_id,
-                    description=product.name or item.ingredient_name,
-                    packs=slot.packs,
-                    calculated_packs=slot.packs,
-                    purchase_unit_label=product.purchase_unit_label,
-                    pack_size=product.pack_size,
-                    pack_unit=product.pack_unit,
-                    usable_pack_size=product.usable_pack_size,
-                    unit_price=product.price,
-                    price_basis=product.price_basis,
-                    calc_detail=detail,
-                    sort=sort,
-                )
-                kept_line_ids.add(line.id)
-            else:
-                line.calculated_packs = slot.packs
-                if not line.manual_override:
-                    line.packs = slot.packs
-                line.calc_detail = detail
-                line.unit_price = product.price
-                line.price_basis = product.price_basis
-                line.pack_size = product.pack_size
-                line.pack_unit = product.pack_unit
-                line.usable_pack_size = product.usable_pack_size
-                line.purchase_unit_label = product.purchase_unit_label
-                line.sort = sort
-                line.save()
-                kept_line_ids.add(line.id)
-        for pid, line in existing.items():  # type: ignore[assignment]
-            if pid in seen:
-                continue
-            if line.manual_override:
-                line.calculated_packs = Decimal("0")
-                line.save(update_fields=["calculated_packs"])
-            else:
-                line.delete()
-        orders.append(order)
-    _drop_stale_calculated_lines(structure, date_from, date_to, set(choices) | excluded, kept_line_ids)
-    return {"orders": orders, "created": created, "updated": updated}
-
-
-def _drop_stale_calculated_lines(
-    structure: Structure, date_from: date, date_to: date, ingredient_ids: set[int], kept_line_ids: set[int]
-) -> None:
-    """Toglie le righe calcolate degli ingredienti con scelta/esclusione dalle bozze che coprono il periodo.
-
-    Riguarda le bozze generate dal piano con periodo coperto interamente dentro [date_from, date_to].
-    Le righe aggiornate in questo giro, quelle manuali e quelle con quantità modificata a mano restano.
-    Una bozza generata che resta senza righe viene eliminata.
-    """
-    if not ingredient_ids:
-        return
-    drafts = Order.objects.filter(
-        structure=structure,
-        status=OrderStatus.BOZZA,
-        generated=True,
-        # Solo bozze interamente dentro il periodo rigenerato: una bozza che copre anche giorni fuori dal periodo
-        # ha righe che servono a quei giorni, e questo giro non le ricalcola.
-        covers_from__gte=date_from,
-        covers_to__lte=date_to,
-    )
-    stale = OrderLine.objects.filter(
-        order__in=drafts, ingredient_id__in=ingredient_ids, is_manual_line=False, manual_override=False
-    ).exclude(id__in=kept_line_ids)
-    touched = set(stale.values_list("order_id", flat=True))
-    stale.delete()
-    for order in Order.objects.filter(pk__in=touched, generated=True):
-        if not order.lines.exists():
-            order.delete()
-        else:
-            order.row_version += 1
-            order.save()
-
-
-def order_diff(order: Order) -> dict[str, Any]:
-    """Differenze tra quanto ordinato e il fabbisogno attuale per la stessa consegna (caso G).
-
-    Il fabbisogno attuale è ricalcolato escludendo l'ordine stesso dagli arrivi.
-    """
-    if not order.covers_from or not order.covers_to:
-        return {
-            "available": False,
-            "reason": "Ordine manuale senza periodo coperto: differenze non calcolabili.",
-            "lines": [],
-            "has_differences": False,
-        }
-    result = compute_plan(
-        build_plan_input(
-            order.structure, order.covers_from, order.covers_to, order.supplier_id, exclude_order_id=order.id
-        )
-    )
-    current: dict[int, tuple[ItemResult, Slot | None]] = {}
-    for item in result.items:
-        if item.product is None:
-            continue
-        slot = next((s for s in item.slots if s.delivery_date == order.delivery_date), None)
-        current[item.product.product_id] = (item, slot)
-
-    lines_out = []
-    seen: set[int] = set()
-    for line in order.lines.all():
-        if line.is_manual_line or line.product_id is None:
-            continue
-        seen.add(line.product_id)
-        item_slot = current.get(line.product_id)
-        cur_packs = item_slot[1].packs if item_slot and item_slot[1] else Decimal("0")
-        lines_out.append(_diff_line(line.description, line.packs, cur_packs, line.purchase_unit_label))
-    for pid, (item, slot) in current.items():
-        if pid in seen or slot is None or slot.packs <= 0:
-            continue
-        label = item.product.purchase_unit_label if item.product else "confezione"
-        lines_out.append(_diff_line(item.ingredient_name, Decimal("0"), slot.packs, label))
-    return {
-        "available": True,
-        "computed_at": result.input.now.isoformat(),
-        "lines": lines_out,
-        "has_differences": any(line["difference"] != "0" for line in lines_out),
-    }
-
-
-def _diff_line(name: str, ordered: Decimal, current: Decimal, label: str) -> dict[str, Any]:
-    diff = current - ordered
-    return {
-        "description": name,
-        "ordered_packs": _num(Decimal(ordered)),
-        "current_need_packs": _num(Decimal(current)),
-        "difference": _num(diff),
-        "purchase_unit_label": label,
-        "status": "uguale" if diff == 0 else ("in_aumento" if diff > 0 else "in_diminuzione"),
-    }

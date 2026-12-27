@@ -13,8 +13,8 @@ from django.utils import timezone
 from apps.catalog.models import Ingredient, Product, Supplier
 from apps.core.models import Structure
 from apps.menus.models import Service, ServiceDish
+from apps.procurement.drafts import generate_orders
 from apps.procurement.models import Order
-from apps.procurement.planning import generate_orders
 from apps.recipes.models import Recipe, RecipeLine, RecipeVersion
 
 

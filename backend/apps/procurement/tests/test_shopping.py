@@ -12,8 +12,8 @@ from django.utils import timezone
 from apps.core.models import ChangeEvent
 from apps.core.tests import factories as f
 from apps.menus.models import ServiceDish
+from apps.procurement.drafts import generate_orders
 from apps.procurement.models import Order, OrderLine, OrderStatus
-from apps.procurement.planning import generate_orders
 
 pytestmark = pytest.mark.django_db
 
@@ -381,3 +381,69 @@ def test_preview_uses_choices_and_writes_nothing(world, kit):
     bad = {**body, "choices": [{"ingredient": kit.panna.pk, "product": kit.p_bur.pk}]}
     assert world.c_chef.post(plan_url(world, "preview/"), bad, format="json").status_code == 400
     assert world.c_op.post(plan_url(world, "preview/"), body, format="json").status_code == 403
+
+
+# --- confronto tra fornitori: resa e prezzo per unità ------------------------------------------
+
+
+def candidates_of(data: dict, name: str) -> dict[str, dict]:
+    [item] = [i for i in data["items"] if i["ingredient_name"] == name]
+    return {c["display_name"].split(" (")[0]: c for c in item["candidates"]}
+
+
+def test_candidates_use_their_own_yield(world, kit):
+    # branzino: 10 kg netti. Intero resa 50% a 12 €/kg, filetto resa 100% a 20 €/kg: conviene il filetto
+    fish = f.make_ingredient(kit.s, "Branzino", default_yield_percent=Decimal("100"))
+    whole = f.make_product(
+        kit.s, kit.latteria, fish, "Intero", pack_size="1", pack_unit="kg", price="12", yield_percent=Decimal("50")
+    )
+    f.make_product(kit.s, kit.caseificio, fish, "Filetto", pack_size="1", pack_unit="kg", price="20")
+    fish.preferred_product = whole
+    fish.save()
+    recipe = f.make_recipe(kit.s, "Branzino al forno", [(fish, "250", "g")], category="secondo")
+    service = f.make_service(kit.s, DAY, "pranzo", recipe, planning_mode="confermato", margin_percent=Decimal("0"))
+    ServiceDish.objects.filter(service=service).update(confirmed_portions=40)
+    found = candidates_of(shopping(world).data, "Branzino")
+    assert {n: (c["packs"], c["estimated_cost"], c["yield_percent"]) for n, c in found.items()} == {
+        "Intero": ("20", "240.00", "50"),
+        "Filetto": ("10", "200.00", "100"),
+    }
+    # stessi numeri della bozza, qualunque sia la scelta
+    r = gen(world, choices=[{"ingredient": fish.pk, "product": found["Filetto"]["product_id"]}])
+    lines = {ln["description"]: ln["packs"] for o in r.data["orders"] for ln in o["lines"]}
+    assert Decimal(lines["Filetto"]) == 10
+
+
+def test_comparable_price_puts_packs_and_price_bases_on_the_same_unit(world, kit):
+    p = f.make_product(
+        kit.s, kit.latteria, kit.burro, "Burro panetto", pack_size="5", pack_unit="kg", price="9", price_basis="kg"
+    )
+    f.make_product(kit.s, kit.latteria, kit.burro, "Burro senza prezzo", pack_size="1", pack_unit="kg", price=None)
+    kit.burro.preferred_product = p
+    kit.burro.save()
+    found = candidates_of(shopping(world).data, "Burro")
+    assert {n: (c["comparable_price"], c["comparable_unit"]) for n, c in found.items()} == {
+        "Burro panetto": ("9.00", "kg"),
+        "Burro": ("10.00", "kg"),  # 250 g a 2,50 €
+        "Burro senza prezzo": (None, None),
+    }
+
+
+# --- piatti senza ingredienti ------------------------------------------------------------------
+
+
+def test_dishes_without_ingredients_are_reported(world, kit):
+    empty = f.make_recipe(kit.s, "Tagliatelle Esempio", [], category="primo")
+    f.make_service(kit.s, DAY, "pranzo", empty, covers=50)
+    f.make_service(kit.s, DAY + timedelta(days=1), "pranzo", empty, covers=50)
+    data = shopping(world).data
+    assert data["coverage"]["recipes_without_ingredients"] == [
+        {"recipe_id": empty.pk, "recipe_name": "Tagliatelle Esempio"}
+    ]
+    plan = world.c_chef.get(plan_url(world, f"?date_from={DAY}&date_to={DAY}")).data
+    [warning] = [w for w in plan["warnings"] if w["code"] == "recipe_without_ingredients"]
+    assert "Tagliatelle Esempio" in warning["message"]
+
+
+def test_no_report_when_every_dish_has_ingredients(world, kit):
+    assert shopping(world).data["coverage"]["recipes_without_ingredients"] == []

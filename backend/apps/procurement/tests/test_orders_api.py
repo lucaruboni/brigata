@@ -720,10 +720,10 @@ def test_print_html(world, setup):
     assert "totale parziale" in html.lower()
 
 
-def test_diff_delegates_to_planning(world, setup, monkeypatch):
+def test_diff_delegates_to_drafts(world, setup, monkeypatch):
     order = f.make_order(world.a, setup.supplier)
-    fake = types.ModuleType("apps.procurement.planning")
+    fake = types.ModuleType("apps.procurement.drafts")
     fake.order_diff = lambda o: {"lines": [], "has_differences": False, "order_id": o.pk}
-    monkeypatch.setitem(sys.modules, "apps.procurement.planning", fake)
+    monkeypatch.setitem(sys.modules, "apps.procurement.drafts", fake)
     r = world.c_op.get(url(world, f"{order.pk}/diff/"))
     assert r.status_code == 200 and r.data == {"lines": [], "has_differences": False, "order_id": order.pk}

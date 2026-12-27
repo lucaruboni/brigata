@@ -127,6 +127,22 @@ class PlanInput:
     supplier_filter: int | None = None
     # Versioni correnti delle preparazioni di base usate dalle ricette (vedi expansion.py).
     sub_recipes: Mapping[int, SubRecipeIn] = field(default_factory=dict)
+    # Riconciliazione con le bozze esistenti (vedi drafts.py); vuoti = si calcola solo il periodo.
+    # Giorni da ordinare per ingrediente, al posto del periodo.
+    ingredient_days: Mapping[int, frozenset[date]] = field(default_factory=dict)
+    # Solo per i fornitori senza giorni di consegna: consegne già proposte dalle bozze, per fornitore
+    # (bozze che toccano il periodo) e per ingrediente (bozze di altri giorni).
+    supplier_deliveries: Mapping[int, frozenset[date]] = field(default_factory=dict)
+    ingredient_deliveries: Mapping[int, frozenset[date]] = field(default_factory=dict)
+
+    def to_order(self, ingredient_id: int, day: date) -> bool:
+        """Il fabbisogno di quel giorno va ordinato in questo calcolo?"""
+        days = self.ingredient_days.get(ingredient_id)
+        return day in days if days is not None else self.date_from <= day <= self.date_to
+
+    def horizon(self, ingredient_id: int) -> date:
+        """Ultimo giorno della simulazione per l'ingrediente."""
+        return max((*self.ingredient_days.get(ingredient_id, ()), self.date_to))
 
 
 # --------------------------------------------------------------------------- output
@@ -289,8 +305,20 @@ def _cost(product: ProductIn, packs: Decimal) -> tuple[Decimal | None, Notice | 
     return nominal_total / per * price, None
 
 
+def _already_proposed(plan: PlanInput, supplier_id: int, ingredient_id: int, day: date) -> bool:
+    """Una bozza ha già una consegna utile per quel giorno (fornitori senza giorni di consegna).
+
+    Le bozze di altri giorni valgono solo fuori dal periodo richiesto: per il periodo si propone una
+    consegna sua, non quella della settimana prima.
+    """
+    proposed = plan.supplier_deliveries.get(supplier_id, frozenset())
+    if not plan.date_from <= day <= plan.date_to:
+        proposed = proposed | plan.ingredient_deliveries.get(ingredient_id, frozenset())
+    return any(d <= day for d in proposed)
+
+
 def _delivery_for(
-    need_date: date, supplier: SupplierIn, today: date, fallback_date: date | None
+    need_date: date, supplier: SupplierIn, today: date, proposed: Sequence[date]
 ) -> tuple[date, Notice | None]:
     if supplier.delivery_weekdays:
         d = need_date
@@ -304,8 +332,8 @@ def _delivery_for(
             f"{supplier.name}: nessun giorno di consegna ({giorni}) tra oggi e il {need_date:%d/%m/%Y}. "
             "Consegna proposta il giorno del servizio: verificare con il fornitore.",
         )
-    target = fallback_date or need_date
-    return target, None
+    # L'ultima consegna proposta che arriva in tempo: così ogni giorno sta nel tratto della sua consegna.
+    return max((d for d in proposed if d <= need_date), default=need_date), None
 
 
 def _deadline(supplier: SupplierIn, delivery: date, now: datetime) -> tuple[date, bool]:
@@ -363,6 +391,7 @@ def compute_plan(plan: PlanInput) -> PlanResult:
                 ingredient = plan.ingredients.get(line.ingredient_id)
                 if ingredient is None:
                     continue
+                wanted = plan.to_order(line.ingredient_id, sn.date)
                 per_portion = line.quantity / ref
                 yld = _effective_yield(ingredient)
                 net_before = per_portion * dp.base
@@ -391,8 +420,8 @@ def compute_plan(plan: PlanInput) -> PlanResult:
                         net_base=net_base,
                         gross_base=gross_base,
                         line_dimension=dim,
-                        in_window=in_window,
-                        orderable_need=in_window and sn.date >= today,
+                        in_window=wanted,
+                        orderable_need=wanted and sn.date >= today,
                         approximate=recipe.approximate,
                         via=line.via,
                         own_quantity=line.own_quantity,
@@ -421,9 +450,13 @@ def compute_plan(plan: PlanInput) -> PlanResult:
         product = plan.ingredients[iid].product
         if product is None:
             continue
-        dates = [s.date for s in srcs if s.orderable_need and s.gross_base > 0]
+        sid = product.supplier_id
+        dates = [
+            s.date
+            for s in srcs
+            if s.orderable_need and s.gross_base > 0 and not _already_proposed(plan, sid, iid, s.date)
+        ]
         if dates:
-            sid = product.supplier_id
             first_need_by_supplier[sid] = min(min(dates), first_need_by_supplier.get(sid, date.max))
 
     items: list[ItemResult] = []
@@ -611,8 +644,15 @@ def _compute_item(
                 )
                 continue
             events.append((max(start_of(sup.delivery_date, tz), t0), 0, "arrivo", q, sup))
+    horizon = plan.horizon(ingredient.ingredient_id)
+    first_need = first_need_by_supplier.get(supplier.supplier_id)
+    proposed = [
+        *([first_need] if first_need else []),
+        *plan.supplier_deliveries.get(supplier.supplier_id, ()),
+        *plan.ingredient_deliveries.get(ingredient.ingredient_id, ()),
+    ]
     for s in srcs:
-        if s.at < t0 or s.gross_plan is None or s.date > plan.date_to:
+        if s.at < t0 or s.gross_plan is None or s.date > horizon:
             continue
         events.append((s.at, 1, "fabbisogno", s.gross_plan, s))
     events.sort(key=lambda e: (e[0], e[1]))
@@ -623,9 +663,7 @@ def _compute_item(
     for idx, (_at, _p, kind, _q, ref) in enumerate(events):
         if kind != "fabbisogno" or not ref.orderable_need:
             continue
-        delivery, notice = _delivery_for(ref.date, supplier, today, first_need_by_supplier.get(supplier.supplier_id))
-        if delivery > ref.date:  # sicurezza: una consegna dopo il servizio non lo copre
-            delivery = ref.date
+        delivery, notice = _delivery_for(ref.date, supplier, today, proposed)
         need_slot[idx] = delivery
         if delivery not in slots:
             send, passed = _deadline(supplier, delivery, plan.now)
@@ -649,7 +687,7 @@ def _compute_item(
         warnings.append(
             Notice(
                 "delivery_days_missing",
-                f"{supplier.name}: giorni di consegna non configurati, un'unica consegna proposta.",
+                f"{supplier.name}: giorni di consegna non configurati, consegna proposta per il primo giorno utile.",
             )
         )
     for s in srcs:
@@ -705,11 +743,15 @@ def _compute_item(
         for idx, ev in segment:
             _at, _p, kind, q, ref = ev
             if kind == "fabbisogno":
-                run -= q
                 if idx in need_slot and need_slot[idx] == slot.delivery_date:
+                    run -= q
                     slot.need += q
                     min_gap = min(min_gap, run)
                 else:
+                    # Giorno non richiesto: usa la merce che c'è, ma quello che manca non si ordina qui (§5).
+                    used = min(q, max(run, ZERO))
+                    run -= used
+                    prior_shortage += q - used
                     slot.other_need += q
             else:
                 run += q

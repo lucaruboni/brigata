@@ -425,17 +425,20 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
 - `POST plan/generate-orders/` `{date_from, date_to, supplier?}` + `Idempotency-Key` →
   crea/aggiorna **bozze** per (fornitore, data consegna). Non tocca mai ordini non in bozza.
   Nelle bozze esistenti: righe calcolate aggiornate, righe con `manual_override` mantengono la quantità
-  (aggiornando `calculated_packs`), righe manuali mantenute. Risposta `{orders: [Order], created, updated}`.
+  (aggiornando `calculated_packs`), righe manuali mantenute. Risposta `{orders: [Order], created, updated, removed,
+  leftovers}`. `removed` = quantità scritte a mano tolte perché lo chef ha scelto un altro prodotto o escluso
+  l'ingrediente; `leftovers` = quantità scritte a mano rimaste in una bozza senza più un fabbisogno. Ogni voce:
+  `{order, supplier, supplier_name, delivery_date, ingredient, description, packs, purchase_unit_label}`.
+  Regole complete: `calcolo-fabbisogni.md` §9.
   Facoltativi (wizard «Prepara gli ordini», `calcolo-fabbisogni.md` §4-bis):
   `choices: [{ingredient, product}]` = prodotto scelto «per questo giro» al posto del preferito;
   `exclude: [ingredient]` = ingredienti da non ordinare in questo giro; `remember_choices: bool` (predefinito `false`) =
   il prodotto scelto diventa il preferito dell'ingrediente (registrato negli eventi). Prodotto inesistente, di un altro
   ingrediente o di un'altra struttura, inattivo o con fornitore inattivo, due scelte per lo stesso ingrediente o un
-  ingrediente sia scelto sia escluso → **400**, mai una sostituzione silenziosa. Cambiando fornitore o escludendo, le righe
-  *calcolate* di quell'ingrediente nelle bozze del vecchio fornitore (periodo sovrapposto) vengono tolte; righe manuali e
-  con `manual_override` restano; una bozza generata che resta vuota viene eliminata. Senza questi campi: comportamento invariato.
+  ingrediente sia scelto sia escluso → **400**, mai una sostituzione silenziosa. Una scelta diversa dal prodotto predefinito vale anche per i giri successivi
+  sugli stessi giorni, finché non se ne fa un'altra. `remember_choices` registra solo le scelte che cambiano il predefinito.
 - `POST plan/preview/` (stesso corpo di `generate-orders/`, ruoli di scrittura, throttle `heavy`) → come `GET plan/`
-  calcolato con scelte ed esclusioni; **non scrive nulla**. Serve al riepilogo del wizard (fornitori, consegne, costi).
+  calcolato con scelte ed esclusioni; **non scrive nulla**. Mostra solo il periodo richiesto: le bozze già fatte non entrano.
 - `GET plan/shopping-list/?date_from&date_to[&exclude=1,2]` → lista della spesa **senza fornitori** (throttle `heavy`;
   non membri 404; l'operatore può leggerla):
   `{date_from, date_to, generated_at, coverage: {services, without_covers, without_dishes,
@@ -446,7 +449,7 @@ Valori `null` = non calcolabile (mai 0 per costi mancanti). Per item non ordinab
   indipendente dalla confezione (voci a 0 non compaiono: `covered_count`). `candidates` ha un elemento per prodotto attivo
   con fornitore attivo (il preferito per primo): `{product_id, supplier_id, supplier_name, display_name, pack_size,
   pack_unit, usable_pack_size, purchase_unit_label, price, price_basis, price_date, preferred, unit_compatible, packs,
-  order_quantity, quantity_unit, excess, estimated_cost (null = non calcolabile, mai 0), next_delivery?: {date,
+  order_quantity, quantity_unit, excess, yield_percent (la confezione e il costo usano la resa del candidato), estimated_cost (null = non calcolabile, mai 0), next_delivery?: {date,
   send_date}, warnings: [{code: price_old|price_missing|incompatible_units, message}]}`. `price_old` = prezzo di più di
   60 giorni. `comparable_price` + `comparable_unit` (kg|l|pz, l'unità della voce; entrambi `null` se non calcolabili) =
   prezzo per unità **utilizzabile**, per confrontare confezioni e basi di prezzo diverse; è solo un dato in più. `next_delivery` c'è solo se il fornitore ha giorni di consegna (prima consegna con data d'invio non scaduta,

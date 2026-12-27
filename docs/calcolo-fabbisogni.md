@@ -164,19 +164,18 @@ Il wizard «Prepara gli ordini» non cambia il motore: gli passa due parametri f
   Con `remember_choices` il prodotto scelto diventa anche il preferito dell'ingrediente (con registrazione dell'evento).
 - **Esclusione**: l'ingrediente esce dal calcolo («lo compro fuori», «ce l'ho già»): nessuna riga d'ordine.
 - **Senza parametri** il risultato è identico a prima.
-- **Coerenza delle bozze**: dopo la generazione, per gli ingredienti scelti o esclusi si tolgono le righe *calcolate*
-  rimaste nelle bozze generate (stato `bozza`, `generated`) il cui periodo coperto è interamente dentro quello richiesto (le bozze che coprono anche altri giorni non si toccano) e che
-  non sono state aggiornate in questo giro (quindi quelle del vecchio fornitore X o dell'ingrediente escluso). Restano le
-  righe manuali (`is_manual_line`) e quelle con quantità modificata a mano (`manual_override`). Una bozza generata che
-  resta senza righe è eliminata. Gli ordini non in bozza non si toccano mai.
+- **Coerenza delle bozze**: vedi §9. Una scelta «per questo giro» diversa dal prodotto predefinito è segnata nella riga
+  (`calc_detail.chosen`) e resta valida per i giorni che copre anche se un giro successivo non la ripete.
 
 **Lista della spesa** (`shopping.py`): per ogni ingrediente la quantità da comprare nel periodo è
 `fabbisogno lordo − scorta nota − arrivi`, con le regole dei §5 e §7 (scorta consumata una volta, bozze non sono
 arrivi, ricezioni come scorta). Non è un secondo calcolo: si esegue lo stesso `compute_plan` dando a ogni ingrediente
 un prodotto *neutro* (confezione 0,001 g/ml/pz, un solo fornitore senza giorni di consegna), così il valore è il
 massimo scoperto cumulato del periodo, indipendente da confezioni e consegne. L'**unità naturale** è quella delle righe
-di ricetta se è una sola, altrimenti quella del prodotto preferito. La resa è quella del prodotto predefinito (o
-dell'ingrediente): per un candidato con resa diversa le confezioni mostrate sono un'indicazione. Per ogni prodotto
+di ricetta se è una sola, altrimenti quella del prodotto preferito. La quantità mostrata usa la resa del prodotto
+predefinito (o dell'ingrediente); per un candidato con resa diversa si ricalcola con la sua, quindi confezioni e costo
+sono quelli che avrebbe l'ordine. `comparable_price` è il prezzo per kg, litro o pezzo di contenuto utilizzabile: si
+confronta solo tra prodotti con la stessa resa. Per ogni prodotto
 candidato (attivo, fornitore attivo) si applicano le stesse formule del §7 (`packs_for`) e del §8 (costo, mai 0):
 confezioni, quantità ordinata, eccedenza, costo; unità non convertibili → `unit_compatible = false`. Un prezzo con data
 oltre 60 giorni dà l'avviso informativo `price_old`. Il preferito è solo il valore predefinito: il «più conveniente» non è
@@ -199,8 +198,9 @@ Per ogni ingrediente si simula una **linea temporale** a partire da `T0`:
   - Gli ordini in **bozza** non sono arrivi (caso K).
   - Una quantità ricevuta esce dagli arrivi ed entra nelle scorte: mai contata due volte (caso K).
 - Uscite: i fabbisogni lordi dei servizi con data/ora ≥ `T0` e ≤ fine periodo, in ordine
-  cronologico (colazione 07:00, pranzo 12:00, cena 19:00, ora locale). I servizi tra `T0` e
-  l'inizio del periodo consumano scorte ma non generano ordini.
+  cronologico (colazione 07:00, pranzo 12:00, cena 19:00, ora locale). I servizi fuori dal periodo
+  richiesto consumano le scorte che trovano ma **non generano ordini**, anche se cadono dopo la prima
+  consegna: quello che manca a loro è segnalato (`prior_shortage`), non aggiunto alla quantità.
 - La stessa scorta è consumata **una sola volta**, dal servizio che viene prima (caso J).
 - Un arrivo con consegna successiva a un servizio non ne copre il fabbisogno.
 - Se prima del periodo il saldo diventa negativo, al momento dell'inizio del periodo viene
@@ -215,8 +215,9 @@ non genera un'unica consegna di freschi.
   più recente con `oggi ≤ consegna ≤ data servizio`. Una consegna copre i servizi fino alla
   consegna successiva. Se nessuna consegna utile esiste tra oggi e il servizio →
   consegna = data del servizio con avviso `no_delivery_day`.
-- Fornitore **senza** giorni configurati: un'unica consegna alla data del primo servizio
-  (non passato) del periodo che ne ha bisogno, con avviso `delivery_days_missing`.
+- Fornitore **senza** giorni configurati: consegna alla data del primo servizio (non passato) del periodo che ne ha
+  bisogno, con avviso `delivery_days_missing`. Se per gli stessi giorni c'è già una bozza, resta la sua data: ogni
+  servizio va all'ultima consegna proposta che arriva in tempo, e una consegna nuova nasce solo per i giorni prima.
 - **Data d'invio** = consegna − anticipo (giorni). Se la data d'invio è passata, o è oggi e
   l'orario limite è superato → `deadline_passed` (avviso chiaro, la proposta resta visibile).
 - Servizi con data già passata nel periodo → `service_in_past`, nessun ordine.
@@ -247,7 +248,24 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 
 ## 9. Ordini, fotografie e differenze
 
-- La generazione crea/aggiorna solo **bozze** per (fornitore, data di consegna).
+- La generazione crea/aggiorna solo **bozze** per (fornitore, data di consegna). Se lo chef ha spostato la data di una
+  bozza, la nuova data resta.
+- **Una regola sola per le bozze già fatte** (`drafts.py`): ogni riga calcolata sa per quali giorni serve (le sue fonti).
+  Rifare un giro, per lo stesso periodo o per un altro, non ordina mai due volte lo stesso giorno e non perde un giorno
+  già coperto:
+  - le righe calcolate per i giorni richiesti si sostituiscono, anche se erano di un altro fornitore; se il piatto non è
+    più in menu, si tolgono;
+  - se la riga copriva anche altri giorni, quelli restano: con lo stesso prodotto si sommano nella stessa riga, con un
+    prodotto diverso (o un'esclusione) restano al prodotto di prima, ricalcolati;
+  - le bozze che riguardano solo altri giorni non si toccano;
+  - un ingrediente che non si può ordinare (nessun prodotto, unità incompatibili) lascia la sua riga com'è: niente si
+    toglie senza qualcosa che lo sostituisca. Lo stesso vale quando si genera per un solo fornitore;
+  - una bozza generata che resta senza righe (e senza note) si elimina; il periodo coperto si ricava dalle righe.
+- **Quantità scritte a mano** (`manual_override`): restano, anche a zero, e seguono la riga se cambia la consegna. Si
+  tolgono solo quando lo chef sceglie un altro prodotto o esclude l'ingrediente, e la risposta lo dice (`removed`). Se il
+  fabbisogno sparisce da solo restano con `calculated_packs = 0` e vengono segnalate (`leftovers`).
+- Le **differenze** usano i prodotti dell'ordine stesso, anche quelli scelti «per questo giro», e saltano i giorni che
+  un'altra bozza copre già.
 - Alla **conferma** l'ordine salva una fotografia (righe, quantità, dettagli di calcolo, versioni
   delle ricette). Modifiche successive a ricette/menu/coperti non lo riscrivono (caso G):
   `GET orders/{id}/diff/` mostra le differenze rispetto al fabbisogno attuale.
@@ -272,6 +290,7 @@ da acquistare 1,9 l → 2 confezioni → eccedenza 0,1 l.
 | `no_delivery_day` / `delivery_days_missing` | consegne non configurate o non utili |
 | `deadline_passed` | termine d'ordine superato |
 | `service_in_past` | servizio con data passata |
+| `recipe_without_ingredients` | piatti in menu senza nemmeno un ingrediente: quello che serve non è nel calcolo né nella lista della spesa |
 | `price_missing` | prezzo assente: costo non calcolabile |
 | `approximate_quantities` | ricetta con quantità indicative |
 | `subrecipe_yield_missing` | preparazione di base senza resa dichiarata né calcolabile (ingredienti in pezzi o dosi) usata con una quantità in g/ml: la riga **non è inclusa** nel calcolo |

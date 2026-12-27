@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -174,6 +175,47 @@ def _dishes_summary(item: ItemResult) -> list[dict[str, Any]]:
     ]
 
 
+def _yield_of(product: Product, ing: Ingredient) -> Decimal:
+    return Decimal(ing.default_yield_percent if product.yield_percent is None else product.yield_percent)
+
+
+def _needs_by_yield(
+    ingredients: dict[int, Ingredient],
+    neutral: dict[int, IngredientIn],
+    results: dict[int, ItemResult],
+    dims: dict[int, Dimension | None],
+    quantities: Callable[[dict[int, IngredientIn]], dict[int, ItemResult]],
+) -> dict[tuple[int, Decimal], Decimal]:
+    """Quantità da comprare per (ingrediente, resa), per i prodotti con una resa diversa da quella predefinita.
+
+    Il filetto con resa 100% si compra in quantità minore del pesce intero con resa 50%: senza ricalcolare,
+    confezioni e costo del confronto sarebbero sbagliati. Una proporzione non basta (righe lorde, scorte).
+    """
+    todo: dict[int, list[Decimal]] = {}
+    for iid, base in neutral.items():
+        ing = ingredients.get(iid)
+        if ing is None or iid not in results:
+            continue
+        current = Decimal(base.product.yield_percent if base.product and base.product.yield_percent else 0)
+        current = current or Decimal(base.default_yield_percent)
+        others = {_yield_of(p, ing) for p in ing.products.all() if p.active and p.supplier.active} - {current}
+        if others:
+            todo[iid] = sorted(others)
+    out: dict[tuple[int, Decimal], Decimal] = {}
+    while todo:  # di solito nessun giro, o uno
+        batch = {iid: yields.pop() for iid, yields in todo.items()}
+        todo = {iid: yields for iid, yields in todo.items() if yields}
+        plan = {}
+        for iid, value in batch.items():
+            dim = dims[iid]
+            assert dim is not None
+            plan[iid] = replace(neutral[iid], product=_neutral_product(iid, dim, value))
+        for iid, item in quantities(plan).items():
+            if iid in batch and item.orderable:
+                out[(iid, batch[iid])] = item.to_buy
+    return out
+
+
 def shopping_list(
     structure: Structure, date_from: date, date_to: date, excluded: set[int] | None = None
 ) -> dict[str, Any]:
@@ -189,12 +231,16 @@ def shopping_list(
         if dim is not None:
             y = ing_in.product.yield_percent if ing_in.product else None
             neutral[it.ingredient_id] = replace(ing_in, product=_neutral_product(it.ingredient_id, dim, y))
-    second_input: PlanInput = replace(
-        plan_in,
-        ingredients={**plan_in.ingredients, **neutral},
-        suppliers={NEUTRAL_SUPPLIER_ID: SupplierIn(NEUTRAL_SUPPLIER_ID, "")},
-    )
-    results = {it.ingredient_id: it for it in compute_plan(second_input).items}
+
+    def quantities(neutral_ingredients: dict[int, IngredientIn]) -> dict[int, ItemResult]:
+        second: PlanInput = replace(
+            plan_in,
+            ingredients={**plan_in.ingredients, **neutral_ingredients},
+            suppliers={NEUTRAL_SUPPLIER_ID: SupplierIn(NEUTRAL_SUPPLIER_ID, "")},
+        )
+        return {it.ingredient_id: it for it in compute_plan(second).items}
+
+    results = quantities(neutral)
 
     ingredients = {
         i.id: i
@@ -203,6 +249,7 @@ def shopping_list(
         .prefetch_related(Prefetch("products", queryset=Product.objects.select_related("supplier")))
     }
 
+    needed = _needs_by_yield(ingredients, neutral, results, dims, quantities)
     items: list[dict[str, Any]] = []
     not_orderable: list[dict[str, Any]] = []
     covered = 0
@@ -228,7 +275,13 @@ def shopping_list(
             continue
         eq = plan_in.ingredients[ingredient_id].equivalences
         active = [p for p in ing.products.all() if p.active and p.supplier.active]
-        candidates = [_candidate(p, ing, to_buy, dim, eq, plan_in.now, cache) for p in active]
+        candidates = [
+            {
+                **_candidate(p, ing, needed.get((ing.id, _yield_of(p, ing)), to_buy), dim, eq, plan_in.now, cache),
+                "yield_percent": _num(_yield_of(p, ing)),
+            }
+            for p in active
+        ]
         candidates.sort(key=lambda c: (not c["preferred"], c["supplier_name"].casefold(), c["display_name"].casefold()))
         entry = {**base, "unit": unit, "to_buy": _q(to_buy, dim)}
         if not active:

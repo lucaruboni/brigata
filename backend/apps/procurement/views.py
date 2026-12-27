@@ -313,7 +313,7 @@ class OrderViewSet(BaseViewSet):
     @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def diff(self, request: Request, sid: int, pk: str) -> Response:
-        from apps.procurement.planning import order_diff
+        from apps.procurement.drafts import order_diff
 
         return Response(order_diff(self.get_object()))
 
