@@ -406,6 +406,18 @@ describe("numeri delle portate cambiati dopo (C13)", () => {
     ).toHaveLength(6);
   });
 
+  it("il tipo di servizio cambiato per una portata passa alle caselle vuote, non ai piatti scritti", () => {
+    const base = schemes(2).shared;
+    let slots = padSlots([], base);
+    const first = slots.find((s) => s.course === "primo") as Slot;
+    slots = setSlot(slots, first.key, { recipe: { id: 1, name: "A" } });
+    const buffet = base.map((r) =>
+      r.course === "primo" ? { ...r, serving: "buffet" as const } : r,
+    );
+    const out = reconcileWithScheme(slots, buffet).filter((s) => s.course === "primo");
+    expect(out.map((s) => s.serving)).toEqual(["alternativa", "buffet"]);
+  });
+
   it("raggiunge anche i giorni già toccati (prima restava a 3 mentre gli altri andavano a 6)", () => {
     let ctx = ctxOf([], emptyWork(), schemes(3));
     const day2first = slotsOf(ctx, 2, "cena").find((s) => s.course === "primo") as Slot;

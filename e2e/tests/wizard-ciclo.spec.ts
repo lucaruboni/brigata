@@ -257,3 +257,33 @@ test("compila velocemente: modifica un giorno di un ciclo esistente senza toccar
     })
     .toEqual(["1:Piatto nuovo", "2:Piatto vecchio"]);
 });
+
+test("compila velocemente: un giorno scritto altrove nel frattempo non si sovrascrive (due dispositivi)", async ({ page }) => {
+  const api = new Api(page);
+  const { sid } = await api.registerAndCreateStructure("Hotel Due Dispositivi");
+  const base = `/api/s/${sid}`;
+  const mk = (name: string, category: string) =>
+    api.post(`${base}/recipes/`, { name, category, reference_portions: "1", lines: [] });
+  await mk("Pasta di prova", "primo");
+  const altrui = await mk("Zuppa di altri", "primo");
+  const cycle = await api.post(`${base}/cycles/`, { name: "Ciclo condiviso", kind: "settimanale", start_date: isoDate(0) });
+  await page.goto(`/s/${sid}/cicli/${cycle.id}/compila`);
+  await page.getByRole("combobox", { name: /Primo 1 · Pranzo giorno 1/ }).fill("Pasta");
+  await page.keyboard.press("Enter");
+  await leaveField(page);
+  // l'altro dispositivo scrive lo stesso pranzo; qui la pagina non ha ancora riletto nulla
+  await api.post(`${base}/cycles/${cycle.id}/dishes/bulk/`, {
+    dishes: [{ day_index: 1, service_type: "pranzo", course: "primo", recipe: altrui.id }],
+    replace: [{ day_index: 1, service_type: "pranzo" }],
+  });
+  await page.getByRole("button", { name: "Salva e vai al giorno 2" }).click();
+  await expect(page.getByText("Il giorno 1 è stato cambiato anche da un altro dispositivo.")).toBeVisible();
+  const serverDishes = async () =>
+    ((await api.get(`${base}/cycles/${cycle.id}/`)) as CycleOut).dishes.map((d) => `${d.day_index}:${d.recipe_name}`);
+  expect(await serverDishes()).toEqual(["1:Zuppa di altri"]);
+  // «Usa l'altra»: si vede il giorno com'è sul server
+  await page.getByRole("button", { name: "Vai al giorno 1" }).click();
+  await page.getByRole("button", { name: "Usa l'altra" }).click();
+  await expect(page.getByRole("button", { name: /Cambia .*Zuppa di altri/ })).toBeVisible();
+  expect(await serverDishes()).toEqual(["1:Zuppa di altri"]);
+});

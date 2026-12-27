@@ -707,6 +707,12 @@ export function reconcileWithScheme(slots: Slot[], scheme: CourseScheme[]): Slot
       out = next;
     }
     while (choice().length < row.count) out = addBox(out, row.course, row.serving);
+    // il tipo di servizio scelto per la portata vale per le caselle ancora vuote (i piatti scritti restano com'erano)
+    out = out.map((s) =>
+      s.course === row.course && !s.fixed && !isWritten(s) && s.serving !== row.serving
+        ? { ...s, serving: row.serving }
+        : s,
+    );
   }
   return out;
 }
