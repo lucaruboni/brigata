@@ -133,7 +133,9 @@ describe("Compila velocemente (pagina dei giorni)", () => {
     // ricarica: la pagina riparte da zero e ritrova il lavoro senza chiedere nulla
     view.unmount();
     open();
-    expect(await screen.findByRole("button", { name: /Cambia .*Pasta di prova/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Cambia .*Pasta di prova/ }),
+    ).toBeInTheDocument();
   });
 
   it("menu-10: il testo scritto ma non scelto resta nella sua casella e non passa al giorno dopo", async () => {
@@ -161,9 +163,7 @@ describe("Compila velocemente (pagina dei giorni)", () => {
     ];
     open();
     await screen.findByText(/Giorno 1 · lunedì/);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Aggiungi una casella: Primi Cena" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi una casella: Primi Cena" }));
     await typeInto(/Primo 3 · Cena giorno 1/, "Minestra");
     await userEvent.keyboard("{Enter}");
     await userEvent.click(await screen.findByRole("button", { name: "Salva e vai al giorno 2" }));
@@ -200,22 +200,23 @@ describe("Compila velocemente (pagina dei giorni)", () => {
   it("C4: «Copia da…» riempie solo le caselle vuote, e «Annulla» resta nella riga", async () => {
     server.cycles = [
       makeCycle({
-        dishes: [
-          dish(1, 1, "pranzo", "primo", R.risotto),
-          dish(2, 2, "pranzo", "primo", R.pasta),
-        ],
+        dishes: [dish(1, 1, "pranzo", "primo", R.risotto), dish(2, 2, "pranzo", "primo", R.pasta)],
       }),
     ];
     open("/s/1/cicli/5/compila?giorno=2");
     await screen.findByText(/Giorno 2 · martedì/);
     await userEvent.click(screen.getByRole("button", { name: "Copia da…" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Giorno 1 · lunedì · 1 piatto/ }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Giorno 1 · lunedì · 1 piatto/ }),
+    );
     // il piatto già scritto non è stato sostituito; il copiato è in una casella vuota
     expect(screen.getByRole("button", { name: /Cambia .*Pasta di prova/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Cambia .*Risotto di prova/ })).toBeInTheDocument();
     expect(screen.getByText("Copiati 1 piatto dal giorno 1")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
-    expect(screen.queryByRole("button", { name: /Cambia .*Risotto di prova/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Cambia .*Risotto di prova/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Cambia .*Pasta di prova/ })).toBeInTheDocument();
   });
 
@@ -225,9 +226,15 @@ describe("Compila velocemente (pagina dei giorni)", () => {
     await userEvent.click(box);
     await userEvent.paste("risotto di prova\nLasagne al forno\n- Pasta di prova");
     expect(await screen.findByText("Incollati 3 piatti")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Cambia .*Pranzo giorno 1: Risotto di prova/ })).toBeInTheDocument();
-    const nuovo = screen.getByRole("button", { name: /Cambia .*Pranzo giorno 1: Lasagne al forno/ });
+    expect(
+      screen.getByRole("button", { name: /Cambia .*Pranzo giorno 1: Risotto di prova/ }),
+    ).toBeInTheDocument();
+    const nuovo = screen.getByRole("button", {
+      name: /Cambia .*Pranzo giorno 1: Lasagne al forno/,
+    });
     expect(within(nuovo).getByText("nuovo")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Cambia .*Pranzo giorno 1: Pasta di prova/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Cambia .*Pranzo giorno 1: Pasta di prova/ }),
+    ).toBeInTheDocument();
   });
 });

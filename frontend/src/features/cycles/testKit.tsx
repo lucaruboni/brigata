@@ -75,7 +75,7 @@ export class FakeServer {
   calls: Call[] = [];
   nextId = 100;
   /** Se impostata, decide la risposta a una richiesta prima del comportamento normale. */
-  hook: ((c: Call) => Response | Promise<Response> | undefined) | null = null;
+  hook: ((c: Call) => Response | undefined | Promise<Response | undefined>) | null = null;
 
   posts(path: RegExp): Call[] {
     return this.calls.filter((c) => c.method === "POST" && path.test(c.path));
@@ -85,10 +85,12 @@ export class FakeServer {
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       const path = url.split("?")[0];
       const method = init?.method ?? "GET";
-      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+      const body = init?.body
+        ? (JSON.parse(String(init.body)) as Record<string, unknown>)
+        : undefined;
       const call: Call = { method, path, body };
       if (method !== "GET") this.calls.push(call);
-      const hooked = this.hook?.(call);
+      const hooked = await this.hook?.(call);
       if (hooked) return hooked;
       if (path.endsWith("/settings/")) return json(SETTINGS);
       if (path.endsWith("/recipes/") && method === "GET") return json(this.recipes);
@@ -120,7 +122,8 @@ export class FakeServer {
         if (!c) return json({}, 404);
         const replace = (body?.replace ?? []) as { day_index: number; service_type: string }[];
         c.dishes = c.dishes.filter(
-          (d) => !replace.some((p) => p.day_index === d.day_index && p.service_type === d.service_type),
+          (d) =>
+            !replace.some((p) => p.day_index === d.day_index && p.service_type === d.service_type),
         );
         for (const d of (body?.dishes ?? []) as Record<string, unknown>[]) {
           const r = this.recipes.find((x) => x.id === d.recipe);
