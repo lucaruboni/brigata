@@ -8,6 +8,7 @@ import { SaveProvider } from "../../hooks/save";
 import { ToastProvider } from "../../components/Toast";
 import { ServiceWizardPage } from "./ServiceWizardPage";
 import type { CycleDish, Service, ServiceDish } from "../../api/types";
+import { addDays, todayISO } from "../../lib/dates";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -730,5 +731,98 @@ describe("Pianifica il servizio (percorso in due passi)", () => {
     await waitFor(() => expect(services).toHaveLength(2));
     expect(writes()[0].body).toMatchObject({ service_type: "pranzo", covers: 45 });
     expect(await coversField("pranzo")).toHaveValue("45");
+  });
+  // ---------- revisione ----------
+  it("tolto l'ultimo piatto, un piatto aggiunto non fa rientrare quelli del ciclo", async () => {
+    services = [makeService({ dishes: [makeDish(1, "Zuppa di prova", "primo")] })];
+    renderWizard();
+    await userEvent.click(await screen.findByRole("button", { name: "Togli Zuppa di prova" }));
+    await screen.findByRole("button", { name: "Rimetti" });
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi ai secondi" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Arrosto di prova/ }));
+    await screen.findByRole("button", { name: /Cambia Arrosto di prova/ });
+    expect(writes().some((c) => c.path.endsWith("/apply/"))).toBe(false);
+    expect(services[0].dishes.map((d) => d.recipe_name)).toEqual(["Arrosto di prova"]);
+  });
+
+  it("un doppio tocco su «Togli» toglie il piatto una volta e non segnala errori", async () => {
+    services = [
+      makeService({
+        dishes: [makeDish(1, "Zuppa di prova", "primo"), makeDish(2, "Pasta di prova", "primo")],
+      }),
+    ];
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === "DELETE") await new Promise((r) => setTimeout(r, 150));
+      return base(url, init);
+    });
+    renderWizard();
+    await userEvent.dblClick(await screen.findByRole("button", { name: "Togli Zuppa di prova" }));
+    await screen.findByRole("button", { name: "Rimetti" });
+    expect(writes().filter((c) => c.method === "DELETE")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("con i coperti non salvati «Vedi il menu» non parte e la riga in basso dice perché", async () => {
+    services = [makeService({ covers: 55, dishes: [makeDish(1, "Zuppa di prova", "primo")] })];
+    fail = (c) => (c.method === "PATCH" ? json({ detail: "Errore del server." }, 500) : null);
+    renderWizard();
+    await userEvent.click(await screen.findByRole("button", { name: "Aumenta coperti cena" }));
+    await screen.findByText(/Non salvato: 56/, undefined, { timeout: 3000 });
+    expect(screen.getByText(/Coperti non salvati: scegli cosa fare/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Vedi il menu" })).toBeDisabled();
+    fail = null;
+    await userEvent.click(screen.getByRole("button", { name: "Riprova" }));
+    await waitFor(() => expect(bySvc(9).covers).toBe(56));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Vedi il menu" })).toBeEnabled());
+  });
+
+  it("i coperti scritti per un servizio da creare restano cambiando giorno e tornando", async () => {
+    renderWizard(true, `/s/1/pianifica/servizio?data=${addDays(todayISO(), 3)}&servizio=cena`);
+    const cena = await coversField("cena");
+    await userEvent.clear(cena);
+    await userEvent.type(cena, "77");
+    await userEvent.click(screen.getByRole("button", { name: "Giorno dopo" }));
+    await waitFor(() => expect(screen.getByLabelText("Coperti cena")).toHaveValue("70"));
+    await userEvent.click(screen.getByRole("button", { name: "Giorno prima" }));
+    await waitFor(() => expect(screen.getByLabelText("Coperti cena")).toHaveValue("77"));
+  });
+
+  it("cicli non letti: lo dice con «Riprova» e non scrive «nessun piatto»; poi riparte", async () => {
+    let down = true;
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      down && url.split("?")[0].endsWith("/cycles/")
+        ? json({ detail: "Errore del server." }, 500)
+        : base(url, init),
+    );
+    renderWizard();
+    expect(await screen.findByText("Errore del server: riprova tra poco.")).toBeInTheDocument();
+    expect(screen.queryByText("Nessun piatto in questo giorno.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Vedi il menu" })).toBeDisabled();
+    down = false;
+    await userEvent.click(screen.getByRole("button", { name: "Riprova" }));
+    expect(await screen.findByText(/Dal ciclo «Ciclo di prova»/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Vedi il menu" })).toBeEnabled();
+  });
+
+  it("ricette non lette: il foglio dice l'errore con «Riprova», non «nessuna ricetta»", async () => {
+    let down = true;
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      down && url.split("?")[0].endsWith("/recipes/")
+        ? json({ detail: "Errore del server." }, 500)
+        : base(url, init),
+    );
+    services = [makeService({ dishes: [makeDish(1, "Zuppa di prova", "primo")] })];
+    renderWizard();
+    await userEvent.click(await screen.findByRole("button", { name: "Aggiungi ai dessert" }));
+    expect(await screen.findByText("Errore del server: riprova tra poco.")).toBeInTheDocument();
+    expect(screen.queryByText("Nessuna ricetta in questa categoria.")).toBeNull();
+    down = false;
+    await userEvent.click(
+      within(screen.getByRole("alert")).getByRole("button", { name: "Riprova" }),
+    );
+    expect(await screen.findByRole("button", { name: /Tiramisù di prova/ })).toBeInTheDocument();
   });
 });

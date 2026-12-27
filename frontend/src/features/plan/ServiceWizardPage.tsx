@@ -147,7 +147,11 @@ export function ServiceWizardPage() {
   const willCreate = needsOrigin && !hasDishes && proposal.length > 0;
   const solo = (existing?.planning_mode ?? settings.data?.default_planning_mode) === "solo_buffet";
 
-  const ops = useServiceOps(sid, date, type, { covers: coversNumber, origin });
+  // se lo chef ha appena tolto piatti qui, un piatto aggiunto non fa rientrare quelli del ciclo o della copia
+  const ops = useServiceOps(sid, date, type, {
+    covers: coversNumber,
+    origin: ghosts.length > 0 ? { kind: "zero" } : origin,
+  });
 
   // ---- salvataggi dei coperti in coda: si completano prima di uscire o di cambiare passo ----
   const [rowState, setRowState] = useState<Partial<Record<ServiceType, RowState>>>({});
@@ -203,7 +207,11 @@ export function ServiceWizardPage() {
   const patchCache = (fn: (s: Service) => Service) =>
     qc.setQueryData<Service[]>(keys.services(sid, date, date), (old) => old?.map(fn));
 
-  const remove = (d: ShownDish) =>
+  const removing = useRef(new Set<string>());
+  const remove = (d: ShownDish) => {
+    // un secondo tocco (o swipe) sulla stessa riga mentre la prima richiesta è in corso non fa nulla
+    if (removing.current.has(d.key)) return;
+    removing.current.add(d.key);
     void act(async () => {
       const out = await ops.remove(d);
       patchCache((s) =>
@@ -221,7 +229,8 @@ export function ServiceWizardPage() {
         },
       ]);
       setAnnounce(`${out.name} tolto. Puoi rimetterlo.`);
-    });
+    }).finally(() => removing.current.delete(d.key));
+  };
   const restore = async (g: Ghost) => {
     const attempt: AddAttempt = { before: null };
     const mark = (patch: Partial<Ghost>) =>
@@ -285,16 +294,25 @@ export function ServiceWizardPage() {
   const planUrl = `/s/${sid}/pianifica?data=${date}&servizio=${type}`;
   const ordersHref = `${planUrl}&vista=ordinare`;
   const anyDishInDay = day.some((s) => s.dishes.length > 0) || shown.length > 0;
+  // un salvataggio dei coperti fallito: i pulsanti non vanno avanti e la riga dice perché
+  const saveProblem = anyError
+    ? { text: "Coperti non salvati: scegli cosa fare sotto il numero.", blocking: true }
+    : null;
+  // finché i cicli non sono arrivati non si può dire «nessun piatto»: potrebbero essere lì
+  const cyclesPending = canWrite && !hasDishes && (cyclesQ.isLoading || cyclesQ.isError);
   const note =
     step === 1 && dayQ.data
-      ? footNote({
-          dishes: shown.length,
-          anyDishInDay,
-          covers: existing ? existing.covers : coversNumber,
-          willCreate,
-          type,
-          from: origin?.kind === "copia" ? "copiati da un altro giorno" : "del ciclo",
-        })
+      ? (saveProblem ??
+        (cyclesPending
+          ? null
+          : footNote({
+              dishes: shown.length,
+              anyDishInDay,
+              covers: existing ? existing.covers : coversNumber,
+              willCreate,
+              type,
+              from: origin?.kind === "copia" ? "copiati da un altro giorno" : "del ciclo",
+            })))
       : null;
 
   const showMenu = () => {
@@ -408,7 +426,12 @@ export function ServiceWizardPage() {
 
   const total = shown.length;
   const primaryBlocked =
-    !dayQ.data || dayQ.isError || (note?.blocking ?? false) || opBusy || waiting !== null;
+    !dayQ.data ||
+    dayQ.isError ||
+    cyclesPending ||
+    (note?.blocking ?? false) ||
+    opBusy ||
+    waiting !== null;
 
   return (
     <WizardShell
@@ -501,6 +524,9 @@ export function ServiceWizardPage() {
             </div>
           )}
 
+          {needsOrigin && cyclesQ.isError && (
+            <ErrorBox error={cyclesQ.error} onRetry={() => void cyclesQ.refetch()} />
+          )}
           {needsOrigin && (
             <div className="sv-origin">
               <p>
@@ -543,6 +569,7 @@ export function ServiceWizardPage() {
           title={addTitle(sheet.course)}
           course={sheet.course}
           recipes={recipes}
+          recipesState={recipesQ}
           busy={sheetBusy}
           error={sheetError}
           serving={
@@ -573,6 +600,7 @@ export function ServiceWizardPage() {
           title={`Al posto di ${sheet.dish.name}`}
           course={sheet.dish.course}
           recipes={recipes}
+          recipesState={recipesQ}
           currentRecipe={sheet.dish.recipe}
           busy={sheetBusy}
           error={sheetError}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CycleDish, MenuCycle, ServiceType } from "../../../api/types";
+import { addDays, todayISO } from "../../../lib/dates";
 import {
   commonServing,
   defaultOrigin,
@@ -158,16 +159,31 @@ describe("riga sopra i pulsanti: una sola nota", () => {
 });
 
 describe("bozza dei servizi da creare (S10)", () => {
-  it("si riprende solo se la data è la stessa", () => {
+  it("ogni data ha la sua bozza: cambiare giorno non perde quanto scritto", () => {
     localStorage.clear();
-    saveDraft(1, {
-      date: "2026-12-17",
-      covers: { cena: "72" },
-      origin: { cena: { kind: "zero" } },
-    });
-    expect(loadDraft(1, "2026-12-17").covers.cena).toBe("72");
-    expect(loadDraft(1, "2026-12-18").covers).toEqual({});
-    saveDraft(1, { date: "2026-12-17", covers: {}, origin: {} });
+    const today = todayISO();
+    const next = addDays(today, 1);
+    saveDraft(1, { date: today, covers: { cena: "72" }, origin: { cena: { kind: "zero" } } });
+    saveDraft(1, { date: next, covers: { pranzo: "30" }, origin: {} });
+    expect(loadDraft(1, today).covers.cena).toBe("72");
+    expect(loadDraft(1, next).covers.pranzo).toBe("30");
+    expect(loadDraft(1, addDays(today, 2)).covers).toEqual({});
+    saveDraft(1, { date: today, covers: {}, origin: {} });
+    expect(loadDraft(1, today).covers).toEqual({});
+    expect(loadDraft(1, next).covers.pranzo).toBe("30");
+    saveDraft(1, { date: next, covers: {}, origin: {} });
     expect(localStorage.getItem("brigata:wizard-servizio:1")).toBeNull();
+  });
+  it("legge anche la bozza nel formato precedente e butta quelle di giorni passati da tempo", () => {
+    localStorage.clear();
+    const today = todayISO();
+    localStorage.setItem(
+      "brigata:wizard-servizio:1",
+      JSON.stringify({ date: today, covers: { cena: "55" }, origin: {} }),
+    );
+    expect(loadDraft(1, today).covers.cena).toBe("55");
+    saveDraft(1, { date: "2020-01-01", covers: { cena: "9" }, origin: {} });
+    expect(loadDraft(1, "2020-01-01").covers).toEqual({});
+    expect(loadDraft(1, today).covers.cena).toBe("55");
   });
 });

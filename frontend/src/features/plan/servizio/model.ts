@@ -12,6 +12,7 @@ import type {
   Serving,
 } from "../../../api/types";
 import { cycleDayFor } from "../../../lib/cycles";
+import { addDays, todayISO } from "../../../lib/dates";
 import { COURSES, SERVICE_LABEL } from "../../../lib/labels";
 
 export type Origin =
@@ -276,23 +277,43 @@ export interface Draft {
   origin: Partial<Record<ServiceType, Origin>>;
 }
 const draftKey = (sid: number) => `brigata:wizard-servizio:${sid}`;
+type Stored = Record<string, Pick<Draft, "covers" | "origin">>;
 
-export function loadDraft(sid: number, date: string): Draft {
-  const empty: Draft = { date, covers: {}, origin: {} };
+/** Tutte le bozze della struttura, una per data (cambiare giorno non perde quanto scritto per un altro). */
+function readStored(sid: number): Stored {
   try {
     const raw = localStorage.getItem(draftKey(sid));
-    if (!raw) return empty;
-    const d = JSON.parse(raw) as Draft;
-    return d && d.date === date && typeof d.covers === "object" ? { ...empty, ...d } : empty;
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== "object") return {};
+    const old = parsed as Partial<Draft>;
+    // formato precedente: una sola bozza con la propria data
+    if (typeof old.date === "string" && typeof old.covers === "object")
+      return { [old.date]: { covers: old.covers ?? {}, origin: old.origin ?? {} } };
+    return parsed as Stored;
   } catch {
-    return empty;
+    return {};
   }
+}
+
+export function loadDraft(sid: number, date: string): Draft {
+  const one = readStored(sid)[date];
+  return {
+    date,
+    covers: typeof one?.covers === "object" && one.covers ? one.covers : {},
+    origin: typeof one?.origin === "object" && one.origin ? one.origin : {},
+  };
 }
 export function saveDraft(sid: number, d: Draft): void {
   try {
+    const all = readStored(sid);
     if (Object.keys(d.covers).length === 0 && Object.keys(d.origin).length === 0)
-      localStorage.removeItem(draftKey(sid));
-    else localStorage.setItem(draftKey(sid), JSON.stringify(d));
+      delete all[d.date];
+    else all[d.date] = { covers: d.covers, origin: d.origin };
+    // bozze di giorni passati da una settimana: non servono più
+    const oldest = addDays(todayISO(), -7);
+    for (const k of Object.keys(all)) if (k < oldest) delete all[k];
+    if (Object.keys(all).length === 0) localStorage.removeItem(draftKey(sid));
+    else localStorage.setItem(draftKey(sid), JSON.stringify(all));
   } catch {
     /* archivio pieno o disattivato: la bozza resta solo in pagina */
   }

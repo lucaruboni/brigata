@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import type { Course, MenuCycle, Recipe, Service, ServiceType, Serving } from "../../../api/types";
 import { Dialog } from "../../../components/Dialog";
 import { Sheet } from "../../../components/Sheet";
-import { Banner, Spinner } from "../../../components/ui";
+import { Banner, ErrorBox, Spinner } from "../../../components/ui";
 import { formatDateShort } from "../../../lib/dates";
 import { COURSE_SINGULAR, SERVICE_LABEL } from "../../../lib/labels";
 import { plural } from "../../../lib/plural";
@@ -20,6 +20,7 @@ export function RecipeSheet({
   title,
   course,
   recipes,
+  recipesState,
   onPick,
   onClose,
   serving,
@@ -31,6 +32,8 @@ export function RecipeSheet({
   title: string;
   course: Course;
   recipes: Recipe[];
+  /** Stato del caricamento: senza ricette lette non si dice «nessuna ricetta». */
+  recipesState?: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown };
   onPick: (r: Recipe) => void;
   onClose: () => void;
   /** Solo per «Aggiungi»: come si serve il piatto nuovo (parte dal valore degli altri della portata). */
@@ -98,6 +101,10 @@ export function RecipeSheet({
             {error}
           </Banner>
         )}
+        {recipesState?.isError && (
+          <ErrorBox error={recipesState.error} onRetry={() => void recipesState.refetch()} />
+        )}
+        {recipesState?.isLoading && <Spinner label="Carico le ricette…" />}
         <ul className="sv-picks">
           {rows.map((r) => (
             <li key={r.id}>
@@ -109,7 +116,7 @@ export function RecipeSheet({
               </button>
             </li>
           ))}
-          {rows.length === 0 && (
+          {rows.length === 0 && !recipesState?.isError && !recipesState?.isLoading && (
             <li className="sv-empty">
               {query ? "Nessuna ricetta con questo nome." : "Nessuna ricetta in questa categoria."}
             </li>

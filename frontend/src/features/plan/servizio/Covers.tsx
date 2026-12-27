@@ -65,8 +65,12 @@ export function ExistingRow({
     serverValue: service.covers === null ? null : String(service.covers),
     step: 1,
     save: async (value) => {
-      const r = await save(() =>
-        api.update(sid, service.id, { covers: Number(value), row_version: rv.current }),
+      const r = await save(
+        () => api.update(sid, service.id, { covers: Number(value), row_version: rv.current }),
+        // «Riprova» dalla barra in alto: la row_version nuova va tenuta anche in quel caso
+        (again) => {
+          if (again.ok) rv.current = again.data.row_version;
+        },
       );
       if (!r.ok) return { ok: false, error: r.error };
       rv.current = r.data.row_version;
