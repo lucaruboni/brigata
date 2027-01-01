@@ -663,14 +663,15 @@ describe("Pianifica il servizio (percorso in due passi)", () => {
     renderWizard(true, `/s/1/pianifica/servizio?data=${DATE}&servizio=cena&passo=2`);
     expect(await screen.findByText("Passo 2 di 2")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Menu da stampare" })).toBeInTheDocument();
-    expect(
-      await screen.findByRole("button", { name: /Scarica il PDF|Condividi il PDF/ }),
-    ).toBeEnabled();
+    // Il pulsante c'è subito, ma si accende quando il PDF è pronto.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Scarica il PDF|Condividi il PDF/ })).toBeEnabled(),
+    );
     expect(screen.getByRole("link", { name: /Vedi cosa ordinare/ })).toHaveAttribute(
       "href",
       `/s/1/pianifica?data=${DATE}&servizio=cena&vista=ordinare`,
     );
-    expect(screen.getByRole("button", { name: "Stampa" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Stampa" })).toBeEnabled());
     expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes("formato=pdf"))).toHaveLength(
       1,
     );
