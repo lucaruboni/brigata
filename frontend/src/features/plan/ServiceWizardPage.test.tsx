@@ -650,7 +650,7 @@ describe("Pianifica il servizio (percorso in due passi)", () => {
     fetchMock.mockImplementation(
       ((impl) => async (url: string, init?: RequestInit) => {
         if (String(url).includes("formato=pdf"))
-          return new Response(new Blob(["%PDF-1.4 x"]), {
+          return new Response("%PDF-1.4 x", {
             status: 200,
             headers: {
               "content-type": "application/pdf",
