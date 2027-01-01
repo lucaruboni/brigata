@@ -53,9 +53,14 @@ export function useWizardStep(total: number): [number, (step: number, replace?: 
 const TEXT_FIELD =
   'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="date"]), textarea';
 
+/** Sotto questa differenza (px) non è la tastiera, ma la barra degli indirizzi che va e viene. */
+const KEYBOARD_MIN = 120;
+
 /**
  * Con la tastiera del telefono aperta lo spazio è poco: barra del percorso e barra delle sezioni si
  * nascondono finché si scrive (solo schermi a tocco; con una tastiera vera restano).
+ * Su Android il tasto «indietro» chiude la tastiera ma lascia il fuoco nel campo: in quel caso le barre
+ * tornano quando lo schermo visibile torna alto, altrimenti «Avanti» resterebbe nascosto.
  */
 function useTypingFlag(root: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -70,9 +75,29 @@ function useTypingFlag(root: React.RefObject<HTMLElement | null>) {
       const next = e.relatedTarget as HTMLElement | null;
       if (!next?.matches?.(TEXT_FIELD)) set(false);
     };
+    const vv = window.visualViewport;
+    const height = () => (vv ? vv.height * vv.scale : 0); // lo zoom con le dita non conta
+    let width = window.innerWidth;
+    let full = height();
+    let keyboard = false;
+    const onResize = () => {
+      if (window.innerWidth !== width) {
+        // schermo girato: si riparte dalla nuova altezza
+        width = window.innerWidth;
+        full = 0;
+      }
+      full = Math.max(full, height());
+      const open = full - height() > KEYBOARD_MIN;
+      if (open && !keyboard && el.contains(document.activeElement))
+        set(!!document.activeElement?.matches(TEXT_FIELD));
+      if (!open && keyboard) set(false);
+      keyboard = open;
+    };
+    vv?.addEventListener("resize", onResize);
     el.addEventListener("focusin", onIn);
     el.addEventListener("focusout", onOut);
     return () => {
+      vv?.removeEventListener("resize", onResize);
       el.removeEventListener("focusin", onIn);
       el.removeEventListener("focusout", onOut);
       set(false);

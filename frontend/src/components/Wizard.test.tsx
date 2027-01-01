@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { WizardShell, useWizardStep } from "./Wizard";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function Where() {
   const l = useLocation();
@@ -29,6 +32,7 @@ function Demo({ onDone = () => {} }: { onDone?: () => void }) {
         note={step === 1 ? "3 cose da comprare" : undefined}
       >
         <p>Contenuto {step}</p>
+        <input aria-label="Nome" />
       </WizardShell>
       <Where />
     </>
@@ -69,5 +73,35 @@ describe("WizardShell", () => {
   it.each(["0", "3", "abc", "1.5", "-1"])("passo non valido (%s): si riparte dal primo", (p) => {
     renderAt(`/x?passo=${p}`);
     expect(screen.getByText("Passo 1 di 2")).toBeInTheDocument();
+  });
+
+  it("da telefono le barre si nascondono mentre si scrive e tornano se la tastiera si chiude col fuoco nel campo", async () => {
+    const vv = Object.assign(new EventTarget(), { height: 800, scale: 1 });
+    vi.stubGlobal("visualViewport", vv);
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)" }));
+    const resize = (height: number, scale = 1) =>
+      act(() => {
+        Object.assign(vv, { height, scale });
+        vv.dispatchEvent(new Event("resize"));
+      });
+    const typing = () => document.body.dataset.wizardTyping;
+    const { unmount } = renderAt("/x");
+    const field = screen.getByLabelText("Nome");
+    await userEvent.click(field);
+    expect(typing()).toBe("true");
+    resize(480); // tastiera aperta
+    expect(typing()).toBe("true");
+    resize(800); // «indietro» di Android: tastiera chiusa, il fuoco resta
+    expect(field).toHaveFocus();
+    expect(typing()).toBeUndefined();
+    resize(480); // un altro tocco sullo stesso campo: la tastiera si riapre
+    expect(typing()).toBe("true");
+    resize(800);
+    resize(740); // barra degli indirizzi
+    resize(400, 2); // zoom con le dita
+    expect(typing()).toBeUndefined();
+    resize(480);
+    unmount();
+    expect(typing()).toBeUndefined();
   });
 });
