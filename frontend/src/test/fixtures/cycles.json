@@ -1,0 +1,77 @@
+[
+  {
+    "id": 1,
+    "name": "Menu a rotazione di 8 giorni",
+    "kind": "8",
+    "length_days": 8,
+    "start_date": "2026-12-09",
+    "notes": "Ciclo di esempio: modificalo o creane uno tuo.",
+    "active": true,
+    "row_version": 1,
+    "dishes": [
+      {
+        "id": 10,
+        "day_index": 1,
+        "service_type": "cena",
+        "course": "contorno",
+        "recipe": 8,
+        "recipe_name": "Patate arrosto",
+        "serving": "tutti",
+        "share_percent": null,
+        "sort": 0
+      },
+      {
+        "id": 11,
+        "day_index": 1,
+        "service_type": "cena",
+        "course": "dessert",
+        "recipe": 9,
+        "recipe_name": "Torta di mele",
+        "serving": "tutti",
+        "share_percent": null,
+        "sort": 0
+      },
+      {
+        "id": 6,
+        "day_index": 1,
+        "service_type": "cena",
+        "course": "primo",
+        "recipe": 2,
+        "recipe_name": "Risotto alle zucchine",
+        "serving": "alternativa",
+        "share_percent": "50.00",
+        "sort": 0
+      }
+    ],
+    "courses": [
+      {
+        "id": 1,
+        "day_index": 1,
+        "service_type": "cena",
+        "course": "dessert",
+        "participation_percent": "60.00"
+      },
+      {
+        "id": 2,
+        "day_index": 3,
+        "service_type": "cena",
+        "course": "dessert",
+        "participation_percent": "60.00"
+      },
+      {
+        "id": 3,
+        "day_index": 5,
+        "service_type": "cena",
+        "course": "dessert",
+        "participation_percent": "60.00"
+      },
+      {
+        "id": 4,
+        "day_index": 7,
+        "service_type": "cena",
+        "course": "dessert",
+        "participation_percent": "60.00"
+      }
+    ]
+  }
+]

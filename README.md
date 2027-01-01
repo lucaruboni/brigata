@@ -36,7 +36,7 @@ calcolo esterni né servizi AI a pagamento: i calcoli sono deterministici e spie
 
 | Per chi | Documento |
 |---|---|
-| Chef e cucina | [Guida rapida](docs/guida-rapida.md) · [Installare l'app](docs/installazione-pwa.md) |
+| Chef e cucina | [Guida rapida](docs/guida-rapida.md) · [Riempire Brigata con i CSV](docs/guida-csv.md) · [Installare l'app](docs/installazione-pwa.md) |
 | Prodotto | [Storie utente e criteri di accettazione](docs/prodotto/storie-utente.md) |
 | Calcoli | [Regole di calcolo](docs/calcolo-fabbisogni.md) |
 | Sviluppo | [Contratto API](docs/api-contratto.md) · [Decisioni architetturali](docs/adr/README.md) · [CONTRIBUTING](CONTRIBUTING.md) · [Regole per agenti AI](AGENTS.md) |

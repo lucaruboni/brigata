@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brigata - nessuna connessione</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        background: #fbf7f0;
+        color: #1c1917;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        padding: 1rem;
+      }
+      main {
+        max-width: 32rem;
+      }
+      h1 {
+        color: #14532d;
+      }
+      button {
+        font: inherit;
+        min-height: 44px;
+        padding: 0 1.25rem;
+        border-radius: 8px;
+        border: 0;
+        background: #14532d;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sei offline</h1>
+      <p>
+        Non c'è connessione a internet. Brigata ha bisogno della rete per leggere e salvare menu,
+        fabbisogni e ordini: per sicurezza non conserva sul dispositivo i dati della cucina.
+      </p>
+      <p>
+        Controlla il Wi-Fi o la rete dati, poi riprova. I dati già salvati sul server non sono
+        andati persi.
+      </p>
+      <p><button type="button" onclick="location.href = '/'">Riprova</button></p>
+    </main>
+  </body>
+</html>

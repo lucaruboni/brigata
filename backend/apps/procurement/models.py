@@ -61,7 +61,13 @@ FROZEN_STATUSES = (
 ALLOWED_TRANSITIONS: dict[str, tuple[str, ...]] = {
     OrderStatus.BOZZA: (OrderStatus.CONFERMATO, OrderStatus.ANNULLATO),
     OrderStatus.CONFERMATO: (OrderStatus.INVIATO, OrderStatus.BOZZA, OrderStatus.ANNULLATO),
-    OrderStatus.INVIATO: (OrderStatus.RICEVUTO_PARZIALE, OrderStatus.RICEVUTO, OrderStatus.ANNULLATO),
+    # «Non l'ho inviato»: l'invio lo registra una persona e può sbagliare tasto. Ammesso finché non c'è merce ricevuta.
+    OrderStatus.INVIATO: (
+        OrderStatus.CONFERMATO,
+        OrderStatus.RICEVUTO_PARZIALE,
+        OrderStatus.RICEVUTO,
+        OrderStatus.ANNULLATO,
+    ),
     OrderStatus.RICEVUTO_PARZIALE: (OrderStatus.RICEVUTO_PARZIALE, OrderStatus.RICEVUTO),
     OrderStatus.RICEVUTO: (),
     OrderStatus.ANNULLATO: (),

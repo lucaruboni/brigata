@@ -1,0 +1,19 @@
+{
+  "name": "brigata-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Test end-to-end (Playwright) di Brigata: percorso principale, demo, caso L, navigazione mobile",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=desktop-chromium",
+    "test:mobile": "playwright test --project=mobile-pixel7",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

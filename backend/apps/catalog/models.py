@@ -48,6 +48,8 @@ class Supplier(models.Model):
     categories = models.ManyToManyField(SupplierCategory, blank=True, related_name="suppliers")
     contact_name = models.CharField(max_length=200, blank=True)
     phone = models.CharField(max_length=50, blank=True)
+    # Numero a cui mandare gli ordini, se diverso dal telefono (che spesso è un fisso).
+    whatsapp = models.CharField("numero WhatsApp", max_length=50, blank=True, default="")
     email = models.EmailField(blank=True)
     notes = models.TextField(blank=True)
     # 0 = lunedì ... 6 = domenica. Lista vuota = giorni non configurati.
@@ -123,9 +125,7 @@ class Product(models.Model):
     """
 
     structure = models.ForeignKey(Structure, on_delete=models.CASCADE, related_name="products")
-    ingredient = models.ForeignKey(
-        Ingredient, null=True, blank=True, on_delete=models.PROTECT, related_name="products"
-    )
+    ingredient = models.ForeignKey(Ingredient, null=True, blank=True, on_delete=models.PROTECT, related_name="products")
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="products")
     name = models.CharField("nome commerciale", max_length=200, blank=True)
     code = models.CharField("codice prodotto", max_length=60, blank=True)

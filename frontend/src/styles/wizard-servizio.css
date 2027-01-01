@@ -1,0 +1,554 @@
+/* ==========================================================================
+   Percorso «Pianifica il servizio» e anteprima del menu da stampare.
+   Bianco e nero, righe compatte a tutta larghezza con un solo divisore, bersagli di tocco da 48 px.
+   ========================================================================== */
+
+/* ---------- Data ---------- */
+.sv-date {
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+  align-items: center;
+  border-bottom: 1px solid var(--sep);
+}
+.sv-date-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.sv-date-pick > span::first-letter {
+  text-transform: uppercase;
+}
+.sv-date-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ---------- Coperti ---------- */
+.sv-covers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sv-cov {
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--sep);
+}
+.sv-cov-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 52px;
+}
+.sv-cov-name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.sv-cov-name strong {
+  font-size: 1.0625rem;
+}
+.sv-cov-name small {
+  color: var(--label-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.sv-cov-none {
+  color: var(--label-2);
+  font-size: 14px;
+}
+.sv-cov-status {
+  min-height: 0;
+  padding-top: 2px;
+  color: var(--label-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sv-cov-status:empty {
+  display: none;
+}
+.sv-warn {
+  color: var(--err);
+  font-weight: 600;
+}
+.sv-line {
+  margin: var(--s2) 0 0;
+  font-size: 14px;
+}
+.sv-inline-btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-left: var(--s2);
+}
+.sv-link {
+  min-height: 32px;
+  margin-left: var(--s2);
+  padding: 0 var(--s1);
+  background: none;
+  border: 0;
+  color: var(--label);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sv .qs {
+  flex: none;
+}
+
+/* ---------- Segmento ---------- */
+.sv-seg {
+  display: flex;
+  border: 1.5px solid var(--rule);
+}
+.sv-seg-svc {
+  margin-top: var(--s3);
+}
+.sv-seg-btn {
+  flex: 1 1 0;
+  min-height: var(--tap);
+  padding: 0 var(--s2);
+  background: var(--surface);
+  border: 0;
+  border-left: 1.5px solid var(--rule);
+  color: var(--label);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sv-seg-btn:first-child {
+  border-left: 0;
+}
+.sv-seg-btn[aria-pressed="true"] {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+
+/* ---------- Origine dei piatti ---------- */
+.sv-origin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--tap);
+  margin-top: var(--s2);
+  border-bottom: 1px solid var(--sep);
+}
+.sv-origin p {
+  min-width: 0;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.sv-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--sep);
+}
+.sv-sources-sub {
+  margin-left: var(--s4);
+}
+.sv-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s2) 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--sep);
+  color: var(--label);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.sv-source:disabled {
+  color: var(--label-3);
+  cursor: default;
+}
+.sv-source small {
+  display: block;
+  margin-top: 2px;
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ---------- Piatti per portata ---------- */
+.sv-dishes {
+  margin-top: var(--s4);
+}
+.sv-course {
+  margin-top: var(--s4);
+}
+.sv-course-title {
+  margin: 0;
+  padding: var(--s2) 0;
+  border-top: 2px solid var(--rule);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sv-course-title small {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--label-2);
+}
+.sv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sv-item {
+  border-top: 1px solid var(--sep);
+}
+.sv-item:first-child {
+  border-top: 0;
+}
+.sv-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 56px;
+  padding-left: var(--s4);
+  background: var(--surface);
+}
+.sv-name {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sv-name small {
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.sv-name-btn {
+  min-height: 56px;
+  padding: var(--s2) 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sv-row .sv-togli {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.sv-row.is-removed {
+  padding-right: var(--s2);
+  background: var(--surface-2);
+}
+.sv-row.is-removed s {
+  color: var(--label-2);
+}
+.sv-row-error {
+  margin: 0;
+  padding: 0 var(--s4) var(--s2);
+  color: var(--err);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.sv-add {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--s4);
+  background: none;
+  border: 0;
+  color: var(--label);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sv-none {
+  padding: var(--s3) var(--s4);
+  color: var(--label-3);
+  font-size: 14px;
+}
+.sv-load-error {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+.sv .swipe-fg {
+  background: var(--surface);
+}
+
+/* ---------- Fogli ---------- */
+.sv-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.sv-serving {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.sv-serving-label {
+  color: var(--label-2);
+  font-size: 13px;
+}
+.sv-search-btn,
+.sv-search {
+  min-height: var(--tap);
+  padding: 0 var(--s3);
+  background: var(--surface);
+  border: 1.5px solid var(--rule);
+  color: var(--label-2);
+  font: inherit;
+  text-align: left;
+}
+.sv-search {
+  color: var(--label);
+}
+.sv-picks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--sep);
+}
+.sv-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--s2) 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--sep);
+  color: var(--label);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sv-pick small {
+  flex: none;
+  color: var(--label-2);
+  font-weight: 400;
+}
+.sv-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--sep);
+  color: var(--label);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sv-empty {
+  padding: var(--s3) 0;
+  color: var(--label-2);
+  font-size: 14px;
+}
+
+/* ---------- Passo 2 ---------- */
+.sv-actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--sep);
+}
+.sv-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--sep);
+  color: var(--label);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sv-action:disabled {
+  color: var(--label-3);
+  cursor: default;
+}
+.sv-action > span {
+  flex: 1;
+  text-align: left;
+}
+.sv-empty-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+/* ==========================================================================
+   Menu per gli ospiti (anteprima a schermo e stampa): stesse pagine del PDF.
+   1 pt = --mn-unit; a schermo la pagina A4 si adatta alla larghezza, in stampa è lunga 1 pt veri.
+   ========================================================================== */
+.menu-sheets {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s4);
+  page: menu;
+}
+.menu-day {
+  display: grid;
+  gap: var(--s3);
+}
+.mn-frame {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.mn-paper {
+  --mn-unit: calc(100cqw / 595.28);
+  --mn-pad: calc(42.52 * var(--mn-unit));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: calc(841.89 * var(--mn-unit));
+  padding: var(--mn-pad);
+  background: #fff;
+  color: #000;
+  border: 1px solid var(--rule);
+  text-align: center;
+  font-family: "Times New Roman", "Liberation Serif", Times, serif;
+  font-size: calc(var(--mn-size, 14) * var(--mn-unit));
+  line-height: 1.3;
+}
+.mn-title {
+  margin: 0;
+  font-size: calc(26 * var(--mn-unit));
+  line-height: 1.23;
+  font-weight: 700;
+}
+.mn-date {
+  margin: calc(2 * var(--mn-unit)) 0 calc(14 * var(--mn-unit));
+  font-size: calc(14 * var(--mn-unit));
+  font-style: italic;
+  line-height: 1.29;
+}
+.mn-svc {
+  margin: 1em 0 0.45em;
+  font-size: 1.3em;
+  line-height: 1.23;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.mn-service:first-of-type .mn-svc {
+  margin-top: 0.3em;
+}
+.mn-heading {
+  margin: 0.45em 0 0.25em;
+  font-size: 0.8em;
+  line-height: 1.25;
+}
+.mn-dish {
+  margin: 0;
+  font-size: 1em;
+}
+.mn-sep {
+  margin: 0.3em 0;
+  font-size: 0.85em;
+  line-height: 1.15;
+}
+.mn-footer {
+  margin: auto 0 0;
+  padding-top: calc(12 * var(--mn-unit));
+  font-size: calc(10 * var(--mn-unit));
+  line-height: 1.3;
+  font-style: italic;
+  white-space: pre-line;
+}
+.mn-service:last-of-type {
+  margin-bottom: calc(12 * var(--mn-unit));
+}
+
+@page menu {
+  size: A4;
+  margin: 15mm;
+}
+@media print {
+  .app-main:has(.menu-sheets),
+  .menu-page,
+  .sv {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .sv .wzs-body {
+    margin: 0 !important;
+  }
+  /* la pagina del periodo (senza guscio) non carica wizard.css: «no-print» va nascosto anche da qui */
+  .menu-page .no-print,
+  .menu-page .pdf-actions {
+    display: none !important;
+  }
+  .sv-menu > :not(.menu-sheets) {
+    display: none !important;
+  }
+  .menu-sheets,
+  .menu-day {
+    display: block;
+    margin: 0;
+  }
+  .mn-frame {
+    container-type: normal;
+    max-width: none;
+    width: 180mm;
+    margin: 0;
+  }
+  .mn-paper {
+    --mn-unit: 1pt;
+    --mn-pad: 0;
+    min-height: 265mm;
+    padding: 0;
+    border: 0;
+    break-after: page;
+    page-break-after: always;
+  }
+  .menu-day:last-child .mn-frame:last-child .mn-paper {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

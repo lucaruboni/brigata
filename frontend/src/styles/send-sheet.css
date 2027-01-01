@@ -1,0 +1,84 @@
+/* ==========================================================================
+   Invio al fornitore (WhatsApp e PDF): poche righe, un'azione principale per volta.
+   ========================================================================== */
+.send-sheet .btn-lg {
+  min-height: 52px;
+}
+.send-what,
+.send-number {
+  margin: 0;
+  color: var(--label-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.send-number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--tap);
+  border-block: 1px solid var(--sep);
+}
+.send-number strong {
+  color: var(--label);
+  white-space: nowrap;
+}
+.send-number .link-btn {
+  flex: none;
+  min-height: var(--tap);
+}
+.send-ask {
+  padding: var(--s4);
+  border: 2px solid var(--rule);
+}
+.send-ask > p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  outline: none;
+}
+.send-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.send-btns .btn {
+  flex: 1 1 130px;
+}
+.send-form .send-btns .btn-primary {
+  flex-basis: 100%;
+}
+.send-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.send-found .pill {
+  min-height: var(--tap);
+}
+.send-sheet .field-hint {
+  margin: 6px 0 0;
+}
+.send-preview summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.send-preview pre {
+  max-height: 40vh;
+  margin: 0;
+  padding: var(--s3);
+  overflow: auto;
+  border: 1px solid var(--sep);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

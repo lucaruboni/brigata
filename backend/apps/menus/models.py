@@ -21,6 +21,7 @@ PERCENT = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))]
 class Serving(models.TextChoices):
     ALTERNATIVA = "alternativa", "Alternativa (gli ospiti scelgono)"
     TUTTI = "tutti", "Servito a tutti i partecipanti"
+    BUFFET = "buffet", "Buffet (ognuno si serve)"
 
 
 class CycleKind(models.TextChoices):
@@ -63,6 +64,9 @@ class CycleDish(models.Model):
     recipe = models.ForeignKey(Recipe, on_delete=models.PROTECT, related_name="+")
     serving = models.CharField(max_length=12, choices=Serving.choices, default=Serving.ALTERNATIVA)
     share_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, validators=PERCENT)
+    # Solo buffet: minimo di porzioni in esposizione e banco (vedi ServiceDish).
+    min_portions = models.PositiveIntegerField(null=True, blank=True)
+    station = models.CharField("banco", max_length=40, blank=True)
     sort = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -76,7 +80,10 @@ class CycleCourse(models.Model):
     day_index = models.PositiveSmallIntegerField()
     service_type = models.CharField(max_length=10, choices=ServiceType.choices)
     course = models.CharField(max_length=12, choices=Course.choices)
-    participation_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT)
+    participation_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT
+    )
+    grams_per_head = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -125,7 +132,11 @@ class ServiceCourse(models.Model):
 
     service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name="courses")
     course = models.CharField(max_length=12, choices=Course.choices)
-    participation_percent = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT)
+    participation_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("100"), validators=PERCENT
+    )
+    # Buffet: grammi di questa portata per partecipante (opzione «grammi a testa»); vuoto = si usa la quota.
+    grams_per_head = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["service", "course"], name="uniq_service_course")]
@@ -139,6 +150,10 @@ class ServiceDish(models.Model):
     serving = models.CharField(max_length=12, choices=Serving.choices, default=Serving.ALTERNATIVA)
     share_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, validators=PERCENT)
     confirmed_portions = models.PositiveIntegerField(null=True, blank=True)
+    # Buffet: minimo in esposizione, banco di servizio, porzioni avanzate a fine servizio (registrate dopo).
+    min_portions = models.PositiveIntegerField(null=True, blank=True)
+    station = models.CharField("banco", max_length=40, blank=True)
+    leftover_portions = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     notes = models.CharField(max_length=200, blank=True)
     sort = models.PositiveSmallIntegerField(default=0)
 
